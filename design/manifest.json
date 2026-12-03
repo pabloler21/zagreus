@@ -1,0 +1,193 @@
+{
+  "manifestVersion": 3,
+  "name": "Zagreus",
+  "namespace": "Zagreus",
+  "files": [
+    "assets/Brand/README.md",
+    "assets/Patterns/README.md",
+    "components/Button/README.md",
+    "components/ConsentSheet/README.md",
+    "components/DownloadPanel/README.md",
+    "components/ExerciseTile/README.md",
+    "components/FlagCard/README.md",
+    "components/JobStatus/README.md",
+    "components/KeyField/README.md",
+    "components/Label/README.md",
+    "components/PhoneFrame/README.md",
+    "components/PoseOverlay/README.md",
+    "components/RecordControl/README.md",
+    "components/RepBars/README.md",
+    "components/RepoCard/README.md",
+    "components/Score/README.md",
+    "components/SiteNav/README.md",
+    "components/StepCard/README.md",
+    "components/bundle.css",
+    "fonts/BigShouldersDisplay-Light.woff2",
+    "fonts/BigShouldersDisplay-Medium.woff2",
+    "fonts/DMMono-Medium.woff2",
+    "fonts/DMMono-Regular.woff2",
+    "fonts/InstrumentSans-Medium.woff2",
+    "fonts/InstrumentSans-Regular.woff2",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Button",
+      "group": "Shared",
+      "summary": "Buttons for every action in the app and on the landing page, set in uppercase mono."
+    },
+    {
+      "name": "ConsentSheet",
+      "group": "App",
+      "summary": "The bottom sheet shown on first run: technique feedback, not medical advice; stop if it hurts; your data stays on the phone."
+    },
+    {
+      "name": "DownloadPanel",
+      "group": "Web",
+      "summary": "Where to get the app: the APK from GitHub Releases now, the stores marked \"próximamente\"."
+    },
+    {
+      "name": "ExerciseTile",
+      "group": "App",
+      "summary": "A row that picks the exercise to record and tells the user where to put the camera."
+    },
+    {
+      "name": "FlagCard",
+      "group": "Shared",
+      "summary": "One detected technique error: what went wrong, on which reps, by how much, and what to do."
+    },
+    {
+      "name": "JobStatus",
+      "group": "App",
+      "summary": "The steps between \"subir\" and \"ver el reporte\": done steps with a filled dot, the current one with a thick ring, a failure with a square and a warning icon."
+    },
+    {
+      "name": "KeyField",
+      "group": "App",
+      "summary": "The input for the user's own LLM API key, with where it is stored and errors from the provider."
+    },
+    {
+      "name": "Label",
+      "group": "Shared",
+      "summary": "Uppercase mono labels and small tags for series numbers, camera views, counts and metadata."
+    },
+    {
+      "name": "PhoneFrame",
+      "group": "Web",
+      "summary": "A plain device frame that shows real app screens on the landing page."
+    },
+    {
+      "name": "PoseOverlay",
+      "group": "Shared",
+      "summary": "The replay frame: the user's video with the MediaPipe skeleton drawn on top, the flagged limb thicker and with square joints."
+    },
+    {
+      "name": "RecordControl",
+      "group": "App",
+      "summary": "The record button with its timer: an ink ring and disc at rest, a ring and a small square while recording (the shape changes, not the colour)."
+    },
+    {
+      "name": "RepBars",
+      "group": "Shared",
+      "summary": "A bar per rep, height proportional to the rep's score, with flagged reps in signal and a diamond marker above."
+    },
+    {
+      "name": "RepoCard",
+      "group": "Web",
+      "summary": "The open-source block: repo path, licence, a command to run the analysis and the stack in four facts."
+    },
+    {
+      "name": "Score",
+      "group": "Shared",
+      "summary": "The series score set large in the display face, in signal, with a mono caption."
+    },
+    {
+      "name": "SiteNav",
+      "group": "Web",
+      "summary": "The landing page header: mark and wordmark, three section links, GitHub and download."
+    },
+    {
+      "name": "StepCard",
+      "group": "Web",
+      "summary": "One step of \"Cómo funciona\": a number, a title in the display face and two lines of body text."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Brand",
+      "order": [
+        "zagreus-app-icon.png",
+        "zagreus-face.png",
+        "zagreus-mark-ink.svg",
+        "zagreus-mark-bone.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Brand/zagreus-app-icon.png",
+          "id": "e699c080fcd0b3fcd6f3f4f3843e8368"
+        },
+        {
+          "path": "assets/Brand/zagreus-face.png",
+          "id": "3d19181cf2a812b9b846d7e331110432"
+        },
+        {
+          "path": "assets/Brand/zagreus-mark-ink.svg",
+          "id": "4c75b3856b7d7c1f5cfb24bf37f6e1eb"
+        },
+        {
+          "path": "assets/Brand/zagreus-mark-bone.svg",
+          "id": "8a8cb72b5ab6a2c832602d1bf626c3f9"
+        }
+      ]
+    },
+    {
+      "name": "Patterns",
+      "tile": "l",
+      "order": [
+        "halftone-squares.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Patterns/halftone-squares.svg",
+          "id": "49a11ba15fc69f42ced20287d0f3307f"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Brand/zagreus-app-icon.png": {
+        "store": "blob",
+        "id": "e699c080fcd0b3fcd6f3f4f3843e8368",
+        "bytes": 13699,
+        "type": "image/png"
+      },
+      "assets/Brand/zagreus-face.png": {
+        "store": "blob",
+        "id": "3d19181cf2a812b9b846d7e331110432",
+        "bytes": 19743,
+        "type": "image/png"
+      },
+      "assets/Brand/zagreus-mark-bone.svg": {
+        "store": "blob",
+        "id": "8a8cb72b5ab6a2c832602d1bf626c3f9",
+        "bytes": 979,
+        "type": "image/svg+xml"
+      },
+      "assets/Brand/zagreus-mark-ink.svg": {
+        "store": "blob",
+        "id": "4c75b3856b7d7c1f5cfb24bf37f6e1eb",
+        "bytes": 979,
+        "type": "image/svg+xml"
+      },
+      "assets/Patterns/halftone-squares.svg": {
+        "store": "blob",
+        "id": "49a11ba15fc69f42ced20287d0f3307f",
+        "bytes": 354,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 35754
+  }
+}
