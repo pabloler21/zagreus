@@ -1,10 +1,22 @@
 """Video reading and pose extraction: the only module that touches OpenCV and MediaPipe."""
 
+import argparse
+import json
+import sys
+import time
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
+import mediapipe as mp
+from mediapipe.tasks.python import BaseOptions, vision
 
+MODEL_PATH = Path("models/pose_landmarker_full.task")
+MODEL_URL = (
+    "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
+    "pose_landmarker_full/float16/latest/pose_landmarker_full.task"
+)
 TARGET_FPS = 15
 MAX_DURATION_MS = 60_000
 # 1 ms of slack so 30 and 60 fps timestamps (33.33 ms steps) land on every 2nd/4th frame.
@@ -80,3 +92,127 @@ def read_frames(
                 yield round(t), frame
     finally:
         cap.release()
+
+
+@dataclass(frozen=True)
+class Landmark:
+    """One MediaPipe landmark; x and y are normalised to the frame (0-1)."""
+
+    x: float
+    y: float
+    z: float
+    visibility: float
+
+
+@dataclass(frozen=True)
+class Frame:
+    t_ms: int
+    landmarks: list[Landmark] | None  # None: no person detected in this frame
+
+
+@dataclass(frozen=True)
+class Keypoints:
+    video: str
+    width: int
+    height: int
+    duration_ms: int
+    frames: list[Frame]
+
+
+class ModelMissingError(FileNotFoundError):
+    pass
+
+
+def extract(video: Path, model: Path = MODEL_PATH) -> Keypoints:
+    """Run MediaPipe Pose Landmarker (VIDEO mode) on the sampled frames of a video."""
+    if not model.exists():
+        raise ModelMissingError(
+            f"falta el modelo de pose en {model}. Bajalo con:\n"
+            f"mkdir -p {model.parent.as_posix()} && curl -L -o {model.as_posix()} {MODEL_URL}"
+        )
+    options = vision.PoseLandmarkerOptions(
+        base_options=BaseOptions(model_asset_path=str(model)),
+        running_mode=vision.RunningMode.VIDEO,
+        num_poses=1,
+    )
+    frames: list[Frame] = []
+    width = height = 0
+    with vision.PoseLandmarker.create_from_options(options) as landmarker:
+        for t_ms, bgr in read_frames(video):
+            if not frames:
+                height, width = bgr.shape[:2]  # decoded frame, so rotation is applied
+            rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+            image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+            result = landmarker.detect_for_video(image, t_ms)
+            pose = result.pose_landmarks[0] if result.pose_landmarks else None
+            landmarks = (
+                [Landmark(p.x, p.y, p.z, p.visibility) for p in pose] if pose else None
+            )
+            frames.append(Frame(t_ms, landmarks))
+    return Keypoints(video.name, width, height, video_duration_ms(video), frames)
+
+
+def save_keypoints(kp: Keypoints, path: Path) -> None:
+    def lm(p: Landmark) -> list[float]:
+        return [round(p.x, 5), round(p.y, 5), round(p.z, 5), round(p.visibility, 5)]
+
+    data = {
+        "schema": 1,
+        "video": kp.video,
+        "width": kp.width,
+        "height": kp.height,
+        "duration_ms": kp.duration_ms,
+        "frames": [
+            {
+                "t_ms": f.t_ms,
+                "landmarks": [lm(p) for p in f.landmarks] if f.landmarks else None,
+            }
+            for f in kp.frames
+        ],
+    }
+    path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+
+
+def load_keypoints(path: Path) -> Keypoints:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    frames = [
+        Frame(
+            f["t_ms"],
+            [Landmark(*p) for p in f["landmarks"]] if f["landmarks"] else None,
+        )
+        for f in data["frames"]
+    ]
+    return Keypoints(
+        data["video"], data["width"], data["height"], data["duration_ms"], frames
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Extract pose keypoints from a video.")
+    parser.add_argument("video", type=Path)
+    parser.add_argument("--out", type=Path, default=Path("out"))
+    args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252
+
+    start = time.perf_counter()
+    kp = extract(args.video)
+    seconds = time.perf_counter() - start
+    args.out.mkdir(parents=True, exist_ok=True)
+    out_path = args.out / f"{args.video.stem}.keypoints.json"
+    save_keypoints(kp, out_path)
+
+    times = [f.t_ms for f in kp.frames]
+    span = times[-1] - times[0] if len(times) > 1 else 0
+    fps = (len(times) - 1) / span * 1000 if span else 0
+    with_person = sum(f.landmarks is not None for f in kp.frames)
+    print(f"{out_path}")
+    print(f"frames {len(times)} · {kp.width}x{kp.height} · fps efectivo {fps:.2f}")
+    print(f"con persona {with_person / max(len(times), 1):.0%}")
+    print(
+        f"t_ms primero {times[0] if times else '-'} · último {times[-1] if times else '-'}"
+    )
+    print(f"duración (metadatos) {kp.duration_ms} ms · tardó {seconds:.1f} s")
+
+
+if __name__ == "__main__":
+    main()
