@@ -1,0 +1,14 @@
+# Shoulder press filmed from the front. Both elbows are averaged.
+exercise: shoulder_press_front
+view: front
+rep_signal:
+  angle: elbow            # shoulder -> elbow -> wrist
+  side: both_mean         # nearest | both_mean
+  rep_starts_at: min      # a press starts at the bottom, elbows bent (low angle)
+signal:
+  min_visibility: 0.5
+  max_gap_ms: 300
+  smooth_window_ms: 200
+reps:
+  min_amplitude_deg: 40
+  min_rep_ms: 600
