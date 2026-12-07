@@ -4,7 +4,7 @@ import argparse
 import json
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,28 +23,34 @@ MAX_DURATION_MS = 60_000
 _ROUNDING_SLACK_MS = 1
 
 
-def keep_frame(last_kept_ms: float | None, t_ms: float, fps: float) -> bool:
-    """Whether a frame at t_ms is kept, given the last kept one.
+def sampled[T](
+    items: Iterable[tuple[float, T]], fps: float
+) -> Iterator[tuple[float, T]]:
+    """Keep the (t_ms, item) pairs that fall on a fixed time grid of 1000/fps ms.
 
-    Kept frames are about 1000/fps ms apart and their rounded timestamps strictly
-    increase, as MediaPipe's detect_for_video requires.
+    The grid is fixed in time, not measured from the last kept frame, so any source
+    rate averages fps (24 fps keeps 15 per second, not 12). After a stall the grid
+    restarts at the next frame instead of letting a burst through. Rounded timestamps
+    strictly increase, as MediaPipe's detect_for_video requires.
     """
-    if last_kept_ms is None:
-        return True
-    return t_ms >= last_kept_ms + 1000 / fps - _ROUNDING_SLACK_MS and round(
-        t_ms
-    ) > round(last_kept_ms)
+    step = 1000 / fps
+    last: float | None = None
+    due = 0.0
+    for t, item in items:
+        if last is not None and (
+            round(t) <= round(last) or t < due - _ROUNDING_SLACK_MS
+        ):
+            continue
+        yield t, item
+        due = t + step if last is None else due + step
+        if due <= t:
+            due = t + step
+        last = t
 
 
 def sample_indices(timestamps_ms: list[float], fps: float) -> list[int]:
     """Indices of the frames kept when sampling at fps by real timestamp."""
-    kept: list[int] = []
-    last: float | None = None
-    for i, t in enumerate(timestamps_ms):
-        if keep_frame(last, t, fps):
-            kept.append(i)
-            last = t
-    return kept
+    return [i for _, i in sampled(((t, i) for i, t in enumerate(timestamps_ms)), fps)]
 
 
 class VideoTooLongError(ValueError):
@@ -80,18 +86,19 @@ def read_frames(
         )
     cap = _open(path)
     try:
-        last: float | None = None
-        while True:
-            ok, frame = cap.read()
-            if not ok:
-                return
-            # After read(), POS_MSEC is the timestamp of the frame just decoded.
-            t = cap.get(cv2.CAP_PROP_POS_MSEC)
-            if keep_frame(last, t, fps):
-                last = t
-                yield round(t), frame
+        for t, frame in sampled(_decoded(cap), fps):
+            yield round(t), frame
     finally:
         cap.release()
+
+
+def _decoded(cap: cv2.VideoCapture) -> Iterator[tuple[float, "cv2.typing.MatLike"]]:
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            return
+        # After read(), POS_MSEC is the timestamp of the frame just decoded.
+        yield cap.get(cv2.CAP_PROP_POS_MSEC), frame
 
 
 @dataclass(frozen=True)
@@ -192,7 +199,9 @@ def main() -> None:
     parser.add_argument("video", type=Path)
     parser.add_argument("--out", type=Path, default=Path("out"))
     args = parser.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252
+    # Windows consoles default to cp1252, which breaks "·" and accents.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
 
     start = time.perf_counter()
     kp = extract(args.video)

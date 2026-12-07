@@ -26,6 +26,17 @@ def test_sample_60fps_keeps_every_fourth_frame():
     assert sample_indices(ts, 15) == list(range(0, 60, 4))
 
 
+def test_sample_24fps_averages_15_fps():
+    ts = [i * 1000 / 24 for i in range(24 * 4)]
+    kept = sample_indices(ts, 15)
+    assert 59 <= len(kept) <= 61
+
+
+def test_sample_does_not_burst_after_a_stall():
+    ts = [0, 1000, 1010, 1020, 1030, 1066, 1080, 1133]
+    assert sample_indices(ts, 15) == [0, 1, 5, 7]
+
+
 def test_sample_drops_repeated_and_backwards_timestamps():
     ts = [0, 0, 70, 66, 140, 140, 210]
     assert sample_indices(ts, 15) == [0, 2, 4, 6]
