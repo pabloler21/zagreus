@@ -23,3 +23,8 @@ Zagreus.zip
 AGENTS.md
 CLAUDE.md
 context/
+
+# Pose model, pipeline outputs and agent scratch
+models/
+out/
+.superpowers/
