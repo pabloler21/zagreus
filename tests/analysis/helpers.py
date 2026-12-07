@@ -35,3 +35,24 @@ def keypoints_with(
     return Keypoints(
         "v.mp4", width, height, 1000, [Frame(t * 67, lms) for t in range(frames)]
     )
+
+
+def wave(cycles, start="max", period_ms=2000, low=40, high=160, noise=0, fps=15):
+    """A cosine sampled at fps for `cycles` cycles, starting at high (max) or low (min)."""
+    import math
+    import random
+
+    rng = random.Random(0)
+    mid, amp = (high + low) / 2, (high - low) / 2
+    sign = 1 if start == "max" else -1
+    n = round(cycles * period_ms * fps / 1000)
+    points = []
+    for i in range(n + 1):
+        t = round(i * 1000 / fps)
+        v = mid + sign * amp * math.cos(2 * math.pi * t / period_ms)
+        points.append((t, v + (rng.uniform(-noise, noise) if noise else 0)))
+    return points
+
+
+def shift(points, by_ms):
+    return [(t + by_ms, v) for t, v in points]
