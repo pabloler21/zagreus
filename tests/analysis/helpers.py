@@ -56,3 +56,25 @@ def wave(cycles, start="max", period_ms=2000, low=40, high=160, noise=0, fps=15)
 
 def shift(points, by_ms):
     return [(t + by_ms, v) for t, v in points]
+
+
+def keypoints_from_angles(points, video="v.mp4"):
+    """Keypoints whose left elbow has the given angle at each (t_ms, degrees).
+
+    Square 100x100 frame; the right arm is barely visible, so pick_side gives left.
+    """
+    import math
+
+    from analysis.pose import Frame, Keypoints, Landmark
+
+    frames = []
+    for t, deg in points:
+        lms = [Landmark(0.5, 0.5, 0.0, 0.1)] * 33
+        th = math.radians(deg)
+        lms[11] = Landmark(0.5, 0.3, 0.0, 0.99)  # shoulder above the elbow
+        lms[13] = Landmark(0.5, 0.5, 0.0, 0.99)
+        lms[15] = Landmark(
+            0.5 + 0.2 * math.sin(th), 0.5 - 0.2 * math.cos(th), 0.0, 0.99
+        )
+        frames.append(Frame(t, lms))
+    return Keypoints(video, 100, 100, points[-1][0], frames)
