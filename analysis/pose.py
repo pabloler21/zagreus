@@ -1,4 +1,4 @@
-"""Video reading and pose extraction: the only module that touches OpenCV and MediaPipe."""
+"""Video reading and pose extraction: OpenCV and MediaPipe keypoint I/O (drawing lives in draw.py)."""
 
 import argparse
 import json
