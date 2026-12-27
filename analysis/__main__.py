@@ -50,16 +50,16 @@ def main(argv: list[str] | None = None) -> int:
                 args.video_out,
                 min_visibility=cfg.min_visibility,
             )
+        processing_ms = round((time.perf_counter() - start) * 1000)
+        report = build_report(kp, cfg, side, reps, processing_ms)
+        args.out.mkdir(parents=True, exist_ok=True)
+        out_path = args.out / f"{args.video.stem}.report.json"
+        out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     # OSError: missing file or model. ValueError: video too long or a bad rule file.
     except (OSError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-    processing_ms = round((time.perf_counter() - start) * 1000)
 
-    report = build_report(kp, cfg, side, reps, processing_ms)
-    args.out.mkdir(parents=True, exist_ok=True)
-    out_path = args.out / f"{args.video.stem}.report.json"
-    out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(out_path)
     print(f"{len(reps)} reps · lado {side} · {processing_ms / 1000:.1f} s")
     return 0

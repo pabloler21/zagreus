@@ -65,7 +65,7 @@ def test_cli_writes_the_report_from_saved_keypoints(tmp_path, capsys):
 
 
 def test_cli_video_out_writes_annotated_video(tmp_path):
-    video = make_video(tmp_path / "clip.mp4", seconds=2)
+    video = make_video(tmp_path / "clip.mp4", seconds=2, size=(100, 100))
     save_keypoints(keypoints_from_angles(wave(2)), tmp_path / "k.json")
     video_out = tmp_path / "nested" / "annotated.mp4"
 
@@ -89,7 +89,7 @@ def test_cli_video_out_writes_annotated_video(tmp_path):
         assert (
             int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
             int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
-        ) == (320, 180)
+        ) == (100, 100)
         count = 0
         while True:
             ok, _ = cap.read()
@@ -112,3 +112,27 @@ def test_cli_reports_errors_in_one_line(tmp_path, capsys):
     assert code == 1
     err = capsys.readouterr().err
     assert "nope.mp4" in err and "Traceback" not in err
+
+
+def test_cli_out_pointing_to_a_file_fails_cleanly(tmp_path, capsys):
+    save_keypoints(keypoints_from_angles(wave(2)), tmp_path / "k.json")
+    out_file = tmp_path / "already-a-file"
+    out_file.write_text("occupied", encoding="utf-8")
+
+    code = main(
+        [
+            "clip.mp4",
+            "--exercise",
+            "curl_side",
+            "--keypoints",
+            str(tmp_path / "k.json"),
+            "--out",
+            str(out_file),
+        ]
+    )
+
+    assert code == 1
+    captured = capsys.readouterr()
+    assert len(captured.err.strip().splitlines()) == 1
+    assert "Traceback" not in captured.err
+    assert captured.out == ""

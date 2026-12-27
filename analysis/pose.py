@@ -134,7 +134,7 @@ def extract(video: Path, model: Path = MODEL_PATH) -> Keypoints:
     """Run MediaPipe Pose Landmarker (VIDEO mode) on the sampled frames of a video."""
     if not model.exists():
         raise ModelMissingError(
-            f"falta el modelo de pose en {model}. Bajalo con:\n"
+            f"falta el modelo de pose en {model}; bajalo con: "
             f"mkdir -p {model.parent.as_posix()} && curl -L -o {model.as_posix()} {MODEL_URL}"
         )
     options = vision.PoseLandmarkerOptions(
@@ -180,15 +180,45 @@ def save_keypoints(kp: Keypoints, path: Path) -> None:
     path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
 
 
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
 def load_keypoints(path: Path) -> Keypoints:
-    data = json.loads(path.read_text(encoding="utf-8"))
-    frames = [
-        Frame(
-            f["t_ms"],
-            [Landmark(*p) for p in f["landmarks"]] if f["landmarks"] else None,
-        )
-        for f in data["frames"]
-    ]
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path.name}: JSON inválido ({e.msg})") from e
+    if (
+        not isinstance(data, dict)
+        or data.get("schema") != 1
+        or not isinstance(data.get("frames"), list)
+        or not isinstance(data.get("video"), str)
+        or not _is_number(data.get("width"))
+        or not _is_number(data.get("height"))
+        or not _is_number(data.get("duration_ms"))
+    ):
+        raise ValueError(f"{path.name}: formato de keypoints inválido")
+    frames = []
+    for f in data["frames"]:
+        if not isinstance(f, dict) or not _is_number(f.get("t_ms")):
+            raise ValueError(f"{path.name}: frame inválido en keypoints")
+        lm = f.get("landmarks")
+        if lm is None:
+            frames.append(Frame(f["t_ms"], None))
+            continue
+        if (
+            not isinstance(lm, list)
+            or len(lm) < 17
+            or not all(
+                isinstance(p, list | tuple)
+                and len(p) == 4
+                and all(_is_number(v) for v in p)
+                for p in lm
+            )
+        ):
+            raise ValueError(f"{path.name}: landmarks inválidos en keypoints")
+        frames.append(Frame(f["t_ms"], [Landmark(*p) for p in lm]))
     return Keypoints(
         data["video"], data["width"], data["height"], data["duration_ms"], frames
     )

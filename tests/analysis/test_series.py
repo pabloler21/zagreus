@@ -1,8 +1,22 @@
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from analysis.pose import Frame, Keypoints
 from analysis.series import angle_deg, elbow_series, pick_side, smooth, split_and_fill
 from tests.analysis.helpers import keypoints_with
+
+
+def test_core_modules_do_not_import_pose_stack():
+    repo_root = Path(__file__).resolve().parents[2]
+    code = (
+        "import sys, analysis.series, analysis.reps, analysis.report; "
+        "assert 'cv2' not in sys.modules and 'mediapipe' not in sys.modules "
+        "and 'numpy' not in sys.modules"
+    )
+    subprocess.run([sys.executable, "-c", code], cwd=repo_root, check=True)
 
 
 def test_right_angle():

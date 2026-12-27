@@ -1,5 +1,8 @@
+import json
+
 import pytest
 
+from analysis.__main__ import main
 from analysis.pose import (
     MODEL_PATH,
     Frame,
@@ -84,8 +87,51 @@ def test_keypoints_round_trip(tmp_path):
 
 def test_extract_says_how_to_get_a_missing_model(tmp_path):
     video = make_video(tmp_path / "v.mp4", seconds=1)
-    with pytest.raises(ModelMissingError, match="curl"):
+    with pytest.raises(ModelMissingError, match="curl") as exc_info:
         extract(video, model=tmp_path / "missing.task")
+    assert "\n" not in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda d: d.update(schema=2),
+        lambda d: d["frames"][0].update(landmarks=[d["frames"][0]["landmarks"][0]] * 3),
+        lambda d: d.pop("frames"),
+        lambda d: d.update(width="320"),
+    ],
+)
+def test_load_keypoints_rejects_malformed_data(tmp_path, mutate, capsys):
+    kp = Keypoints(
+        "v.mp4",
+        320,
+        180,
+        2000,
+        [Frame(0, [Landmark(0.1, 0.2, 0.3, 0.9)] * 33), Frame(67, None)],
+    )
+    path = tmp_path / "k.json"
+    save_keypoints(kp, path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    mutate(data)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"k\.json"):
+        load_keypoints(path)
+
+    code = main(
+        [
+            "fake.mp4",
+            "--exercise",
+            "curl_side",
+            "--keypoints",
+            str(path),
+            "--out",
+            str(tmp_path),
+        ]
+    )
+    assert code == 1
+    err = capsys.readouterr().err
+    assert len(err.strip().splitlines()) == 1 and "Traceback" not in err
 
 
 @pytest.mark.skipif(not MODEL_PATH.exists(), reason="pose model not downloaded")

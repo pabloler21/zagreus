@@ -1,11 +1,17 @@
 """From keypoints to reps, and the JSON report."""
 
-from dataclasses import asdict
+from __future__ import annotations
 
-from analysis.config import ExerciseConfig
-from analysis.pose import Keypoints
-from analysis.reps import Rep, count_reps
+from dataclasses import asdict
+from typing import TYPE_CHECKING
+
+from analysis.reps import count_reps
 from analysis.series import elbow_series, pick_side, smooth, split_and_fill
+
+if TYPE_CHECKING:
+    from analysis.config import ExerciseConfig
+    from analysis.pose import Keypoints
+    from analysis.reps import Rep
 
 
 def analyze(kp: Keypoints, cfg: ExerciseConfig) -> tuple[str, list[Rep]]:

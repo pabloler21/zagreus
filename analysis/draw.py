@@ -89,9 +89,15 @@ def render(
     side: str,
     reps: list[Rep],
     out: Path,
-    min_visibility: float = 0.5,
+    *,
+    min_visibility: float,
 ) -> int:
-    """Write the sampled frames with skeleton and label to `out`; return frames written."""
+    """Write the sampled frames with skeleton and label to `out`; return frames written.
+
+    The drawn angle is the raw per-frame `elbow_series` angle, not the smoothed and
+    gap-filled signal used to count reps. Raises ValueError if the decoded video
+    size differs from the keypoints size.
+    """
     kp_by_t = {f.t_ms: f for f in kp.frames}
     angles = dict(elbow_series(kp, side, min_visibility))
     writer: cv2.VideoWriter | None = None
@@ -100,6 +106,10 @@ def render(
         for t_ms, bgr in read_frames(video):
             if writer is None:
                 h, w = bgr.shape[:2]
+                if kp.width and kp.height and (w, h) != (kp.width, kp.height):
+                    raise ValueError(
+                        f"los keypoints son {kp.width}x{kp.height} pero el video es {w}x{h}"
+                    )
                 writer = cv2.VideoWriter(
                     str(out),
                     cv2.VideoWriter_fourcc(*"mp4v"),

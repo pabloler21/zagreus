@@ -3,9 +3,13 @@
 Pure Python on lists, no numpy: this is the logic the Dart interpreter must match.
 """
 
-import math
+from __future__ import annotations
 
-from analysis.pose import Keypoints
+import math
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from analysis.pose import Keypoints
 
 Point = tuple[int, float]  # (t_ms, value)
 

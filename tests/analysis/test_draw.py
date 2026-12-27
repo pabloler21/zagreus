@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import cv2
+import pytest
 
 from analysis.draw import _current_rep_number, _label, render
 from analysis.pose import Frame, Keypoints, Landmark, read_frames
@@ -36,7 +37,7 @@ def test_render_writes_every_sampled_frame(tmp_path):
     kp = Keypoints("v.mp4", 180, 320, 2000, frames)
     out = tmp_path / "out.mp4"
 
-    written = render(video, kp, "left", [], out)
+    written = render(video, kp, "left", [], out, min_visibility=0.5)
 
     assert written == len(frames)
     decoded = _decode_all(out)
@@ -64,7 +65,7 @@ def test_render_matches_keypoints_by_timestamp(tmp_path):
     )
     out = tmp_path / "out.mp4"
 
-    written = render(video, kp, "left", [], out)
+    written = render(video, kp, "left", [], out, min_visibility=0.5)
 
     assert written == len(sampled)
     decoded = _decode_all(out)
@@ -80,7 +81,20 @@ def test_render_returns_zero_when_no_frames_decoded(monkeypatch, tmp_path):
     monkeypatch.setattr("analysis.draw.read_frames", lambda path: iter(()))
     kp = Keypoints("v.mp4", 180, 320, 0, [])
 
-    assert render(Path("v.mp4"), kp, "left", [], tmp_path / "out.mp4") == 0
+    assert (
+        render(Path("v.mp4"), kp, "left", [], tmp_path / "out.mp4", min_visibility=0.5)
+        == 0
+    )
+
+
+def test_render_rejects_mismatched_keypoint_size(tmp_path):
+    video = make_video(tmp_path / "v.mp4", seconds=1, size=(320, 180))
+    kp = Keypoints("v.mp4", 180, 320, 1000, [])
+    out = tmp_path / "out.mp4"
+
+    with pytest.raises(ValueError, match="320"):
+        render(video, kp, "left", [], out, min_visibility=0.5)
+    assert not out.exists()
 
 
 def test_current_rep_number_uses_rep_ranges_and_finished_count():
