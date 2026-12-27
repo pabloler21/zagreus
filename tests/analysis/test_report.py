@@ -1,10 +1,12 @@
 import json
 
+import cv2
+
 from analysis.__main__ import main
 from analysis.config import load_exercise
-from analysis.pose import Frame, Keypoints, save_keypoints
+from analysis.pose import Frame, Keypoints, read_frames, save_keypoints
 from analysis.report import analyze, build_report
-from tests.analysis.helpers import keypoints_from_angles, wave
+from tests.analysis.helpers import keypoints_from_angles, make_video, wave
 
 
 def test_report_from_synthetic_keypoints():
@@ -60,6 +62,47 @@ def test_cli_writes_the_report_from_saved_keypoints(tmp_path, capsys):
     report = json.loads((tmp_path / "clip.report.json").read_text(encoding="utf-8"))
     assert len(report["reps"]) == 2
     assert "2 reps" in capsys.readouterr().out
+
+
+def test_cli_video_out_writes_annotated_video(tmp_path):
+    video = make_video(tmp_path / "clip.mp4", seconds=2)
+    save_keypoints(keypoints_from_angles(wave(2)), tmp_path / "k.json")
+    video_out = tmp_path / "nested" / "annotated.mp4"
+
+    code = main(
+        [
+            str(video),
+            "--exercise",
+            "curl_side",
+            "--keypoints",
+            str(tmp_path / "k.json"),
+            "--out",
+            str(tmp_path / "reports"),
+            "--video-out",
+            str(video_out),
+        ]
+    )
+
+    assert code == 0
+    cap = cv2.VideoCapture(str(video_out))
+    try:
+        assert (
+            int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
+            int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
+        ) == (320, 180)
+        count = 0
+        while True:
+            ok, _ = cap.read()
+            if not ok:
+                break
+            count += 1
+    finally:
+        cap.release()
+    assert count == len(list(read_frames(video))) > 0
+    report = json.loads(
+        (tmp_path / "reports" / "clip.report.json").read_text(encoding="utf-8")
+    )
+    assert len(report["reps"]) == 2
 
 
 def test_cli_reports_errors_in_one_line(tmp_path, capsys):

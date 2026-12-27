@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 from analysis.config import load_exercise
+from analysis.draw import render
 from analysis.pose import extract, load_keypoints, save_keypoints
 from analysis.report import analyze, build_report
 
@@ -32,8 +33,6 @@ def main(argv: list[str] | None = None) -> int:
     start = time.perf_counter()
     try:
         cfg = load_exercise(args.exercise)
-        if args.video_out:
-            raise ValueError("--video-out llega en la parte 03")
         if args.keypoints:
             kp = load_keypoints(args.keypoints)
         else:
@@ -41,6 +40,16 @@ def main(argv: list[str] | None = None) -> int:
             args.out.mkdir(parents=True, exist_ok=True)
             save_keypoints(kp, args.out / f"{args.video.stem}.keypoints.json")
         side, reps = analyze(kp, cfg)
+        if args.video_out:
+            args.video_out.parent.mkdir(parents=True, exist_ok=True)
+            render(
+                args.video,
+                kp,
+                side,
+                reps,
+                args.video_out,
+                min_visibility=cfg.min_visibility,
+            )
     # OSError: missing file or model. ValueError: video too long or a bad rule file.
     except (OSError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
