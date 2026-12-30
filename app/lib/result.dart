@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'replay.dart';
 import 'session.dart';
 import 'style.dart';
 
@@ -21,6 +22,7 @@ class Result extends StatelessWidget {
         if (report.exercise == null)
           Text(report.message ?? 'Revisá el encuadre y grabá otra serie.')
         else ...[
+          if (report.raw['replay'] != null) ...[Replay(report, path), gap],
           const Text('MEDICIÓN EXPERIMENTAL', style: mono),
           Text(
             report.score?.toStringAsFixed(1) ?? '—',
