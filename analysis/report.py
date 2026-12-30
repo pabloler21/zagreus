@@ -6,7 +6,7 @@ from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 from analysis.reps import count_reps
-from analysis.series import elbow_series, pick_side, smooth, split_and_fill
+from analysis.series import ARM, LEG, joint_series, pick_side, smooth, split_and_fill
 
 if TYPE_CHECKING:
     from analysis.config import ExerciseConfig
@@ -16,8 +16,9 @@ if TYPE_CHECKING:
 
 def analyze(kp: Keypoints, cfg: ExerciseConfig) -> tuple[str, list[Rep]]:
     """The side used (left, right or both) and the reps counted on it."""
-    side = pick_side(kp) if cfg.side == "nearest" else "both"
-    series = elbow_series(kp, side, cfg.min_visibility)
+    joints = LEG if cfg.angle == "knee" else ARM
+    side = pick_side(kp, joints) if cfg.side == "nearest" else "both"
+    series = joint_series(kp, side, cfg.min_visibility, joints)
     segments = [
         smooth(segment, cfg.smooth_window_ms)
         for segment in split_and_fill(series, cfg.max_gap_ms, cfg.max_speed_deg_s)

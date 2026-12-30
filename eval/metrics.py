@@ -7,6 +7,8 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
+from analysis.config import EXERCISES
+
 
 @dataclass(frozen=True)
 class Label:
@@ -164,7 +166,7 @@ def summary(counts: dict, metrics: dict) -> str:
         aligned = ratio(c["aligned"], c["sets"]) if name != "unknown" else "n/a"
         predictions = " ".join(
             f"{key}={c[key]}"
-            for key in sorted(counts.keys() | {"curl_side", "shoulder_press_front"})
+            for key in sorted(counts.keys() | set(EXERCISES))
             if key != "unknown"
         )
         lines.append(

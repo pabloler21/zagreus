@@ -10,7 +10,7 @@ RULES_DIR = Path("rules")
 
 _CHOICES = {
     ("", "view"): {"side", "front"},
-    ("rep_signal", "angle"): {"elbow"},
+    ("rep_signal", "angle"): {"elbow", "knee"},
     ("rep_signal", "side"): {"nearest", "both_mean"},
     ("rep_signal", "rep_starts_at"): {"max", "min"},
 }
@@ -43,6 +43,13 @@ class ExerciseConfig:
 
 
 _PROFILES = {
+    "squat_side": (
+        "side",
+        "nearest",
+        "max",
+        "short_squat",
+        ("max_shoulder_width_ratio", "min_hip_drop_ratio", "max_ankle_travel_ratio"),
+    ),
     "curl_side": (
         "side",
         "nearest",
@@ -68,6 +75,9 @@ _PROFILES = {
         ),
     ),
 }
+
+
+EXERCISES = tuple(_PROFILES)
 
 
 def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
@@ -123,6 +133,7 @@ def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
     view, side, start, rule, ratios = _PROFILES[exercise]
     for section, key, expected in (
         ("", "view", view),
+        ("rep_signal", "angle", "knee" if exercise == "squat_side" else "elbow"),
         ("rep_signal", "side", side),
         ("rep_signal", "rep_starts_at", start),
         ("experiment", "id", rule),

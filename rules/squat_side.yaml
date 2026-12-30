@@ -1,0 +1,25 @@
+# Experimental side-view squat. Measure the projected knee angle at the turn.
+exercise: squat_side
+view: side
+rep_signal:
+  angle: knee
+  side: nearest
+  rep_starts_at: max
+signal:
+  max_speed_deg_s: 700
+  min_visibility: 0.5
+  max_gap_ms: 300
+  smooth_window_ms: 200
+reps:
+  min_amplitude_deg: 40
+  min_rep_ms: 600
+recognition:
+  max_shoulder_width_ratio: 0.65
+  min_hip_drop_ratio: 0.15
+  max_ankle_travel_ratio: 0.2
+experiment:
+  id: short_squat
+  threshold_deg: 115
+  penalty_per_deg: 0.1
+  max_penalty: 4
+  cue: "Revisá el recorrido de la sentadilla de costado y comparalo con tu objetivo para la serie."

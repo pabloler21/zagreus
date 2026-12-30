@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from analysis.config import load_exercise
+from analysis.config import EXERCISES, load_exercise
 from eval.metrics import evaluate, read_labels, summary
 
 
@@ -12,10 +12,7 @@ def main():
     parser.add_argument("labels", type=Path)
     parser.add_argument("reports", type=Path)
     args = parser.parse_args()
-    rules = {
-        name: load_exercise(name).experiment.id
-        for name in ("curl_side", "shoulder_press_front")
-    }
+    rules = {name: load_exercise(name).experiment.id for name in EXERCISES}
     try:
         batch = read_labels(args.labels, rules)
         print(summary(*evaluate(batch, args.reports, rules)))
