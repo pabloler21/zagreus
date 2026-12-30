@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand source in design/assets/Brand. The Met, Marble bust of a youth, 249049 (CC0). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ground"/>
+    <foreground>
+        <inset android:drawable="@drawable/zagreus_face" android:inset="17%"/>
+    </foreground>
+</adaptive-icon>
