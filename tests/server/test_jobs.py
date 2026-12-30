@@ -1,7 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from uuid import UUID, uuid4
 
-from server.worker import process_one
+from server.worker import process_one, replay_track
 from tests.analysis.helpers import make_video
 
 
@@ -10,6 +10,27 @@ def queued(jobs):
     jobs.path(key).write_bytes(b"test video")
     jobs.enqueue(key)
     return key
+
+
+def test_replay_track_uses_decoded_dimensions_and_real_frame_times():
+    points = [[0.1, 0.7, 0.2, 1.0]] * 33
+    points[13] = [0.4, 0.5, 0.2, 0.0]
+    track = replay_track(
+        {
+            "width": 720,
+            "height": 1280,
+            "frames": [
+                {"t_ms": 17, "landmarks": points},
+                {"t_ms": 92, "landmarks": None},
+            ],
+        },
+        "curl_side",
+    )
+    assert (track["width"], track["height"]) == (720, 1280)
+    (time, visible), missing = track["samples"]
+    assert time == 17 and len(visible) == 22
+    assert visible[0] == [0.1, 0.7] and visible[2] is None
+    assert missing == [92, None]
 
 
 def expire(jobs):
