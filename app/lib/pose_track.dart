@@ -74,7 +74,8 @@ class Skeleton extends CustomPainter {
   final PoseTrack track;
   final int time;
   final String side;
-  Skeleton(this.track, this.time, this.side);
+  final bool leg;
+  Skeleton(this.track, this.time, this.side, {this.leg = false});
   static const links = [
     (11, 12),
     (11, 13),
@@ -103,8 +104,7 @@ class Skeleton extends CustomPainter {
       final start = frame[a - 11], end = frame[b - 11];
       if (start == null || end == null) continue;
       final highlight =
-          b >= 13 &&
-          b <= 16 &&
+          (leg ? b >= 25 && b <= 28 : b >= 13 && b <= 16) &&
           (side == 'both' || (a.isOdd ? 'left' : 'right') == side);
       pen.strokeWidth = highlight ? 4 : 2;
       final p = track.project(start, box), q = track.project(end, box);
@@ -123,5 +123,8 @@ class Skeleton extends CustomPainter {
 
   @override
   bool shouldRepaint(Skeleton old) =>
-      old.track != track || old.time != time || old.side != side;
+      old.track != track ||
+      old.time != time ||
+      old.side != side ||
+      old.leg != leg;
 }

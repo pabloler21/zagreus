@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import 'recorder.dart';
+import 'history.dart';
 import 'result.dart';
 import 'session.dart';
 import 'style.dart';
@@ -31,13 +32,24 @@ enum Stage {
 class Capture extends StatefulWidget {
   final Recorder recorder;
   final Analyzer? analyzer;
-  const Capture({required this.recorder, this.analyzer, super.key});
+  final History? history;
+  const Capture({
+    required this.recorder,
+    this.analyzer,
+    this.history,
+    super.key,
+  });
   @override
   State<Capture> createState() => _CaptureState();
 }
 
 class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   final token = TextEditingController();
+  late final history = widget.history ?? History();
+  void showHistory() => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => ProgressPage(history)),
+  );
   Stage stage = Stage.setup;
   Timer? timer;
   int elapsed = 0, generation = 0;
@@ -179,6 +191,19 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
           setState(() => message = text);
         }
       });
+      if (active(id) && result.exercise != null) {
+        try {
+          await history.save(Entry.fromReport(result));
+        } catch (_) {
+          if (mounted && active(id)) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('No se pudo guardar en el historial.'),
+              ),
+            );
+          }
+        }
+      }
       if (active(id)) {
         setState(() {
           report = result;
@@ -196,7 +221,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     Widget body;
     if (stage == Stage.result) {
-      body = Result(report!, path, open);
+      body = Result(report!, path, open, showHistory);
     } else if (stage == Stage.ready || stage == Stage.recording) {
       final recording = stage == Stage.recording;
       body = Padding(
@@ -219,7 +244,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
               ),
             ),
             gap,
-            const Text('Mantené los brazos y las caderas en cuadro.'),
+            const Text('Mantené todo el cuerpo en cuadro.'),
             gap,
             FilledButton(
               onPressed: recording ? stop : start,
@@ -244,6 +269,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
           for (final item in const [
             ('01', 'Curl de bíceps', 'De costado'),
             ('02', 'Press de hombros', 'De frente'),
+            ('03', 'Sentadilla', 'De costado'),
           ])
             Container(
               decoration: const BoxDecoration(
@@ -287,6 +313,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
             gap,
           ],
           FilledButton(onPressed: open, child: const Text('Abrir cámara')),
+          TextButton(onPressed: showHistory, child: const Text('Historial')),
         ],
       );
     } else {

@@ -137,7 +137,12 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
               ),
               IgnorePointer(
                 child: CustomPaint(
-                  painter: Skeleton(track, ms, widget.report.raw['side']),
+                  painter: Skeleton(
+                    track,
+                    ms,
+                    widget.report.raw['side'],
+                    leg: widget.report.exercise == 'squat_side',
+                  ),
                 ),
               ),
             ],
