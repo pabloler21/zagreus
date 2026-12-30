@@ -6,6 +6,7 @@ rep_signal:
   side: nearest           # nearest | both_mean
   rep_starts_at: max      # a curl starts with the arm extended (high angle)
 signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
   min_visibility: 0.5     # landmarks below this are gaps
   max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
   smooth_window_ms: 200   # centred moving average, by time

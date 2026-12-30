@@ -6,6 +6,7 @@ rep_signal:
   side: both_mean         # nearest | both_mean
   rep_starts_at: min      # a press starts at the bottom, elbows bent (low angle)
 signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
   min_visibility: 0.5
   max_gap_ms: 300
   smooth_window_ms: 200

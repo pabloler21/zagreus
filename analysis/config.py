@@ -34,6 +34,7 @@ class ExerciseConfig:
     rep_starts_at: str
     min_visibility: float
     max_gap_ms: int
+    max_speed_deg_s: float
     smooth_window_ms: int
     min_amplitude_deg: float
     min_rep_ms: int
@@ -139,6 +140,7 @@ def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
         rep_starts_at=get("rep_signal", "rep_starts_at"),
         min_visibility=float(number("signal", "min_visibility", upper=1)),
         max_gap_ms=int(number("signal", "max_gap_ms", integer=True)),
+        max_speed_deg_s=number("signal", "max_speed_deg_s"),
         smooth_window_ms=int(number("signal", "smooth_window_ms", integer=True)),
         min_amplitude_deg=float(number("reps", "min_amplitude_deg")),
         min_rep_ms=int(number("reps", "min_rep_ms", integer=True)),

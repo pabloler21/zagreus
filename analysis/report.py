@@ -20,7 +20,7 @@ def analyze(kp: Keypoints, cfg: ExerciseConfig) -> tuple[str, list[Rep]]:
     series = elbow_series(kp, side, cfg.min_visibility)
     segments = [
         smooth(segment, cfg.smooth_window_ms)
-        for segment in split_and_fill(series, cfg.max_gap_ms)
+        for segment in split_and_fill(series, cfg.max_gap_ms, cfg.max_speed_deg_s)
     ]
     reps = count_reps(
         segments, cfg.rep_starts_at, cfg.min_amplitude_deg, cfg.min_rep_ms

@@ -115,6 +115,18 @@ def test_missing_frames(profiles, exercise, gap):
         assert match is None
 
 
+def test_loop_cut_does_not_add_a_press(profiles):
+    kp = simulate("shoulder_press_front", [0, 0])
+    # A cut to a descending half-rep at the start of the next clip.
+    insert = [replace(kp.frames[i], t_ms=2050 + (i - 14) * 100) for i in range(14, 20)]
+    tail = [replace(f, t_ms=f.t_ms + 650) for f in kp.frames[20:]]
+    clipped = replace(
+        kp, frames=kp.frames[:21] + insert + tail, duration_ms=tail[-1].t_ms
+    )
+    match, _ = recognize(clipped, profiles)
+    assert [r.turn_ms for r in match.reps] == [1000, 3650]
+
+
 def jitter_trials(profiles, exercise, target):
     """Probe sensitivity to independent ±2 px landmark errors, using fixed seeds."""
     kp = simulate(exercise, [target])

@@ -65,6 +65,11 @@ def test_short_gap_is_interpolated():
     assert split_and_fill(s, 300) == [[(0, 10.0), (100, 20.0), (200, 30.0)]]
 
 
+def test_tracking_jump_splits_before_gap_filling():
+    series = [(0, 30.0), (40, None), (80, 110.0), (280, 30.0)]
+    assert split_and_fill(series, 300, 500) == [[(0, 30.0)], [(80, 110.0), (280, 30.0)]]
+
+
 def test_long_gap_splits_and_edges_are_dropped():
     s = [(0, None), (100, 10.0), (200, 20.0), (300, None), (900, 40.0), (1000, 50.0)]
     assert split_and_fill(s, 300) == [

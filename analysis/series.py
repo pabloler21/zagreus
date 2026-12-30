@@ -72,9 +72,11 @@ def elbow_series(
 
 
 def split_and_fill(
-    series: list[tuple[int, float | None]], max_gap_ms: int
+    series: list[tuple[int, float | None]],
+    max_gap_ms: int,
+    max_speed_deg_s: float | None = None,
 ) -> list[list[Point]]:
-    """Continuous segments. Gaps up to max_gap_ms are interpolated; longer ones split."""
+    """Fill short gaps within a continuous segment, never across a tracking jump."""
     segments: list[list[Point]] = []
     current: list[Point] = []
     pending: list[int] = []  # timestamps of the gap after the last valid point
@@ -83,12 +85,18 @@ def split_and_fill(
             if current:
                 pending.append(t)
             continue
-        if current and t - current[-1][0] > max_gap_ms:
-            segments.append(current)
-            current = []
-        elif current:
+        if current:
             t0, v0 = current[-1]
-            current.extend((tg, v0 + (v - v0) * (tg - t0) / (t - t0)) for tg in pending)
+            dt = t - t0
+            jump = (
+                max_speed_deg_s is not None
+                and abs(v - v0) * 1000 > max_speed_deg_s * dt
+            )
+            if dt <= 0 or dt > max_gap_ms or jump:
+                segments.append(current)
+                current = []
+            else:
+                current.extend((tg, v0 + (v - v0) * (tg - t0) / dt) for tg in pending)
         pending = []
         current.append((t, v))
     if current:
