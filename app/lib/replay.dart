@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import 'pose_track.dart';
@@ -157,7 +159,9 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
                 Center(
                   child: AspectRatio(
                     aspectRatio: track.source.aspectRatio,
-                    child: Texture(textureId: texture!),
+                    child: defaultTargetPlatform == TargetPlatform.iOS
+                        ? const UiKitView(viewType: 'zagreus/player')
+                        : Texture(textureId: texture!),
                   ),
                 ),
               IgnorePointer(
