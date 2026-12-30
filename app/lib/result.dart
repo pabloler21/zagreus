@@ -2,13 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'replay.dart';
 import 'coach.dart';
+import 'provider.dart';
 import 'session.dart';
 import 'style.dart';
 
 class Result extends StatelessWidget {
   final Report report;
   final VoidCallback again;
-  final VoidCallback history;
+  final VoidCallback? history;
   final String path;
   const Result(this.report, this.path, this.again, this.history, {super.key});
   @override
@@ -17,7 +18,12 @@ class Result extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const Text('ZAGREUS   /   INFORME', style: mono),
+        Text(
+          path.isEmpty
+              ? 'SIMULACIÓN   /   SIN GUARDAR'
+              : 'ZAGREUS   /   INFORME',
+          style: mono,
+        ),
         gap,
         Text(exerciseTitle(report.exercise), style: heading),
         gap,
@@ -35,6 +41,7 @@ class Result extends StatelessWidget {
             style: const TextStyle(color: muted),
           ),
           gap,
+          if (path.isNotEmpty && flags.isNotEmpty) CoachAction(report),
           for (final r in flags)
             Container(
               padding: const EdgeInsets.all(16),
@@ -104,8 +111,12 @@ class Result extends StatelessWidget {
           style: TextStyle(color: muted),
         ),
         gap,
-        FilledButton(onPressed: again, child: const Text('Grabar otra serie')),
-        TextButton(onPressed: history, child: const Text('Historial')),
+        FilledButton(
+          onPressed: again,
+          child: Text(path.isEmpty ? 'Volver' : 'Grabar otra serie'),
+        ),
+        if (history != null)
+          TextButton(onPressed: history, child: const Text('Historial')),
       ],
     );
   }

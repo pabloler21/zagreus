@@ -42,6 +42,26 @@ class PoseTrack {
     return PoseTrack._(source, gap, frames);
   }
 
+  // The simulation has no underlying video. Fit all visible joints once.
+  PoseTrack cropped() {
+    final points = frames
+        .expand((e) => e.$2 ?? <Offset?>[])
+        .whereType<Offset>();
+    if (points.isEmpty) return this;
+    Offset pixel(Offset p) => p.scale(source.width, source.height);
+    var box = Rect.fromPoints(pixel(points.first), pixel(points.first));
+    for (final p in points) {
+      box = box.expandToInclude(Rect.fromPoints(pixel(p), pixel(p)));
+    }
+    box = box.inflate(box.longestSide * 0.12 + 1);
+    Offset normalize(Offset p) =>
+        (pixel(p) - box.topLeft).scale(1 / box.width, 1 / box.height);
+    return PoseTrack._(box.size, maxGap, [
+      for (final (t, body) in frames)
+        (t, body?.map((p) => p == null ? null : normalize(p)).toList()),
+    ]);
+  }
+
   Points? at(int ms) {
     if (frames.isEmpty || ms < 0) return null;
     var lo = 0, hi = frames.length;

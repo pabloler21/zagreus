@@ -33,7 +33,13 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
 
   Future<void> open() async {
     try {
-      track = PoseTrack.parse(widget.report.raw['replay']);
+      final source = PoseTrack.parse(widget.report.raw['replay']);
+      track = widget.path.isEmpty ? source.cropped() : source;
+      if (widget.path.isEmpty) {
+        duration = track.frames.last.$1;
+        texture = -1;
+        return;
+      }
       final info = await channel
           .invokeMapMethod<String, dynamic>('open', {
             'path': widget.path,
@@ -79,6 +85,7 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
   Future<void> seek(int value) async {
     seekVersion++;
     setState(() => ms = value.clamp(0, duration));
+    if (widget.path.isEmpty) return;
     try {
       await channel.invokeMethod<void>('seek', ms);
     } catch (_) {
@@ -90,6 +97,21 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
     final next = !playing;
     clock?.cancel();
     setState(() => playing = next);
+    if (widget.path.isEmpty) {
+      if (next) {
+        if (ms >= duration) ms = 0;
+        clock = Timer.periodic(const Duration(milliseconds: 40), (timer) {
+          setState(() {
+            ms = (ms + 40).clamp(0, duration);
+            if (ms == duration) {
+              playing = false;
+              timer.cancel();
+            }
+          });
+        });
+      }
+      return;
+    }
     try {
       if (next && ms >= duration) await seek(0);
       await channel.invokeMethod<void>(next ? 'play' : 'pause');
@@ -110,7 +132,9 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     clock?.cancel();
-    unawaited(channel.invokeMethod<void>('close').catchError((Object _) {}));
+    if (widget.path.isNotEmpty) {
+      unawaited(channel.invokeMethod<void>('close').catchError((Object _) {}));
+    }
     super.dispose();
   }
 
@@ -129,12 +153,13 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Center(
-                child: AspectRatio(
-                  aspectRatio: track.source.aspectRatio,
-                  child: Texture(textureId: texture!),
+              if (widget.path.isNotEmpty)
+                Center(
+                  child: AspectRatio(
+                    aspectRatio: track.source.aspectRatio,
+                    child: Texture(textureId: texture!),
+                  ),
                 ),
-              ),
               IgnorePointer(
                 child: CustomPaint(
                   painter: Skeleton(

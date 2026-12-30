@@ -8,14 +8,28 @@ import 'history.dart';
 import 'result.dart';
 import 'session.dart';
 import 'style.dart';
+import 'storage.dart';
+import 'welcome.dart';
+import 'provider.dart';
+import 'offline.dart';
 
-void main() => runApp(
-  MaterialApp(
-    theme: night,
-    debugShowCheckedModeBanner: false,
-    home: Capture(recorder: PhoneRecorder()),
-  ),
-);
+void main() {
+  final history = LocalHistory();
+  runApp(
+    MaterialApp(
+      theme: night,
+      debugShowCheckedModeBanner: false,
+      home: Welcome(
+        history,
+        Capture(
+          recorder: PhoneRecorder(),
+          analyzer: OnDevice(),
+          history: history,
+        ),
+      ),
+    ),
+  );
+}
 
 enum Stage {
   setup,
@@ -56,6 +70,53 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   String message = '', path = '';
   Report? report;
   bool active(int id) => mounted && generation == id;
+
+  Future<void> demo() async {
+    final key = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(title: Text('Ejemplos simulados', style: mono)),
+            for (final row in [
+              ('curl_side0', 'Curl'),
+              ('shoulder_press_front0', 'Press'),
+              ('squat_left', 'Sentadilla lateral'),
+              ('empty', 'Sin persona'),
+            ])
+              ListTile(
+                title: Text(row.$2),
+                onTap: () => Navigator.pop(context, row.$1),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || key == null) return;
+    try {
+      final result = await example(key);
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => Scaffold(
+            appBar: AppBar(title: const Text('Simulación')),
+            body: SafeArea(
+              child: Result(
+                result,
+                '',
+                () => Navigator.pop(context),
+                showHistory,
+              ),
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) setState(() => message = 'No se pudo cargar la simulación.');
+    }
+  }
 
   @override
   void initState() {
@@ -213,7 +274,10 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     } on Failure catch (e) {
       fail(id, e.message);
     } catch (_) {
-      fail(id, 'No pudimos obtener el informe. Revisá la conexión local.');
+      fail(
+        id,
+        'No pudimos analizar el video. Revisá el archivo y volvé a intentar.',
+      );
     }
   }
 
@@ -313,7 +377,18 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
             gap,
           ],
           FilledButton(onPressed: open, child: const Text('Abrir cámara')),
+          OutlinedButton(
+            onPressed: demo,
+            child: const Text('Probar sin cámara'),
+          ),
           TextButton(onPressed: showHistory, child: const Text('Historial')),
+          TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CoachSettings()),
+            ),
+            child: const Text('Ajustes del coach'),
+          ),
         ],
       );
     } else {
