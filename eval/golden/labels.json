@@ -1,0 +1,141 @@
+{
+    "source":  "synthetic geometry, model not used",
+    "reference_model_sha256":  "4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad",
+    "cases":  {
+                  "curl_side0":  {
+                                     "status":  "recognized",
+                                     "exercise":  "curl_side",
+                                     "side":  "left",
+                                     "turns":  [
+                                                   1000,
+                                                   3000
+                                               ],
+                                     "flags":  [
+                                                   [
+
+                                                   ],
+                                                   [
+                                                       "upper_arm_drift"
+                                                   ]
+                                               ],
+                                     "scores":  [
+                                                    10,
+                                                    9
+                                                ]
+                                 },
+                  "curl_side1":  {
+                                     "status":  "recognized",
+                                     "exercise":  "curl_side",
+                                     "side":  "right",
+                                     "turns":  [
+                                                   1000,
+                                                   3000
+                                               ],
+                                     "flags":  [
+                                                   [
+
+                                                   ],
+                                                   [
+                                                       "upper_arm_drift"
+                                                   ]
+                                               ],
+                                     "scores":  [
+                                                    10,
+                                                    9
+                                                ]
+                                 },
+                  "shoulder_press_front0":  {
+                                                "status":  "recognized",
+                                                "exercise":  "shoulder_press_front",
+                                                "side":  "both",
+                                                "turns":  [
+                                                              1000,
+                                                              3000
+                                                          ],
+                                                "flags":  [
+                                                              [
+
+                                                              ],
+                                                              [
+                                                                  "uneven_extension"
+                                                              ]
+                                                          ],
+                                                "scores":  [
+                                                               10,
+                                                               8.5
+                                                           ]
+                                            },
+                  "shoulder_press_front1":  {
+                                                "status":  "recognized",
+                                                "exercise":  "shoulder_press_front",
+                                                "side":  "both",
+                                                "turns":  [
+                                                              1000,
+                                                              3000
+                                                          ],
+                                                "flags":  [
+                                                              [
+
+                                                              ],
+                                                              [
+                                                                  "uneven_extension"
+                                                              ]
+                                                          ],
+                                                "scores":  [
+                                                               10,
+                                                               8.5
+                                                           ]
+                                            },
+                  "squat_left":  {
+                                     "status":  "recognized",
+                                     "exercise":  "squat_side",
+                                     "side":  "left",
+                                     "turns":  [
+                                                   1000,
+                                                   3000
+                                               ],
+                                     "flags":  [
+                                                   [
+
+                                                   ],
+                                                   [
+                                                       "short_squat"
+                                                   ]
+                                               ],
+                                     "scores":  [
+                                                    10,
+                                                    8.9
+                                                ]
+                                 },
+                  "squat_right":  {
+                                      "status":  "recognized",
+                                      "exercise":  "squat_side",
+                                      "side":  "right",
+                                      "turns":  [
+                                                    1000,
+                                                    3000
+                                                ],
+                                      "flags":  [
+                                                    [
+
+                                                    ],
+                                                    [
+                                                        "short_squat"
+                                                    ]
+                                                ],
+                                      "scores":  [
+                                                     10,
+                                                     8.9
+                                                 ]
+                                  },
+                  "empty":  {
+                                "status":  "no_pose"
+                            },
+                  "travel":  {
+                                 "status":  "unknown"
+                             },
+                  "front":  {
+                                "status":  "unsupported_view"
+                            }
+              }
+}
