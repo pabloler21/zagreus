@@ -1,0 +1,4 @@
+apiVersion: v2
+name: zagreus-sync
+version: 0.1.0
+description: Private single-user summary sync
