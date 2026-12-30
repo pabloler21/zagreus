@@ -1,0 +1,105 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'session.dart';
+import 'style.dart';
+
+class Result extends StatelessWidget {
+  final Report report;
+  final VoidCallback again;
+  final String path;
+  const Result(this.report, this.path, this.again, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final flags = report.reps.where((r) => r.error != null);
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        const Text('ZAGREUS   /   INFORME', style: mono),
+        gap,
+        Text(exerciseTitle(report.exercise), style: heading),
+        gap,
+        if (report.exercise == null)
+          Text(report.message ?? 'Revisá el encuadre y grabá otra serie.')
+        else ...[
+          const Text('MEDICIÓN EXPERIMENTAL', style: mono),
+          Text(
+            report.score?.toStringAsFixed(1) ?? '—',
+            style: heading.copyWith(fontSize: 96),
+          ),
+          Text(
+            '${report.reps.length} repeticiones · Se evaluó una sola señal de técnica.',
+            style: const TextStyle(color: muted),
+          ),
+          gap,
+          for (final r in flags)
+            Container(
+              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: r == flags.first ? ink : surface,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: DefaultTextStyle(
+                style: TextStyle(
+                  fontFamily: 'Instrument',
+                  fontSize: 16,
+                  color: r == flags.first ? ground : ink,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Rep ${two(r.number)} · ${timestamp(r.time)} · Δ ${r.excess!.toStringAsFixed(1)}°',
+                      style: const TextStyle(
+                        fontFamily: 'DMMono',
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      r.error == 'upper_arm_drift'
+                          ? 'El brazo se desplazó'
+                          : 'La extensión fue desigual',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(r.cue!),
+                  ],
+                ),
+              ),
+            ),
+          const Text(
+            'REP                GIRO                    NOTA',
+            style: mono,
+          ),
+          for (final r in report.reps) ...[
+            const Divider(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${two(r.number)} ${r.error == null ? " " : "◆"}',
+                  style: mono.copyWith(color: ink),
+                ),
+                Text(timestamp(r.time), style: mono),
+                Text(
+                  r.score?.toStringAsFixed(1) ?? '—',
+                  style: mono.copyWith(color: ink),
+                ),
+              ],
+            ),
+          ],
+        ],
+        gap,
+        const Text(
+          'Esto es feedback de técnica, no consejo médico.',
+          style: TextStyle(color: muted),
+        ),
+        gap,
+        FilledButton(onPressed: again, child: const Text('Grabar otra serie')),
+      ],
+    );
+  }
+}
