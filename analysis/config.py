@@ -17,6 +17,15 @@ _CHOICES = {
 
 
 @dataclass(frozen=True)
+class Experiment:
+    id: str
+    threshold_deg: float
+    penalty_per_deg: float
+    max_penalty: float
+    cue: str
+
+
+@dataclass(frozen=True)
 class ExerciseConfig:
     exercise: str
     view: str
@@ -28,6 +37,36 @@ class ExerciseConfig:
     smooth_window_ms: int
     min_amplitude_deg: float
     min_rep_ms: int
+    recognition: dict[str, float]
+    experiment: Experiment
+
+
+_PROFILES = {
+    "curl_side": (
+        "side",
+        "nearest",
+        "max",
+        "upper_arm_drift",
+        (
+            "max_shoulder_width_ratio",
+            "min_wrist_drop_ratio",
+            "max_wrist_offset_ratio",
+            "min_elbow_drop_ratio",
+        ),
+    ),
+    "shoulder_press_front": (
+        "front",
+        "both_mean",
+        "min",
+        "uneven_extension",
+        (
+            "min_shoulder_width_ratio",
+            "min_wrist_rise_ratio",
+            "min_elbow_rise_ratio",
+            "min_elbow_span_ratio",
+        ),
+    ),
+}
 
 
 def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
@@ -77,9 +116,24 @@ def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
             raise ValueError(f"{path.name}: {key} tiene que ser como máximo {upper}")
         return value
 
+    exercise = get("", "exercise")
+    if exercise not in _PROFILES:
+        raise ValueError(f"{path.name}: exercise desconocido")
+    view, side, start, rule, ratios = _PROFILES[exercise]
+    for section, key, expected in (
+        ("", "view", view),
+        ("rep_signal", "side", side),
+        ("rep_signal", "rep_starts_at", start),
+        ("experiment", "id", rule),
+    ):
+        if get(section, key) != expected:
+            raise ValueError(f"{path.name}: {key} debe ser {expected}")
+    cue = get("experiment", "cue")
+    if not isinstance(cue, str) or not cue.strip():
+        raise ValueError(f"{path.name}: cue debe ser un texto no vacío")
     return ExerciseConfig(
-        exercise=get("", "exercise"),
-        view=get("", "view"),
+        exercise=exercise,
+        view=view,
         angle=get("rep_signal", "angle"),
         side=get("rep_signal", "side"),
         rep_starts_at=get("rep_signal", "rep_starts_at"),
@@ -88,4 +142,12 @@ def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
         smooth_window_ms=int(number("signal", "smooth_window_ms", integer=True)),
         min_amplitude_deg=float(number("reps", "min_amplitude_deg")),
         min_rep_ms=int(number("reps", "min_rep_ms", integer=True)),
+        recognition={key: number("recognition", key) for key in ratios},
+        experiment=Experiment(
+            rule,
+            number("experiment", "threshold_deg", upper=180),
+            number("experiment", "penalty_per_deg"),
+            number("experiment", "max_penalty", upper=10),
+            cue,
+        ),
     )

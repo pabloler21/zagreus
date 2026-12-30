@@ -12,3 +12,14 @@ signal:
 reps:
   min_amplitude_deg: 40
   min_rep_ms: 600
+recognition:
+  min_shoulder_width_ratio: 0.50
+  min_wrist_rise_ratio: 0.55
+  min_elbow_rise_ratio: 0.1
+  min_elbow_span_ratio: 1.10
+experiment:
+  id: uneven_extension
+  threshold_deg: 15
+  penalty_per_deg: 0.1
+  max_penalty: 4
+  cue: "Probá terminar la subida con una extensión pareja de ambos brazos."
