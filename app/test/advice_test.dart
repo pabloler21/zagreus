@@ -63,7 +63,7 @@ void main() {
       expect(entries.length, 20);
       expect(
         entries.first.toJson().keys,
-        unorderedEquals(['date', 'exercise', 'reps', 'score']),
+        unorderedEquals(['id', 'date', 'exercise', 'reps', 'score']),
       );
       await history.clear();
       expect(await history.all(), isEmpty);
