@@ -99,6 +99,16 @@ def test_labels(name, tmp_path):
             close(actual, label)
 
 
+def test_coaching_is_opt_in(tmp_path):
+    from analysis.__main__ import main
+
+    name = DEMOS[0]
+    points = str(GOLDEN / (name + ".json"))
+    assert main([name + ".mp4", "--keypoints", points, "--out", str(tmp_path)]) == 0
+    report = read(tmp_path / (name + ".report.json"))
+    assert report["reps"] and "coaching" not in report and "feedback" not in report
+
+
 def test_engine_matches_reference(tmp_path):
     assert reference(tmp_path) == read(REFERENCE)
 

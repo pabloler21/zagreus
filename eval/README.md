@@ -6,6 +6,8 @@ Run `uv run pytest tests/test_golden.py tests/test_simulated_batch.py` from the 
 
 The `bench_*` cases come from `tests/bench_cases.py`, a two-link arm with prescribed angles. They cover returns below, at and above the limit, both arms, portrait and landscape, irregular sampling, hidden endpoints, partial clips, a moving camera, an inclined torso, a push-up, an unracking gesture, a wrong or unproven view and a set mixed with curls. The points cannot tell a barbell from dumbbells. These cases check the arithmetic and the abstentions, not the quality of the rule on people.
 
+The `coach_*` cases come from `tests/coaching_cases.py`: even, fast, drifting, three-rep, paused and partly hidden sets for each exercise, plus values below, at and above each limit in `rules/coaching.yaml`. `coaching_labels.json` is derived from the generator's parameters, never from the engine. `coach_reference.json` pins the exact Python output so the Dart port must equal it. It is not a source of labels. Rebuild it with `uv run python -m tests.test_coaching_golden --reference` after an intended change, and check the labels first.
+
 ## Optional pixel test
 
 Use a synthetic front-view shoulder press clip on local disk. The development check used the animated seated dumbbell press from [workout-free-videos](https://github.com/namnq/workout-free-videos). Keep the video and raw frame data outside version control.

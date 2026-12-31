@@ -14,8 +14,9 @@ Run `flutter run -t lib/main.dart` with a mobile device or `flutter run -d chrom
 to explore the synthetic examples without a camera. The web preview never saves sets.
 
 The mobile entry point uses local decoding, MediaPipe, Dart rules and SQLite.
-The optional coach sends measured error identifiers, rep numbers and deviations
-to OpenRouter only when requested. A response can prioritize existing cues only.
+The optional coach sends the exercise, rep measurements, detected patterns and goal
+to OpenRouter only when requested. Load and the previous set need a separate permission.
+A response can only explain measured patterns, and the app fills in every number.
 Keep keys out of source files and build arguments.
 
 ## Android emulator
