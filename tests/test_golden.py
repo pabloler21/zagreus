@@ -65,7 +65,9 @@ def test_golden(name):
     assert (
         match.config.exercise == expected["exercise"] and match.side == expected["side"]
     )
-    reps = feedback(kp, match)["reps"]
+    result = feedback(kp, match)
+    assert result["score"] == expected["mean"]
+    reps = result["reps"]
     assert [r["t_ms"] for r in reps] == expected["turns"]
     assert [[f["error_id"] for f in r["flags"]] for r in reps] == expected["flags"]
     assert [r["score"] for r in reps] == expected["scores"]

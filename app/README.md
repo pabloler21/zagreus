@@ -1,6 +1,15 @@
-# Zagreus for Android
+# Zagreus mobile
 
-Run `flutter pub get`, `flutter analyze` and `flutter test` from this folder.
-For local debugging, forward port 8000 using `adb reverse tcp:8000 tcp:8000`.
-Enter the private development token on the device. Do not embed credentials in the build.
-The debug client accepts a loopback endpoint only.
+Prepare the full pose model in the repository root as described in the [setup guide](../README.md).
+Run `uv run python -m analysis.prepare_app` from the root each time the rules,
+model or example data change. This verifies the model hash and copies the
+shared inputs into the ignored local assets folder.
+
+From this directory run `flutter pub get`, `flutter analyze` and `flutter test`.
+Run `flutter run -t lib/main.dart` with a mobile device or `flutter run -d chrome -t lib/preview.dart`
+to explore the synthetic examples without a camera. The web preview never saves sets.
+
+The mobile entry point uses local decoding, MediaPipe, Dart rules and SQLite.
+The optional coach sends measured error identifiers, rep numbers and deviations
+to OpenRouter only when requested. A response can prioritize existing cues only.
+Keep keys out of source files and build arguments.
