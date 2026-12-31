@@ -9,7 +9,28 @@ from tempfile import TemporaryDirectory
 
 import psycopg
 
+from analysis.config import load_exercise
 from server.jobs import Jobs
+
+
+def replay_track(data: dict, exercise: str) -> dict:
+    """Keep decoded coordinates and timestamps, omit faces and unused depth."""
+    cfg = load_exercise(exercise)
+    samples = []
+    for frame in data["frames"]:
+        landmarks = frame["landmarks"]
+        points = None
+        if landmarks:
+            points = [
+                p[:2] if p[3] >= cfg.min_visibility else None for p in landmarks[11:33]
+            ]
+        samples.append([frame["t_ms"], points])
+    return {
+        "width": data["width"],
+        "height": data["height"],
+        "max_gap_ms": cfg.max_gap_ms,
+        "samples": samples,
+    }
 
 
 def analyze(path: Path, heartbeat, interval: float):
@@ -52,6 +73,13 @@ def analyze(path: Path, heartbeat, interval: float):
         )
         if report["duration_ms"] <= 0:
             raise ValueError("invalid_video")
+        if report["exercise"] is not None:
+            poses = json.loads(
+                (Path(output) / (path.stem + ".keypoints.json")).read_text(
+                    encoding="utf-8"
+                )
+            )
+            report["replay"] = replay_track(poses, report["exercise"])
         return report
 
 
