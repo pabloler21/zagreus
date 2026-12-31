@@ -43,6 +43,20 @@ class ExerciseConfig:
 
 
 _PROFILES = {
+    "bench_side": (
+        "side",
+        "nearest",
+        "max",
+        "bench_return_drift",
+        (
+            "max_torso_tilt_ratio",
+            "max_shoulder_width_ratio",
+            "max_shoulder_travel_ratio",
+            "max_torso_change_ratio",
+            "min_wrist_drop_ratio",
+            "min_top_angle_deg",
+        ),
+    ),
     "squat_side": (
         "side",
         "nearest",
@@ -153,9 +167,20 @@ def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
         max_gap_ms=int(number("signal", "max_gap_ms", integer=True)),
         max_speed_deg_s=number("signal", "max_speed_deg_s"),
         smooth_window_ms=int(number("signal", "smooth_window_ms", integer=True)),
-        min_amplitude_deg=float(number("reps", "min_amplitude_deg")),
+        min_amplitude_deg=float(number("reps", "min_amplitude_deg", upper=180)),
         min_rep_ms=int(number("reps", "min_rep_ms", integer=True)),
-        recognition={key: number("recognition", key) for key in ratios},
+        recognition={
+            key: number(
+                "recognition",
+                key,
+                upper=180
+                if key.endswith("_deg")
+                else 1
+                if exercise == "bench_side"
+                else None,
+            )
+            for key in ratios
+        },
         experiment=Experiment(
             rule,
             number("experiment", "threshold_deg", upper=180),
