@@ -12,6 +12,7 @@ import 'storage.dart';
 import 'welcome.dart';
 import 'provider.dart';
 import 'offline.dart';
+import 'sync.dart';
 
 void main() {
   final history = LocalHistory();
@@ -382,6 +383,13 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
             child: const Text('Probar sin cámara'),
           ),
           TextButton(onPressed: showHistory, child: const Text('Historial')),
+          TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => SyncPage(history)),
+            ),
+            child: const Text('Sincronizar'),
+          ),
           TextButton(
             onPressed: () => Navigator.push(
               context,

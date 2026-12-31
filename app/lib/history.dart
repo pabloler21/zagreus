@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'session.dart';
@@ -8,7 +10,15 @@ class Entry {
   final String exercise;
   final int reps;
   final double? score;
-  const Entry(this.date, this.exercise, this.reps, this.score);
+  final String id;
+  static final _random = Random.secure();
+  Entry(this.date, this.exercise, this.reps, this.score, {String? id})
+    : id =
+          id ??
+          List.generate(
+            16,
+            (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+          ).join();
   factory Entry.fromReport(Report report) => Entry(
     DateTime.now().toUtc(),
     report.exercise!,
@@ -16,6 +26,7 @@ class Entry {
     report.score,
   );
   Json toJson() => {
+    'id': id,
     'date': date.toUtc().toIso8601String(),
     'exercise': exercise,
     'reps': reps,
@@ -26,6 +37,7 @@ class Entry {
     data['exercise'],
     data['reps'],
     (data['score'] as num?)?.toDouble(),
+    id: data['id'] as String,
   );
 }
 
@@ -37,6 +49,10 @@ class History {
 
   Future<List<Entry>> all() async => List.unmodifiable(_rows);
   Future<void> clear() async => _rows.clear();
+  Future<void> importAll(List<Entry> rows) async {
+    _rows.addAll(rows);
+    _rows.sort((a, b) => b.date.compareTo(a.date));
+  }
 }
 
 class ProgressPage extends StatefulWidget {
