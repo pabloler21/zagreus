@@ -125,38 +125,10 @@ class _GlyphPainter extends CustomPainter {
 
 class Wordmark extends StatelessWidget {
   const Wordmark({super.key});
+
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      CustomPaint(size: const Size.square(22), painter: _Brand()),
-      const SizedBox(width: 10),
-      Text(
-        'Zagreus',
-        style: heading.copyWith(fontSize: 32, fontWeight: FontWeight.w500),
-      ),
-    ],
+  Widget build(BuildContext context) => Text(
+    'Zagreus',
+    style: heading.copyWith(fontSize: 32, fontWeight: FontWeight.w500),
   );
-}
-
-// Reproduce the 13 squares in design/assets/Brand/zagreus-mark-bone.svg.
-class _Brand extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = ink;
-    final unit = size.width / 5;
-    for (var y = 0; y < 5; y++) {
-      for (var x = 0; x < 5; x++) {
-        if (y == 0 || y == 4 || x + y == 4) {
-          canvas.drawRect(
-            Rect.fromLTWH(x * unit, y * unit, unit * 11 / 12, unit * 11 / 12),
-            paint,
-          );
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Brand old) => false;
 }
