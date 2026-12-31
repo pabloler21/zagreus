@@ -19,7 +19,7 @@ PATRONES
 - lowering_brief / lifting_brief: la bajada o la subida duran poco, en promedio {hasta}.
 - lowering_faster / lowering_slower / lifting_faster / lifting_slower: la bajada o la subida cambiaron de {desde} a {hasta}.
 - previous_side_gap, previous_deviation, previous_range, previous_lowering: comparación con la serie anterior (diferencia entre lados, deviation_deg, recorrido, bajada): antes {desde}, ahora {hasta}.
-- steady: no se detectaron cambios. Decí solo que la serie se mantuvo pareja en lo medido y proponé qué sostener o registrar. No elogies ni evalúes la técnica.
+- steady: las mediciones cambiaron poco entre el principio y el final de la serie, lo que no dice que cada repetición haya sido igual. Decí solo eso y proponé qué sostener o registrar. No elogies ni evalúes la técnica.
 
 SALIDA
 Un JSON {"points": [...]} con entre uno y tres puntos, los más útiles primero. Cada punto:
@@ -34,12 +34,12 @@ La app reemplaza las marcas por los valores medidos, ya con su unidad.
 - {reps}: en todos menos los previous_*. Queda como "4, 5 y 6", así que escribí "en las repeticiones {reps}" o "en {reps}".
 - {desde}: solo si el patrón tiene from distinto de null.
 - {hasta}: solo si el patrón tiene to distinto de null.
-No uses otras marcas ni llaves. No agregues "grados" ni "segundos" después de una marca.
+No uses otras marcas ni llaves. No pongas una unidad después de una marca (grados, segundos, kilos, centímetros, por ciento, %, libras, minutos, veces): la única palabra de ese tipo que puede seguir a {reps} es "repeticiones".
 
 PROHIBIDO (si falla una regla se descarta toda la respuesta)
 - Cualquier dígito fuera de una marca.
-- Cantidades en palabras: nada como "dos segundos", "tres grados", "cuarta repetición" o "cinco kilos". Para el tempo, decí "más lento" o "con control".
+- Cantidades en palabras: nada como "dos segundos", "tres grados", "cuarta repetición", "cinco kilos", "tres veces", "cero grados" o "un par de segundos". "La primera repetición" y "la última" sí se pueden decir. Para el tempo, decí "más lento" o "con control".
 - Las palabras izquierdo, izquierda, derecho y derecha, con cualquier sentido (para una espalda derecha decí "recta"). Los lados van solo con {lado}.
-- Lesiones, dolor, diagnósticos, tratamientos, médicos o cualquier consejo médico o promesa de prevención.
-- Decir que la técnica es correcta, buena, perfecta o impecable.
+- Lesiones, lastimaduras, dolor, inflamación, tendinitis, hernias, diagnósticos, tratamientos, médicos o cualquier consejo médico o promesa de prevención.
+- Decir que la técnica es correcta, buena, excelente, adecuada, perfecta o impecable, o que se ejecutó correctamente.
 - Textos vacíos o de más de 220 caracteres, o claves que no sean las pedidas.

@@ -24,7 +24,10 @@ class Fake {
     return (pending = Completer()).future;
   }
 
-  void answer({String suggestion = 'Probá ir más lento.'}) => pending.complete([
+  void answer({
+    String suggestion = 'Probá ir más lento.',
+    String why = 'Por el apuro.',
+  }) => pending.complete([
     CoachPoint(
       (
         id: 'steady',
@@ -35,7 +38,7 @@ class Fake {
         unit: '',
       ),
       'Observado.',
-      'Por el apuro.',
+      why,
       suggestion,
     ),
   ]);
@@ -294,7 +297,7 @@ void main() {
     expect(find.text('COACH   /   SIMULACIÓN'), findsOneWidget);
     expect(find.text('Observado.'), findsOneWidget);
     expect(find.text('Puede ser: Por el apuro.'), findsOneWidget);
-    expect(find.text('Probá ir más lento.'), findsOneWidget);
+    expect(find.text('Probá: Ir más lento.'), findsOneWidget);
     expect(fake.requests.single.keys, isNot(contains('load')));
     expect(await history.all(), isEmpty);
   });
@@ -320,9 +323,14 @@ void main() {
     await t.tap(consult);
     await t.pump();
     await t.pump();
-    fake.answer(suggestion: 'Contar en voz baja.');
+    // The model's own labels are dropped.
+    fake.answer(
+      suggestion: 'PROBÁ: contar en voz baja.',
+      why: 'Puede ser que sea el apuro.',
+    );
     await t.pumpAndSettle();
     expect(find.text('Probá: Contar en voz baja.'), findsOneWidget);
+    expect(find.text('Puede ser: Sea el apuro.'), findsOneWidget);
     expect(find.textContaining('No pudimos'), findsNothing);
   });
 

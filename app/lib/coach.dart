@@ -72,43 +72,59 @@ String formatSide(String side) => side == 'left' ? 'izquierdo' : 'derecho';
 
 final _mark = RegExp(r'\{(lado|reps|desde|hasta)\}');
 const _count =
-    'dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|'
-    r'quince|dieci\w+|veint\w+|treinta|cuarenta|cincuenta|sesenta|setenta|'
-    r'ochenta|noventa|cien\w*|medio|media';
+    'cero|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|'
+    r'catorce|quince|dieci\w+|veint\w+|treinta|cuarenta|cincuenta|sesenta|'
+    r'setenta|ochenta|noventa|cien\w*|medio|media';
+const _unit =
+    r'(?:(?:grados?|(?:mili)?segundos?|kilos?|kg|(?:centi)?metros?|cm|libras?|'
+    r'minutos?|veces|vez|por[\s-]+ciento|reps?|repeticion(?:es)?)\b|%)';
+// A unit after a placeholder would relabel the number. Only reps may follow.
+final _relabelled = RegExp(
+  r'\{(?:lado|reps|desde|hasta)\}[\s\p{P}]*(?!rep)' + _unit,
+  unicode: true,
+);
 // Matched against lowercase text without accents.
+const _adjective = '(?:correcta|perfecta|impecable|buena|excelente|adecuada)';
 final _banned = [
   // Sides only come from {lado}.
   RegExp('izquierd|derech'),
   // Medical terms; "medicion" is not one.
-  RegExp('lesi|dolor|diagn|tratamiento|medic(?!ion)'),
+  RegExp(
+    'lesi|lastim|dolor|diagn|tratamiento|tendin|hernia|inflam|medic(?!ion)',
+  ),
   // Spelled quantities. "una repeticion" is normal prose.
+  RegExp('\\b(?:$_count)[\\s-]+(?:(?:primer|ultim)[oa]s[\\s-]+)?$_unit'),
+  RegExp('\\bun[\\s-]+par[\\s-]+de[\\s-]+$_unit'),
+  RegExp(r'\bun[\s-]+(?:grado|segundo|kilo)\b'),
   RegExp(
-    '\\b(?:$_count)\\s+(?:(?:primer|ultim)[oa]s\\s+)?'
-    r'(?:grados?|(?:mili)?segundos?|kilos?|kg|reps?|repeticion(?:es)?)\b',
+    r'\b(?:segunda|tercera?|cuarta|quinta|sexta|septima|octava|novena|decima)'
+    r'[\s-]+(?:rep|repeticion)\b',
   ),
-  RegExp(r'\bun\s+(?:grado|segundo|kilo)\b'),
+  // No claim that the technique or the execution is right.
+  RegExp('\\btecnica\\s+$_adjective\\b|\\b$_adjective\\s+tecnica\\b'),
   RegExp(
-    r'\b(?:primera?|segunda|tercera?|cuarta|quinta|sexta|septima|octava|novena|decima)'
-    r'\s+(?:rep|repeticion)\b',
+    r'\btecnica\b(?:\s+\w+){0,3}?\s+'
+    r'(?:es|fue|esta|estuvo|se\s+ve|se\s+vio|parece|muy|bastante)\s+'
+    '(?:(?:muy|bastante)\\s+)?$_adjective\\b',
   ),
-  // No claim that the technique is right.
   RegExp(
-    r'\btecnica\b(?:\W+\w+){0,3}?\W+(?:correcta|perfecta|impecable|buena)\b',
+    r'\bejecu\w+(?:\s+\w+){0,3}?\s+(?:correctamente|perfect(?:o|a|amente))\b',
   ),
-  RegExp(r'\b(?:correcta|perfecta|impecable|buena|excelente)\s+tecnica\b'),
 ];
 
+// Invisible characters can split a banned word.
+final _invisible = RegExp(r'(?!\n)[\p{Cc}\p{Cf}]', unicode: true);
+
 String _plain(String text) {
-  var out = text.toLowerCase().replaceAll(RegExp(r'[\u0300-\u036f]'), '');
+  var out = text.toLowerCase().replaceAll(RegExp(r'\p{Mn}', unicode: true), '');
   for (final (accented, letter) in [
-    ('á', 'a'),
-    ('é', 'e'),
-    ('í', 'i'),
-    ('ó', 'o'),
-    ('ú', 'u'),
-    ('ü', 'u'),
+    ('[áàâä]', 'a'),
+    ('[éèêë]', 'e'),
+    ('[íìîï]', 'i'),
+    ('[óòôö]', 'o'),
+    ('[úùûü]', 'u'),
   ]) {
-    out = out.replaceAll(accented, letter);
+    out = out.replaceAll(RegExp(accented), letter);
   }
   return out;
 }
@@ -149,6 +165,8 @@ List<CoachPoint> validateCoach(Json request, Object? response) {
           if (raw.trim().isEmpty ||
               raw.length > 220 ||
               rest.contains(RegExp(r'[{}]|\p{N}', unicode: true)) ||
+              raw.contains(_invisible) ||
+              _relabelled.hasMatch(_plain(raw)) ||
               _banned.any(_plain(rest).contains)) {
             throw invalid;
           }

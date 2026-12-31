@@ -230,6 +230,15 @@ void main() {
       'Cuidá la técnica en las próximas repeticiones.',
       'Mantené la espalda recta en las primeras repeticiones.',
       'a' * 220,
+      'Si buscás técnica, una buena opción es bajar el peso.',
+      'Trabajá la técnica con la carga correcta.',
+      'Buscá la misma altura que en la primera repetición.',
+      'Frená en la última repetición.',
+      'Hacé {reps} repeticiones así.',
+      'Sostené las repeticiones {reps}.',
+      'A veces pasa.',
+      'Muchas veces ayuda frenar.',
+      'Bajá con control.\nSubí igual.',
     ]) {
       expect(
         validateCoach(request([grows]), answer(suggestion: text)),
@@ -265,6 +274,44 @@ void main() {
       'Tu tecnica es correcta.',
       'La técnica se ve muy buena.',
       'Impecable técnica.',
+      '{reps} segundos.',
+      '{reps} kilos.',
+      '{hasta} kilos.',
+      '{hasta}-grados.',
+      '{desde}, centímetros.',
+      '{hasta}%.',
+      '{hasta} por ciento.',
+      '{reps} libras.',
+      '{reps} minutos.',
+      '{reps} veces.',
+      'izq\u200buierdo',
+      'izquier\u00addo',
+      'le\u200bsión',
+      'dol\u2060or',
+      'lèsión',
+      'dôlor',
+      'le\ufe0fsión',
+      'Bajá\tlento.',
+      '\u200b',
+      'La técnica es excelente.',
+      'La técnica estuvo adecuada.',
+      'Técnica adecuada.',
+      'Ejecutaste la serie correctamente.',
+      'La ejecución fue perfecta.',
+      'Probá tres veces.',
+      'Subí cinco centímetros.',
+      'Alejate dos metros.',
+      'Sumá cinco libras.',
+      'Descansá dos minutos.',
+      'Un diez por ciento.',
+      'Bajá dos-segundos.',
+      'Cero grados.',
+      'Contá un par de segundos.',
+      'Podés lastimarte.',
+      'Una tendinitis.',
+      'Una hernia.',
+      'Se inflama.',
+      'En la segunda repetición.',
     ]) {
       expect(
         () => validateCoach(request([grows]), answer(suggestion: text)),
@@ -295,6 +342,10 @@ void main() {
         reason: '$response',
       );
     }
+    expect(
+      () => validateCoach(request([grows]), answer(why: '\u200b')),
+      throwsFormatException,
+    );
     // A previous_* pattern has no reps to show.
     expect(
       () => validateCoach(

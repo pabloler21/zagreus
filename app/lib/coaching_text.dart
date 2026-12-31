@@ -96,7 +96,7 @@ List<({String title, String body})> localFeedback(
     'previous_lowering' => before('La bajada'),
     _ => say(
       'Serie pareja',
-      'Las mediciones cambiaron poco entre repeticiones.',
+      'Las mediciones cambiaron poco entre el principio y el final.',
     ),
   };
 }

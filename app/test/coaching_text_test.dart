@@ -89,7 +89,7 @@ void main() {
     expect(one('curl_side', all[5]).body, 'Subiste en 0,4 s de promedio.');
     expect(one('curl_side', pattern('steady', unit: '')), (
       title: 'Serie pareja',
-      body: 'Las mediciones cambiaron poco entre repeticiones.',
+      body: 'Las mediciones cambiaron poco entre el principio y el final.',
     ));
   });
 

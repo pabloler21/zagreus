@@ -380,6 +380,17 @@ class Result extends StatelessWidget {
   };
 }
 
+final _label = RegExp(
+  r'^(?:probá|puede ser(?:\s+que)?)(?![a-záéíóúñ])[\s:,]*',
+  caseSensitive: false,
+);
+
+/// The screen adds the labels, so the model's own are dropped.
+String _unlabelled(String text) {
+  final rest = text.replaceFirst(_label, '');
+  return rest.isEmpty ? rest : rest[0].toUpperCase() + rest.substring(1);
+}
+
 class _Coach extends StatefulWidget {
   final Report report;
   final History store;
@@ -499,14 +510,9 @@ class _CoachState extends State<_Coach> with AutomaticKeepAliveClientMixin {
             const SizedBox(height: 12),
             Text(p.observation, style: const TextStyle(height: 1.35)),
             const SizedBox(height: 3),
-            Text('Puede ser: ${p.why}', style: body),
+            Text('Puede ser: ${_unlabelled(p.why)}', style: body),
             const SizedBox(height: 3),
-            Text(
-              p.suggestion.startsWith('Probá')
-                  ? p.suggestion
-                  : 'Probá: ${p.suggestion}',
-              style: body,
-            ),
+            Text('Probá: ${_unlabelled(p.suggestion)}', style: body),
           ],
         ] else ...[
           if (error case final text?) ...[Text(text), gap],
