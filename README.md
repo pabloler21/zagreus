@@ -2,7 +2,7 @@
 
 Zagreus is an experimental Flutter app that records one exercise set, counts repetitions and shows technique feedback after recording ends. The interface is in Spanish. Analysis and history run locally. You can explore four simulated examples without a camera, account or API key.
 
-**Development status** — The shared rules have been tested on synthetic keypoints. The Flutter analysis path has also processed an animated press through MediaPipe on Windows. Android and iOS builds, camera orientation, performance and accuracy on people still need device testing. There is no signed release in this repository.
+**Development status** — The shared rules have been tested on synthetic keypoints. The Flutter analysis path has also processed an animated press through MediaPipe on Windows. The Android debug APK builds locally. The iOS build and physical device trials remain pending. Verify camera orientation, performance and accuracy on people before relying on these measurements. There is no production release in this repository.
 
 ## Try it without filming anyone
 
@@ -25,7 +25,7 @@ The preparation command verifies the model hash and copies the YAML files and si
 
 ## Mobile trial
 
-With the appropriate platform toolchain installed, use `flutter doctor` and `flutter devices`, then run `flutter run -t lib/main.dart` from `app/`. Android requires its SDK and accepted licenses. iOS requires macOS, Xcode and device signing. The [mobile guide](app/README.md) lists the other development commands.
+With the appropriate platform toolchain installed, use `flutter doctor` and `flutter devices`, then run `flutter run -t lib/main.dart` from `app/`. For Android, use a device with Android 9 (API 28) or later and install the Android SDK with accepted licenses. iOS requires macOS, Xcode and device signing. The [mobile guide](app/README.md) lists the other development commands.
 
 1. Read the experimental feedback notice. Use **Probar sin cámara** first. Examples stay out of the history.
 2. When ready for a real trial, frame one person with the full body visible. Choose the camera view in the table. The app picks the exercise after recording.
