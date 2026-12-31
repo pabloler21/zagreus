@@ -6,7 +6,8 @@ import sys
 import time
 from pathlib import Path
 
-from analysis.config import EXERCISES, load_exercise
+from analysis.coaching import summarize
+from analysis.config import EXERCISES, load_coaching, load_exercise
 from analysis.draw import render
 from analysis.movement import feedback, recognize
 from analysis.pose import extract, load_keypoints, save_keypoints
@@ -60,7 +61,8 @@ def main(argv: list[str] | None = None) -> int:
             if match:
                 cfg, side, reps = match.config, match.side, match.reps
                 if args.experimental:
-                    details["feedback"] = feedback(kp, match)
+                    result = details["feedback"] = feedback(kp, match)
+                    details["coaching"] = summarize(kp, match, result, load_coaching())
             else:
                 side, reps = None, []
                 details["message"] = {

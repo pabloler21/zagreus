@@ -31,6 +31,10 @@ def prepare():
         "squat_left",
         "bench_side_demo",
         "empty",
+        "coach_curl_side",
+        "coach_shoulder_press_front",
+        "coach_squat_side",
+        "coach_bench_side",
     ):
         shutil.copyfile(fixtures / (name + ".json"), directory / (name + ".json"))
 
