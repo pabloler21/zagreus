@@ -14,7 +14,7 @@ jobs:
       - run: uv run pytest
       - run: |
           mkdir -p models
-          curl -fsSL https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task -o models/pose_landmarker_full.task
+          curl -fsSL https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task -o models/pose_landmarker_full.task
           uv run python -m analysis.prepare_app
       - uses: subosito/flutter-action@v2
         with:
