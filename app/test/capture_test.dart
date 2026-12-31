@@ -112,8 +112,13 @@ void main() {
     expect(camera.stops, 1);
     expect(find.text('Mantené el brazo estable.'), findsOneWidget);
     expect(find.text('MEDICIÓN EXPERIMENTAL'), findsOneWidget);
+    expect(find.textContaining('1 repetición ·'), findsOneWidget);
+    final headingY = tester.getTopLeft(find.text('REP')).dy;
+    expect(tester.getTopLeft(find.text('GIRO')).dy, headingY);
+    expect(tester.getTopLeft(find.text('NOTA')).dy, headingY);
     await tap(tester, 'Historial');
-    expect(find.textContaining('1 reps'), findsOneWidget);
+    expect(find.text('1 serie'), findsOneWidget);
+    expect(find.textContaining('1 rep  ·'), findsOneWidget);
     await tap(tester, 'Borrar historial');
     await tap(tester, 'Borrar');
     expect(find.textContaining('Todavía no hay'), findsOneWidget);

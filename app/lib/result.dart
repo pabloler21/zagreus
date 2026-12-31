@@ -15,6 +15,7 @@ class Result extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final flags = localAdvice(report);
+    final count = report.reps.length;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -37,7 +38,7 @@ class Result extends StatelessWidget {
             style: heading.copyWith(fontSize: 96),
           ),
           Text(
-            '${report.reps.length} repeticiones · Se evaluó una sola señal de técnica.',
+            '${count == 1 ? "1 repetición" : "$count repeticiones"} · Se evaluó una sola señal de técnica.',
             style: const TextStyle(color: muted),
           ),
           gap,
@@ -83,9 +84,13 @@ class Result extends StatelessWidget {
                 ),
               ),
             ),
-          const Text(
-            'REP                GIRO                    NOTA',
-            style: mono,
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('REP', style: mono),
+              Text('GIRO', style: mono),
+              Text('NOTA', style: mono),
+            ],
           ),
           for (final r in report.reps) ...[
             const Divider(),

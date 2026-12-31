@@ -124,12 +124,20 @@ class _ProgressPageState extends State<ProgressPage> {
                     ChoiceChip(
                       label: Text(exerciseTitle(name)),
                       selected: active == name,
+                      selectedColor: ink,
+                      checkmarkColor: ground,
+                      labelStyle: TextStyle(
+                        color: active == name ? ground : ink,
+                      ),
                       onSelected: (_) => setState(() => selected = name),
                     ),
                 ],
               ),
               gap,
-              Text('${series.length} series', style: heading),
+              Text(
+                series.length == 1 ? '1 serie' : '${series.length} series',
+                style: heading,
+              ),
               gap,
               const Text('NOTA EXPERIMENTAL   /   10', style: mono),
               gap,
@@ -144,7 +152,7 @@ class _ProgressPageState extends State<ProgressPage> {
                       style: mono,
                     ),
                     Text(
-                      '${e.reps} reps  ·  ${e.score?.toStringAsFixed(1) ?? "—"}',
+                      '${e.reps} ${e.reps == 1 ? "rep" : "reps"}  ·  ${e.score?.toStringAsFixed(1) ?? "—"}',
                     ),
                   ],
                 ),
