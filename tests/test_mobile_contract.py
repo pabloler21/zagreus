@@ -71,3 +71,13 @@ def test_ios_package():
     assert checksum in workflow["scripts"][0]["script"]
     for path in ("README.md", "codemagic.yaml", ".github/workflows/regression.yml"):
         assert MODEL_URL in read(Path(path))
+
+
+def test_regression_prepares_the_verified_model_for_both_jobs():
+    from analysis.pose import MODEL_URL
+
+    workflow = yaml.safe_load(read(Path(".github/workflows/regression.yml")))
+    for job, command in [("python", "uv run pytest"), ("app", "flutter test")]:
+        commands = "\n".join(s.get("run", "") for s in workflow["jobs"][job]["steps"])
+        assert commands.index(MODEL_URL) < commands.index("analysis.prepare_app")
+        assert commands.index("analysis.prepare_app") < commands.index(command)
