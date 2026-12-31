@@ -1,0 +1,26 @@
+# Shoulder press filmed from the front. Both elbows are averaged.
+exercise: shoulder_press_front
+view: front
+rep_signal:
+  angle: elbow            # shoulder -> elbow -> wrist
+  side: both_mean         # nearest | both_mean
+  rep_starts_at: min      # a press starts at the bottom, elbows bent (low angle)
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5
+  max_gap_ms: 300
+  smooth_window_ms: 200
+reps:
+  min_amplitude_deg: 40
+  min_rep_ms: 600
+recognition:
+  min_shoulder_width_ratio: 0.50
+  min_wrist_rise_ratio: 0.55
+  min_elbow_rise_ratio: 0.1
+  min_elbow_span_ratio: 1.10
+experiment:
+  id: uneven_extension
+  threshold_deg: 15
+  penalty_per_deg: 0.1
+  max_penalty: 4
+  cue: "Probá terminar la subida con una extensión pareja de ambos brazos."

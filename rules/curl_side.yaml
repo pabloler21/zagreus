@@ -1,0 +1,26 @@
+# Dumbbell curl filmed from the side. Only the arm nearest the camera is evaluated.
+exercise: curl_side
+view: side
+rep_signal:
+  angle: elbow            # shoulder -> elbow -> wrist
+  side: nearest           # nearest | both_mean
+  rep_starts_at: max      # a curl starts with the arm extended (high angle)
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 40   # the angle must turn back this much to confirm a peak or valley
+  min_rep_ms: 600         # shorter reps are dropped
+recognition:
+  max_shoulder_width_ratio: 0.65
+  min_wrist_drop_ratio: 0.65
+  max_wrist_offset_ratio: 0.45
+  min_elbow_drop_ratio: 0.15
+experiment:
+  id: upper_arm_drift
+  threshold_deg: 20
+  penalty_per_deg: 0.1
+  max_penalty: 4
+  cue: "Probá mantener el brazo más estable junto al torso durante el curl."
