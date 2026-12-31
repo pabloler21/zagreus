@@ -1,17 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'replay.dart';
+import 'coach.dart';
 import 'session.dart';
 import 'style.dart';
 
 class Result extends StatelessWidget {
   final Report report;
   final VoidCallback again;
+  final VoidCallback history;
   final String path;
-  const Result(this.report, this.path, this.again, {super.key});
+  const Result(this.report, this.path, this.again, this.history, {super.key});
   @override
   Widget build(BuildContext context) {
-    final flags = report.reps.where((r) => r.error != null);
+    final flags = localAdvice(report);
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
@@ -59,9 +61,11 @@ class Result extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      r.error == 'upper_arm_drift'
-                          ? 'El brazo se desplazó'
-                          : 'La extensión fue desigual',
+                      switch (r.error) {
+                        'upper_arm_drift' => 'El brazo se desplazó',
+                        'short_squat' => 'El recorrido fue corto',
+                        _ => 'La extensión fue desigual',
+                      },
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w500,
@@ -101,6 +105,7 @@ class Result extends StatelessWidget {
         ),
         gap,
         FilledButton(onPressed: again, child: const Text('Grabar otra serie')),
+        TextButton(onPressed: history, child: const Text('Historial')),
       ],
     );
   }

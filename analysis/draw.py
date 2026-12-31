@@ -1,4 +1,4 @@
-"""Annotated debug video: skeleton, elbow angle and rep counter drawn on sampled frames."""
+"""Annotated debug video: skeleton, joint angle and rep counter drawn on sampled frames."""
 
 from pathlib import Path
 
@@ -7,7 +7,7 @@ from mediapipe.tasks.python.vision import PoseLandmarksConnections
 
 from analysis.pose import TARGET_FPS, Keypoints, Landmark, read_frames
 from analysis.reps import Rep
-from analysis.series import ARM, elbow_series
+from analysis.series import ARM, LEG, joint_series
 
 # Design-system overlay colours (video is debug tooling, still on-system palette).
 _BONE_BGR = (234, 237, 237)  # #ededea
@@ -39,7 +39,7 @@ def _point(lm: Landmark, width: int, height: int) -> tuple[int, int]:
     return round(lm.x * width), round(lm.y * height)
 
 
-def _draw_skeleton(bgr, landmarks: list[Landmark], side: str) -> None:
+def _draw_skeleton(bgr, landmarks: list[Landmark], side: str, joints=ARM) -> None:
     h, w = bgr.shape[:2]
     for a, b in _CONNECTIONS:
         cv2.line(
@@ -53,7 +53,7 @@ def _draw_skeleton(bgr, landmarks: list[Landmark], side: str) -> None:
 
     sides = ["left", "right"] if side == "both" else [side]
     for s in sides:
-        indices = ARM[s]
+        indices = joints[s]
         pts = [_point(landmarks[i], w, h) for i in indices]
         cv2.line(bgr, pts[0], pts[1], _BONE_BGR, 4, cv2.LINE_AA)
         cv2.line(bgr, pts[1], pts[2], _BONE_BGR, 4, cv2.LINE_AA)
@@ -91,15 +91,17 @@ def render(
     out: Path,
     *,
     min_visibility: float,
+    angle: str = "elbow",
 ) -> int:
     """Write the sampled frames with skeleton and label to `out`; return frames written.
 
-    The drawn angle is the raw per-frame `elbow_series` angle, not the smoothed and
+    The drawn angle is the raw per-frame `joint_series` angle, not the smoothed and
     gap-filled signal used to count reps. Raises ValueError if the decoded video
     size differs from the keypoints size.
     """
     kp_by_t = {f.t_ms: f for f in kp.frames}
-    angles = dict(elbow_series(kp, side, min_visibility))
+    joints = LEG if angle == "knee" else ARM
+    angles = dict(joint_series(kp, side, min_visibility, joints))
     writer: cv2.VideoWriter | None = None
     written = 0
     try:
@@ -120,7 +122,7 @@ def render(
                     raise OSError(f"no se pudo escribir el video: {out}")
             kf = kp_by_t.get(t_ms)
             if kf is not None and kf.landmarks is not None:
-                _draw_skeleton(bgr, kf.landmarks, side)
+                _draw_skeleton(bgr, kf.landmarks, side, joints)
             _draw_label(bgr, _label(t_ms, angles.get(t_ms), reps))
             writer.write(bgr)
             written += 1

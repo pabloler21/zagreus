@@ -1,4 +1,4 @@
-"""Match complete elbow cycles to the supported views and wrist trajectories."""
+"""Match joint cycles to the supported views and trajectories."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from statistics import median
 from typing import TYPE_CHECKING
 
 from analysis.report import analyze
-from analysis.series import ARM, angle_deg
+from analysis.series import ARM, LEG, angle_deg
 
 if TYPE_CHECKING:
     from analysis.config import ExerciseConfig
@@ -85,6 +85,36 @@ def _match(
     )
 
 
+def _squat(kp, frames, rep, side, cfg):
+    hip, knee, ankle = LEG[side]
+    poses = [frames[t] for t in (rep.start_ms, rep.turn_ms, rep.end_ms)]
+    if not all(
+        _visible(p, {11, 12, hip, knee, ankle}, cfg.min_visibility) for p in poses
+    ):
+        return False, False
+    start, turn, end = poses
+    torso = start[hip].y - (start[11].y + start[12].y) / 2
+    if torso <= 0 or kp.height <= 0 or kp.width <= 0:
+        return False, False
+    ratios = cfg.recognition
+    ratio = kp.width / kp.height
+    width = median(abs(p[11].x - p[12].x) * ratio for p in poses)
+    drop = turn[hip].y - max(start[hip].y, end[hip].y)
+    travel = max(
+        (
+            (p[ankle].y - start[ankle].y) ** 2
+            + ((p[ankle].x - start[ankle].x) * ratio) ** 2
+        )
+        ** 0.5
+        for p in poses
+    )
+    motion = (
+        drop / torso >= ratios["min_hip_drop_ratio"]
+        and travel / torso <= ratios["max_ankle_travel_ratio"]
+    )
+    return motion, width / torso <= ratios["max_shoulder_width_ratio"]
+
+
 def recognize(kp: Keypoints, configs: list[ExerciseConfig]) -> tuple[Match | None, str]:
     """Keep only cycles supported by all three landmarks in time. Reject mixed sets."""
     if not any(f.landmarks for f in kp.frames):
@@ -93,12 +123,22 @@ def recognize(kp: Keypoints, configs: list[ExerciseConfig]) -> tuple[Match | Non
     candidates = set()
     for cfg in configs:
         side, reps = analyze(kp, cfg)
-        poses = {
-            f.t_ms: _pose(kp, f.landmarks, side, cfg.min_visibility) for f in kp.frames
-        }
+        raw = {f.t_ms: f.landmarks for f in kp.frames}
+        poses = (
+            {}
+            if cfg.angle == "knee"
+            else {
+                f.t_ms: _pose(kp, f.landmarks, side, cfg.min_visibility)
+                for f in kp.frames
+            }
+        )
         accepted = []
         for rep in reps:
-            motion, view = _match(poses, rep, cfg)
+            motion, view = (
+                _squat(kp, raw, rep, side, cfg)
+                if cfg.angle == "knee"
+                else _match(poses, rep, cfg)
+            )
             if motion:
                 candidates.add(cfg.exercise)
                 if view:
@@ -123,6 +163,8 @@ def _angle(
 def _measure(
     kp: Keypoints, match: Match, start: list[Landmark], turn: list[Landmark]
 ) -> float | None:
+    if match.config.angle == "knee":
+        return _angle(kp, turn, LEG[match.side])
     if match.side == "both":
         a, b = (_angle(kp, turn, arm) for arm in ARM.values())
     else:

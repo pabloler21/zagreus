@@ -112,6 +112,11 @@ void main() {
     expect(camera.stops, 1);
     expect(find.text('Mantené el brazo estable.'), findsOneWidget);
     expect(find.text('MEDICIÓN EXPERIMENTAL'), findsOneWidget);
+    await tap(tester, 'Historial');
+    expect(find.textContaining('1 reps'), findsOneWidget);
+    await tap(tester, 'Borrar historial');
+    await tap(tester, 'Borrar');
+    expect(find.textContaining('Todavía no hay'), findsOneWidget);
   });
   testWidgets('permission denied then restored', (tester) async {
     camera.denied = true;

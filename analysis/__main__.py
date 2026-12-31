@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from analysis.config import load_exercise
+from analysis.config import EXERCISES, load_exercise
 from analysis.draw import render
 from analysis.movement import feedback, recognize
 from analysis.pose import extract, load_keypoints, save_keypoints
@@ -21,7 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--exercise",
         default="auto",
-        help="auto (default), curl_side or shoulder_press_front",
+        help="auto (default), curl_side, squat_side or shoulder_press_front",
     )
     parser.add_argument(
         "--keypoints", type=Path, help="reuse saved keypoints, skip MediaPipe"
@@ -45,9 +45,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.experimental and not auto:
             raise ValueError("las métricas experimentales requieren --exercise auto")
         if auto:
-            configs = [
-                load_exercise(name) for name in ("curl_side", "shoulder_press_front")
-            ]
+            configs = [load_exercise(name) for name in EXERCISES]
         else:
             cfg = load_exercise(args.exercise)
         if args.keypoints:
@@ -68,8 +66,8 @@ def main(argv: list[str] | None = None) -> int:
                 details["message"] = {
                     "no_pose": "No se detectó a la persona. Revisá el encuadre.",
                     "ambiguous": "Se detectaron movimientos distintos. Grabá una sola serie.",
-                    "unsupported_view": "Revisá la vista. Filmá el curl de costado o el press de frente.",
-                    "unknown": "Movimiento sin identificar. Mostrá el torso y los brazos durante una repetición completa.",
+                    "unsupported_view": "Revisá la vista. Filmá el curl o la sentadilla de costado o el press de frente.",
+                    "unknown": "Movimiento sin identificar. Mostrá el cuerpo completo durante una repetición completa.",
                 }[status]
             details.update(schema=2, status=status)
         else:
@@ -83,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
                 reps,
                 args.video_out,
                 min_visibility=cfg.min_visibility,
+                angle=cfg.angle,
             )
         processing_ms = round((time.perf_counter() - start) * 1000)
         if side:

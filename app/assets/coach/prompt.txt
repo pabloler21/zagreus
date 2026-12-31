@@ -1,0 +1,1 @@
+Rank the supplied observations by excess_deg, largest first. Return only the structured recommendations array in its enclosing object. Include up to three distinct pairs copied from the observations. Do not infer causes, add text or create new identifiers.

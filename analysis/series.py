@@ -15,6 +15,7 @@ Point = tuple[int, float]  # (t_ms, value)
 
 # MediaPipe pose landmark indices: (shoulder, elbow, wrist).
 ARM = {"left": (11, 13, 15), "right": (12, 14, 16)}
+LEG = {"left": (23, 25, 27), "right": (24, 26, 28)}
 
 
 def angle_deg(
@@ -30,12 +31,12 @@ def angle_deg(
     return math.degrees(math.acos(max(-1.0, min(1.0, cos))))
 
 
-def pick_side(kp: Keypoints) -> str:
-    """The arm nearest the camera: highest mean visibility of shoulder, elbow, wrist."""
+def pick_side(kp: Keypoints, joints=ARM) -> str:
+    """Prefer the side with the highest mean joint visibility."""
 
     def score(side: str) -> float:
         return sum(
-            sum(f.landmarks[i].visibility for i in ARM[side])
+            sum(f.landmarks[i].visibility for i in joints[side])
             for f in kp.frames
             if f.landmarks
         )
@@ -43,10 +44,14 @@ def pick_side(kp: Keypoints) -> str:
     return "left" if score("left") >= score("right") else "right"
 
 
-def elbow_series(
-    kp: Keypoints, side: str, min_visibility: float
+def elbow_series(kp: Keypoints, side: str, min_visibility: float):
+    return joint_series(kp, side, min_visibility, ARM)
+
+
+def joint_series(
+    kp: Keypoints, side: str, min_visibility: float, joints
 ) -> list[tuple[int, float | None]]:
-    """Elbow angle per frame, in pixel space. side is left, right or both (mean).
+    """Joint angle per frame, in pixel space. side is left, right or both (mean).
 
     None where there is no person or a landmark used is below min_visibility.
     """
@@ -57,7 +62,7 @@ def elbow_series(
         for s in sides:
             if f.landmarks is None:
                 break
-            pts = [f.landmarks[i] for i in ARM[s]]
+            pts = [f.landmarks[i] for i in joints[s]]
             if any(p.visibility < min_visibility for p in pts):
                 break
             # Normalised x and y have different scales; pixels keep the real angle.

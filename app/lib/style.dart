@@ -47,6 +47,7 @@ String two(int n) => n.toString().padLeft(2, '0');
 String timestamp(int ms) => '${two(ms ~/ 60000)}:${two((ms ~/ 1000) % 60)}';
 String exerciseTitle(String? name) => switch (name) {
   'curl_side' => 'Curl de bíceps',
+  'squat_side' => 'Sentadilla',
   'shoulder_press_front' => 'Press de hombros',
   _ => 'Serie sin identificar',
 };

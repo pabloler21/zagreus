@@ -52,6 +52,7 @@ class Report {
     }
     const metrics = {
       'curl_side': 'upper_arm_drift',
+      'squat_side': 'short_squat',
       'shoulder_press_front': 'uneven_extension',
     };
     final metric = metrics[exercise];
