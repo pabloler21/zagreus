@@ -478,7 +478,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     context,
     MaterialPageRoute(
       builder: (_) =>
-          Options(coach: const CoachSettings(), profile: ProfilePage(history)),
+          Options(coach: CoachSettings(history), profile: ProfilePage(history)),
     ),
   );
 

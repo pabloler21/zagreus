@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'replay.dart';
 import 'coach.dart';
-import 'provider.dart';
 import 'session.dart';
 import 'style.dart';
 
@@ -145,7 +144,6 @@ class Result extends StatelessWidget {
                   ],
                 ),
               ),
-            if (!simulation) CoachAction(report),
           ],
           if (bench)
             const ExpansionTile(

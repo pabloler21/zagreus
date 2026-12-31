@@ -1,62 +1,97 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zagreus/coach.dart';
+import 'package:zagreus/provider.dart';
+import 'package:zagreus/rules.dart';
 import 'package:zagreus/session.dart';
 
-import 'capture_test.dart' show sample;
+Json demo(String exercise) => coachRequest(
+  evaluate(
+    jsonDecode(File('../eval/golden/coach_$exercise.json').readAsStringSync()),
+    [for (final e in exercises) File('../rules/$e.yaml').readAsStringSync()],
+    coaching: File('../rules/coaching.yaml').readAsStringSync(),
+  ),
+  shareHistory: false,
+);
 
-// A test-only model of a possible service. Local advice is never metered.
-class _Trial {
-  final deliveries = <String, List<Rep>>{};
-  final int limit;
-  _Trial(this.limit);
+/// A point that only uses the placeholders this pattern has a value for.
+Json point(Map p) => {
+  'evidence': p['id'],
+  'observation': p['id'] == 'steady'
+      ? 'La serie se mantuvo pareja en lo medido.'
+      : [
+          if (p['side'] != null) 'El brazo {lado} quedó más corto.',
+          if ((p['reps'] as List).isNotEmpty) 'Pasó en {reps}.',
+          if (p['from'] != null) 'Cambió desde {desde}.',
+          if (p['to'] != null) 'Quedó en {hasta}.',
+        ].join(' '),
+  'why': 'Se acumula cansancio y una repetición cambia el ritmo.',
+  'suggestion': 'Probá empujar con los dos brazos a la vez.',
+};
 
-  List<Rep> deliver(String setId, Report report, Json? response) {
-    final prior = deliveries[setId];
-    if (prior != null) return prior;
-    if (deliveries.length >= limit ||
-        response == null ||
-        observations(report).isEmpty) {
-      return localAdvice(report);
-    }
-    try {
-      return deliveries[setId] = validateAdvice(report, response);
-    } on FormatException {
-      return localAdvice(report);
-    }
-  }
-}
+String body(Object? points, {String finish = 'stop', String? content}) =>
+    jsonEncode({
+      'choices': [
+        {
+          'finish_reason': finish,
+          'message': {
+            'content': content ?? jsonEncode({'points': points}),
+          },
+        },
+      ],
+    });
 
 void main() {
-  test('only verified deliveries use the simulated trial, once per set', () {
-    final trial = _Trial(2);
-    final report = Report.parse(sample());
-    final valid = {
-      'recommendations': [
-        {'rep_id': 1, 'error_id': 'upper_arm_drift'},
-      ],
-    };
-    final rejected = {
-      'recommendations': [
-        {'rep_id': 2, 'error_id': 'invented'},
-      ],
-    };
-    final unknown = Report.parse({
-      'schema': 2,
-      'exercise': null,
-      'status': 'unknown',
-      'reps': [],
-    });
-    expect(trial.deliver('unknown', unknown, valid), isEmpty);
-    for (final response in [null, rejected]) {
-      expect(trial.deliver('first', report, response), localAdvice(report));
+  test('40 simulated responses: every valid one in, no invalid one', () {
+    var accepted = 0, rejected = 0;
+    for (final exercise in exercises) {
+      final request = demo(exercise);
+      final points = [
+        for (final p in (request['patterns'] as List).take(3)) point(p),
+      ];
+      final first = points.first;
+      List<Json> changed(String key, String text) => [
+        {...first, key: '${first[key]} $text'},
+      ];
+      final valid = [
+        body(points),
+        body([first]),
+        body([points.last]),
+        body(points.reversed.toList()),
+      ];
+      final invalid = [
+        body(changed('observation', 'Fueron 18 grados.')),
+        body(changed('suggestion', 'Cuidá el brazo izquierdo.')),
+        body([
+          {...first, 'evidence': 'arched_back'},
+        ]),
+        body(changed('why', 'Puede venir de una lesión.')),
+        body(points, finish: 'length'),
+        body([]),
+      ];
+      expect(valid.length + invalid.length, 10);
+      for (final response in valid) {
+        final found = parseCoach(request, 200, response);
+        expect(found, isNotEmpty, reason: exercise);
+        for (final p in found) {
+          expect(
+            '${p.observation} ${p.why} ${p.suggestion}',
+            isNot(contains('{')),
+          );
+        }
+        accepted++;
+      }
+      for (final response in invalid) {
+        expect(
+          () => parseCoach(request, 200, response),
+          throwsA(isA<Failure>()),
+          reason: '$exercise $response',
+        );
+        rejected++;
+      }
     }
-    expect(trial.deliveries, isEmpty);
-    final first = trial.deliver('first', report, valid);
-    expect(first, localAdvice(report));
-    expect(trial.deliver('first', report, valid), same(first));
-    expect(trial.deliveries.length, 1);
-    trial.deliver('second', report, valid);
-    expect(trial.deliver('third', report, valid), localAdvice(report));
-    expect(trial.deliveries.keys, ['first', 'second']);
+    expect((accepted, rejected), (16, 24));
   });
 }

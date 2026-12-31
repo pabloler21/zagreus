@@ -5,38 +5,39 @@ import 'workout.dart';
 class LocalHistory extends History {
   late final Future<Database> _db = openDatabase(
     'zagreus.db',
-    version: 3,
-    onUpgrade: (db, oldVersion, newVersion) async {
-      if (oldVersion < 2) {
-        await db.execute('ALTER TABLE sets RENAME TO legacy');
-        await db.execute(_schema);
-        await db.execute(
-          'INSERT INTO sets SELECT lower(hex(randomblob(16))),date,exercise,reps,score FROM legacy',
-        );
-        await db.execute('DROP TABLE legacy');
-      }
-      await _extend(db);
-    },
-    onCreate: (db, version) async {
-      await db.execute(_schema);
-      await _extend(db);
-      await db.execute(
-        'CREATE TABLE preferences(key TEXT PRIMARY KEY,value INTEGER NOT NULL)',
-      );
-    },
+    version: 4,
+    onUpgrade: (db, oldVersion, newVersion) => _run(db, migration(oldVersion)),
+    onCreate: (db, version) => _run(db, migration(0)),
   );
   static const _schema =
       'CREATE TABLE sets(id TEXT PRIMARY KEY,date TEXT NOT NULL,exercise TEXT NOT NULL,reps INTEGER NOT NULL,score REAL)';
-  static Future<void> _extend(Database db) async {
-    await db.execute(
+
+  /// Statements that take a database at version [from] (0 is new) to the latest.
+  static List<String> migration(int from) => [
+    if (from == 0) ...[
+      _schema,
+      'CREATE TABLE preferences(key TEXT PRIMARY KEY,value INTEGER NOT NULL)',
+    ],
+    if (from == 1) ...[
+      'ALTER TABLE sets RENAME TO legacy',
+      _schema,
+      'INSERT INTO sets SELECT lower(hex(randomblob(16))),date,exercise,reps,score FROM legacy',
+      'DROP TABLE legacy',
+    ],
+    if (from < 3) ...[
       'ALTER TABLE sets ADD COLUMN manual INTEGER NOT NULL DEFAULT 0',
-    );
-    await db.execute('ALTER TABLE sets ADD COLUMN load_kg REAL');
-    await db.execute('ALTER TABLE sets ADD COLUMN per_side INTEGER');
-    await db.execute('ALTER TABLE sets ADD COLUMN times TEXT');
-    await db.execute(
+      'ALTER TABLE sets ADD COLUMN load_kg REAL',
+      'ALTER TABLE sets ADD COLUMN per_side INTEGER',
+      'ALTER TABLE sets ADD COLUMN times TEXT',
       'CREATE TABLE profile(id INTEGER PRIMARY KEY CHECK(id=1),height_cm REAL,weight_kg REAL,weighed_at TEXT,age INTEGER,sex TEXT)',
-    );
+    ],
+    if (from < 4) 'ALTER TABLE sets ADD COLUMN coaching TEXT',
+  ];
+
+  static Future<void> _run(Database db, List<String> statements) async {
+    for (final statement in statements) {
+      await db.execute(statement);
+    }
   }
 
   @override
@@ -77,17 +78,50 @@ class LocalHistory extends History {
     if (count != 1) throw StateError('Missing set');
   }
 
-  Future<bool> accepted() async => (await (await _db).query(
-    'preferences',
-    where: 'key = ?',
-    whereArgs: ['notice_v1'],
-  )).isNotEmpty;
-  Future<void> accept() async {
-    await (await _db).insert('preferences', {
-      'key': 'notice_v1',
-      'value': 1,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<int?> _preference(String key) async =>
+      (await (await _db).query(
+            'preferences',
+            where: 'key = ?',
+            whereArgs: [key],
+          )).firstOrNull?['value']
+          as int?;
+
+  Future<void> _setPreference(String key, int? value) async {
+    final db = await _db;
+    if (value == null) {
+      await db.delete('preferences', where: 'key = ?', whereArgs: [key]);
+    } else {
+      await db.insert('preferences', {
+        'key': key,
+        'value': value,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
   }
+
+  Future<bool> accepted() async => await _preference('notice_v1') != null;
+  Future<void> accept() => _setPreference('notice_v1', 1);
+
+  // Stored values: they must not follow the enum order.
+  static const _goals = {Goal.strength: 1, Goal.muscle: 2, Goal.technique: 3};
+
+  @override
+  Future<Goal?> goal() async {
+    final value = await _preference('goal');
+    return _goals.keys.where((g) => _goals[g] == value).firstOrNull;
+  }
+
+  @override
+  Future<void> setGoal(Goal? goal) => _setPreference('goal', _goals[goal]);
+  @override
+  Future<bool> shareHistory() async => await _preference('share_history') == 1;
+  @override
+  Future<void> setShareHistory(bool value) =>
+      _setPreference('share_history', value ? 1 : 0);
+  @override
+  Future<bool> coachAccepted() async =>
+      await _preference('coach_notice_v1') != null;
+  @override
+  Future<void> acceptCoach() => _setPreference('coach_notice_v1', 1);
 
   @override
   Future<Entry?> find(String id) async {
