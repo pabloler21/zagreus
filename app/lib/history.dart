@@ -65,11 +65,16 @@ class ProgressPage extends StatefulWidget {
 class _ProgressPageState extends State<ProgressPage> {
   late Future<List<Entry>> rows = widget.history.all();
   String? selected;
+  bool clearing = false;
   Future<void> clear() async {
+    if (clearing) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('¿Borrar el historial local?'),
+        content: const Text(
+          'Se borrarán los resúmenes guardados en este dispositivo.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -83,12 +88,23 @@ class _ProgressPageState extends State<ProgressPage> {
       ),
     );
     if (confirmed != true) return;
-    await widget.history.clear();
-    if (mounted) {
-      setState(() {
-        selected = null;
-        rows = widget.history.all();
-      });
+    setState(() => clearing = true);
+    try {
+      await widget.history.clear();
+      if (mounted) {
+        setState(() {
+          selected = null;
+          rows = widget.history.all();
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo borrar el historial.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => clearing = false);
     }
   }
 
@@ -107,8 +123,20 @@ class _ProgressPageState extends State<ProgressPage> {
           }
           final entries = snapshot.data!;
           if (entries.isEmpty) {
-            return const Center(
-              child: Text('Todavía no hay series reconocidas.'),
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Todavía no hay series reconocidas.'),
+                    gap,
+                    const Text(
+                      'Cuando Zagreus reconozca un ejercicio, vas a ver el resumen acá.',
+                    ),
+                  ],
+                ),
+              ),
             );
           }
           final names = entries.map((e) => e.exercise).toSet();
@@ -140,6 +168,11 @@ class _ProgressPageState extends State<ProgressPage> {
               ),
               gap,
               const Text('NOTA EXPERIMENTAL   /   10', style: mono),
+              const SizedBox(height: 8),
+              const Text(
+                'Acá se guardan los resúmenes. Los videos son temporales.',
+                style: TextStyle(color: muted),
+              ),
               gap,
               for (final e in series) ...[
                 Wrap(
@@ -167,7 +200,7 @@ class _ProgressPageState extends State<ProgressPage> {
                 gap,
               ],
               TextButton(
-                onPressed: clear,
+                onPressed: clearing ? null : clear,
                 child: const Text('Borrar historial'),
               ),
             ],

@@ -70,6 +70,7 @@ class CoachSettings extends StatefulWidget {
 class _CoachSettingsState extends State<CoachSettings> {
   final key = TextEditingController();
   String status = '';
+  bool busy = false;
   @override
   void dispose() {
     key.dispose();
@@ -77,8 +78,33 @@ class _CoachSettingsState extends State<CoachSettings> {
   }
 
   Future<void> update(bool remove) async {
+    if (busy) return;
     final value = key.text.trim();
-    if (!remove && value.isEmpty) return;
+    if (!remove && value.isEmpty) {
+      setState(() => status = 'Ingresá una clave antes de guardarla.');
+      return;
+    }
+    if (remove) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('¿Borrar la clave guardada?'),
+          content: const Text('Podés volver a ingresarla cuando quieras.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Borrar'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    setState(() => busy = true);
     try {
       if (remove) {
         await _store.delete(key: _name);
@@ -95,6 +121,8 @@ class _CoachSettingsState extends State<CoachSettings> {
       if (mounted) {
         setState(() => status = 'No se pudo acceder al almacenamiento seguro.');
       }
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -118,11 +146,11 @@ class _CoachSettingsState extends State<CoachSettings> {
           ),
           gap,
           FilledButton(
-            onPressed: () => update(false),
+            onPressed: busy ? null : () => update(false),
             child: const Text('Guardar clave'),
           ),
           TextButton(
-            onPressed: () => update(true),
+            onPressed: busy ? null : () => update(true),
             child: const Text('Borrar clave'),
           ),
           Text(status),
