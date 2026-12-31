@@ -6,7 +6,8 @@ from dataclasses import dataclass, replace
 from statistics import median
 from typing import TYPE_CHECKING
 
-from analysis.report import analyze
+from analysis import bench
+from analysis.report import detect_cycles
 from analysis.series import ARM, LEG, angle_deg
 
 if TYPE_CHECKING:
@@ -122,7 +123,14 @@ def recognize(kp: Keypoints, configs: list[ExerciseConfig]) -> tuple[Match | Non
     matches = []
     candidates = set()
     for cfg in configs:
-        side, reps = analyze(kp, cfg)
+        side, reps = detect_cycles(kp, cfg)
+        if cfg.exercise == "bench_side":
+            accepted, motion = bench.select(kp, side, reps, cfg)
+            if motion:
+                candidates.add(cfg.exercise)
+            if accepted:
+                matches.append(Match(cfg, side, accepted))
+            continue
         raw = {f.t_ms: f.landmarks for f in kp.frames}
         poses = (
             {}
@@ -178,10 +186,14 @@ def feedback(kp: Keypoints, match: Match) -> dict:
     """Experimental measurements on already accepted cycles, never on abstentions."""
     rule = match.config.experiment
     frames = {f.t_ms: f.landmarks for f in kp.frames}
+    track = (
+        bench.observations(kp, match.side, match.config.min_visibility)
+        if match.config.exercise == "bench_side"
+        else None
+    )
     results = []
     scores = []
     for rep in match.reps:
-        value = _measure(kp, match, frames[rep.start_ms], frames[rep.turn_ms])
         item = {
             "rep_id": rep.n,
             "t_ms": rep.turn_ms,
@@ -191,6 +203,10 @@ def feedback(kp: Keypoints, match: Match) -> dict:
             "score": None,
             "flags": [],
         }
+        if track is not None:
+            value, item["elbow_rom_deg"] = bench.measure(track, rep, match.config)
+        else:
+            value = _measure(kp, match, frames[rep.start_ms], frames[rep.turn_ms])
         if value is not None:
             value = round(value, 1)
             excess = max(0, value - rule.threshold_deg)
