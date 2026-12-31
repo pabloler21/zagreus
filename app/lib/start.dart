@@ -5,10 +5,10 @@ import 'press_guide.dart';
 import 'style.dart';
 
 const movements = [
-  ('curl_side0', 'Curl de bíceps', 'De costado'),
-  ('shoulder_press_front0', 'Press de hombros', 'De frente'),
-  ('squat_left', 'Sentadilla', 'De costado'),
-  ('bench_side_demo', 'Press de banca', 'De costado'),
+  ('coach_curl_side', 'Curl de bíceps', 'De costado'),
+  ('coach_shoulder_press_front', 'Press de hombros', 'De frente'),
+  ('coach_squat_side', 'Sentadilla', 'De costado'),
+  ('coach_bench_side', 'Press de banca', 'De costado'),
 ];
 
 class StartPage extends StatelessWidget {
@@ -199,7 +199,7 @@ class Options extends StatelessWidget {
             ('Mi perfil', 'Altura, peso, edad y sexo opcionales.', profile),
             (
               'Ajustes del coach',
-              'Elegí si querés priorizar correcciones con OpenRouter.',
+              'Clave, modelo y objetivo para consultar al coach.',
               coach,
             ),
           ]) ...[

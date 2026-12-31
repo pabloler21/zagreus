@@ -18,6 +18,16 @@ class Device extends LocalHistory {
   }
 }
 
+/// The demo sets are big enough to be decoded on another isolate.
+Future<void> loaded(WidgetTester tester) async {
+  for (var i = 0; i < 100 && find.text('Simulación').evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   testWidgets('compact display, large text, reduced motion and guidance', (
     tester,
@@ -91,16 +101,17 @@ void main() {
       expect(device.saved, isTrue);
       await tap('Probar sin cámara');
       await tap('Curl de bíceps');
+      await loaded(tester);
       expect(find.text('SIMULACIÓN   /   SIN GUARDAR'), findsOneWidget);
-      expect(find.textContaining('2 repeticiones'), findsOneWidget);
+      expect(find.textContaining('6 repeticiones'), findsOneWidget);
       await tap('Rep 02');
-      expect(find.text('00:03'), findsWidgets);
+      expect(find.text('00:04'), findsWidgets);
       await tester.ensureVisible(find.text('Reproducir'));
       await tester.pump();
       await tester.tap(find.text('Reproducir'));
       await tester.pump();
       expect(find.text('Pausar'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 20));
       expect(find.text('Reproducir'), findsOneWidget);
       expect(await history.all(), isEmpty);
     },

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
 import 'catalog_page.dart';
+import 'coaching.dart';
 import 'profile.dart';
 import 'set_editor.dart';
 import 'recorder.dart';
@@ -55,10 +56,12 @@ class Capture extends StatefulWidget {
   final Recorder recorder;
   final Analyzer analyzer;
   final History? history;
+  final CoachRequest coach;
   const Capture({
     required this.recorder,
     required this.analyzer,
     this.history,
+    this.coach = requestCoach,
     super.key,
   });
   @override
@@ -95,6 +98,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   String message = '', path = '';
   Report? report;
   Entry? saved;
+  Pattern? previousChange;
   bool confirming = false;
   Future<void>? analysis;
   Future<void>? opening;
@@ -146,6 +150,8 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
                 '',
                 () => Navigator.pop(context),
                 showHistory,
+                store: history,
+                coach: widget.coach,
               ),
             ),
           ),
@@ -222,6 +228,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       elapsed = 0;
       report = null;
       saved = null;
+      previousChange = null;
       message = '';
     });
     await discard();
@@ -340,6 +347,8 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         final entry = Entry.fromReport(result);
         await history.save(entry);
         if (active(id)) saved = entry;
+        final change = await compare(entry);
+        if (active(id)) previousChange = change;
       } catch (_) {
         if (mounted && active(id)) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -355,6 +364,19 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         report = result;
         stage = Stage.result;
       });
+    }
+  }
+
+  /// Local only. A failure here must not cost the report.
+  Future<Pattern?> compare(Entry entry) async {
+    try {
+      final now = entry.coaching;
+      final before = now == null ? null : await history.previous(entry);
+      return before == null
+          ? null
+          : comparePrevious(now!, before.coaching!, await loadCoaching());
+    } catch (_) {
+      return null;
     }
   }
 
@@ -439,6 +461,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         message = '';
         expected = null;
         saved = null;
+        previousChange = null;
         stage = Stage.setup;
       });
     }
@@ -631,6 +654,10 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         tempo: saved?.tempo,
         loadLabel: saved?.loadLabel,
         editLoad: saved == null ? null : editLoad,
+        store: history,
+        entryId: saved?.id,
+        coach: widget.coach,
+        previous: previousChange,
       ),
       Stage.ready || Stage.recording => camera(stage == Stage.recording),
       Stage.error => problem(),
