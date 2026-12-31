@@ -30,7 +30,7 @@ With the appropriate platform toolchain installed, use `flutter doctor` and `flu
 1. Read the experimental feedback notice. Use **Probar sin cámara** first. Examples stay out of the history.
 2. When ready for a real trial, frame one person with the full body visible. Choose the camera view in the table. The app picks the exercise after recording.
 3. Open **Cómo ubicar la cámara** for framing instructions. **Grabar serie** opens the preview. Tap **Empezar a grabar** when ready, then **Terminar serie**. Recording stops automatically after 60 seconds. Keep the app in the foreground.
-4. Review the count, experimental score and technique cues. Play the video or tap a rep to jump to its turn. Use the top arrow, Android Back or **Volver al inicio** to leave the report. The video is temporary. **Historial** keeps only summaries of recognized sets.
+4. Review the count, experimental score and technique cues. Play the video or tap a rep to jump to its turn. Use the top arrow, Android Back or **Volver al inicio** to leave the report. The video is temporary. **Historial** keeps summaries of recognized and manually logged sets.
 5. Try the flow in airplane mode and check that history survives a restart. The optional coach is under **Ajustes**. Local analysis works without it.
 
 | Exercise | Camera | Experimental measurement |
@@ -39,12 +39,15 @@ With the appropriate platform toolchain installed, use `flutter doctor` and `flu
 | Shoulder press | Front | Gap between the two elbow angles at the turn |
 | Squat | Side | Visible knee angle at the bottom of the movement |
 
-Each exercise measures one projected signal. The rules in [rules](rules/) define visibility, range, timing, penalties and feedback. A 10 means the measured signal stayed within the configured limit. Missing evidence, unsupported angles and mixed movements can result in no score. Camera angle, occlusion and tracking errors affect results. This is experimental exercise feedback. It is not medical advice.
+**Ejercicios** groups 16 exercises by muscle group. Only the three marked **Experimental** support camera analysis. Selecting one before recording adds a consistency check. A different detected exercise receives no score or automatic history entry. The remaining 13 have framing guides and manual logging only. For example, select **Pecho → Press de banca → Registrar serie manual** to record reps and optional load without a score.
+
+Each analyzed exercise measures one projected signal. The rules in [rules](rules/) define visibility, range, timing, penalties and feedback. A 10 means the measured signal stayed within the configured limit. Missing evidence, unsupported angles and mixed movements can result in no score. Camera angle, occlusion and tracking errors affect results. This is experimental exercise feedback. It is not medical advice.
 
 ## Data and optional features
 
 - The mobile entry point decodes local video frames and runs MediaPipe and the Dart rules. A temporary recording is used for replay. Cleanup is attempted on the next capture and when leaving the capture screen. An interruption can leave a cache file.
-- SQLite stores an ID, UTC timestamp, exercise, count and score. **Historial** groups sets by exercise and shows the score over time.
+- SQLite stores an ID, UTC timestamp, exercise, count, entry type and optional score, rep intervals and load. **Agregar carga** records kilograms in total or per side. **Historial** groups sets by exercise. When timings are available, active time sums complete rep intervals and the app displays the average seconds per rep.
+- **Ajustes → Mi perfil** optionally stores height, weight with its last change date, age and sex locally. Clearing the profile preserves history and vice versa. These values stay out of scoring and coach requests. Calorie estimates are unavailable pending validation.
 - Local tips work without a key. **Ajustes del coach** stores an optional OpenRouter key in platform secure storage. **Priorizar con OpenRouter** sends only rep numbers, error IDs and deviations directly to the provider for ranking. Invalid references are rejected. Local cues remain visible if the provider is unavailable.
 
 ## Reproduce the checks

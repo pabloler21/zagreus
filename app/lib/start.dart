@@ -11,10 +11,11 @@ const movements = [
 ];
 
 class StartPage extends StatelessWidget {
-  final VoidCallback capture, demo, history, settings;
+  final VoidCallback capture, demo, history, settings, catalog;
   final String message;
   const StartPage({
     required this.capture,
+    required this.catalog,
     required this.demo,
     required this.history,
     required this.settings,
@@ -76,7 +77,7 @@ class StartPage extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             const Text(
-              'Zagreus reconoce el ejercicio, cuenta tus repeticiones y te muestra qué corregir.',
+              'Analizá curl, press de hombros o sentadilla. Para otros ejercicios, usá el registro manual.',
               style: TextStyle(fontSize: 16, height: 1.4, color: muted),
               textAlign: TextAlign.center,
             ),
@@ -88,10 +89,25 @@ class StartPage extends StatelessWidget {
               label: const Text('Grabar serie'),
             ),
             const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: demo,
-              icon: const Glyph(Mark.play, size: 19),
-              label: const Text('Probar sin cámara'),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: catalog,
+                    child: const Text('Ejercicios'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextButton(
+                    onPressed: demo,
+                    child: const Text(
+                      'Probar sin cámara',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
             ),
             gap,
             const Divider(height: 1),
@@ -163,8 +179,8 @@ class FramingGuide extends StatelessWidget {
 }
 
 class Options extends StatelessWidget {
-  final Widget coach;
-  const Options({required this.coach, super.key});
+  final Widget coach, profile;
+  const Options({required this.coach, required this.profile, super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Ajustes')),
@@ -179,6 +195,7 @@ class Options extends StatelessWidget {
           ),
           gap,
           for (final (title, subtitle, page) in [
+            ('Mi perfil', 'Altura, peso, edad y sexo opcionales.', profile),
             (
               'Ajustes del coach',
               'Elegí si querés priorizar correcciones con OpenRouter.',

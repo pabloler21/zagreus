@@ -3,6 +3,10 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'catalog.dart';
+import 'catalog_page.dart';
+import 'profile.dart';
+import 'set_editor.dart';
 import 'recorder.dart';
 import 'history.dart';
 import 'result.dart';
@@ -62,15 +66,34 @@ class Capture extends StatefulWidget {
 
 class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   late final history = widget.history ?? History();
-  void showHistory() => Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => ProgressPage(history)),
-  );
+  Future<void> showHistory() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ProgressPage(history)),
+    );
+    if (mounted && saved != null) await refreshEntry(saved!.id);
+  }
+
+  Exercise? expected;
+  Future<void> catalog() async {
+    final selected = await Navigator.push<Exercise>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            CatalogPage(history, allowCapture: stage == Stage.setup),
+      ),
+    );
+    if (!mounted || selected == null) return;
+    expected = selected;
+    await open();
+  }
+
   Stage stage = Stage.setup;
   Timer? timer;
   int elapsed = 0, generation = 0;
   String message = '', path = '';
   Report? report;
+  Entry? saved;
   bool confirming = false;
   Future<void>? analysis;
   Future<void>? opening;
@@ -197,6 +220,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       stage = Stage.opening;
       elapsed = 0;
       report = null;
+      saved = null;
       message = '';
     });
     await discard();
@@ -273,9 +297,28 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
           setState(() => message = text);
         }
       });
+      if (active(id) &&
+          expected != null &&
+          result.exercise != null &&
+          result.exercise != expected!.id) {
+        setState(() {
+          report = Report.parse({
+            'schema': 2,
+            'exercise': null,
+            'status': 'ambiguous',
+            'reps': [],
+            'message':
+                'El movimiento no coincide con ${expected!.name}. Revisá la vista y volvé a grabar.',
+          });
+          stage = Stage.result;
+        });
+        return;
+      }
       if (active(id) && result.exercise != null) {
         try {
-          await history.save(Entry.fromReport(result));
+          final entry = Entry.fromReport(result);
+          await history.save(entry);
+          if (active(id)) saved = entry;
         } catch (_) {
           if (mounted && active(id)) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -361,20 +404,63 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       setState(() {
         report = null;
         message = '';
+        expected = null;
+        saved = null;
         stage = Stage.setup;
       });
     }
   }
 
+  Future<void> editLoad() async {
+    final entry = saved;
+    if (entry == null) return;
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SetEditor(
+          history,
+          entry.exercise,
+          exerciseTitle(entry.exercise),
+          existing: entry,
+        ),
+      ),
+    );
+    if (changed == true && mounted) {
+      await refreshEntry(entry.id);
+    }
+  }
+
+  Future<void> refreshEntry(String id) async {
+    try {
+      final entry = await history.find(id);
+      if (mounted && saved?.id == id) {
+        setState(() => saved = entry);
+      }
+    } catch (_) {
+      if (mounted) setState(() => saved = null);
+    }
+  }
+
   void settings() => Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => const Options(coach: CoachSettings())),
+    MaterialPageRoute(
+      builder: (_) =>
+          Options(coach: const CoachSettings(), profile: ProfilePage(history)),
+    ),
   );
 
   Widget camera(bool recording) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
     child: Column(
       children: [
+        if (expected case final exercise?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              '${exercise.name} · ${exercise.view}',
+              textAlign: TextAlign.center,
+            ),
+          ),
         Expanded(
           child: Center(
             child: ClipRRect(
@@ -478,11 +564,22 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       _ => null,
     };
     final body = switch (stage) {
-      Stage.result => Result(report!, path, open, showHistory, home: leave),
+      Stage.result => Result(
+        report!,
+        path,
+        open,
+        showHistory,
+        home: leave,
+        catalog: catalog,
+        tempo: saved?.tempo,
+        loadLabel: saved?.loadLabel,
+        editLoad: saved == null ? null : editLoad,
+      ),
       Stage.ready || Stage.recording => camera(stage == Stage.recording),
       Stage.error => problem(),
       Stage.setup => StartPage(
         capture: open,
+        catalog: catalog,
         demo: demo,
         history: showHistory,
         settings: settings,
