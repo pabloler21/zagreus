@@ -19,6 +19,44 @@ class Device extends LocalHistory {
 }
 
 void main() {
+  testWidgets('compact display, large text, reduced motion and guidance', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final camera = FakeCamera();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: night,
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 568),
+            disableAnimations: true,
+            textScaler: TextScaler.linear(1.5),
+          ),
+          child: Capture(recorder: camera, analyzer: FakeAnalysis()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Cómo ubicar la cámara'), 150);
+    await tester.tap(find.text('Cómo ubicar la cámara'));
+    await tester.pumpAndSettle();
+    expect(find.text('De costado'), findsNWidgets(2));
+    expect(find.text('De frente'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byTooltip('Ajustes'), -150);
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajustes del coach'), findsOneWidget);
+    expect(find.text('Sincronizar'), findsOneWidget);
+    expect(camera.starts, 0);
+  });
+
   testWidgets(
     'accept once, run an example without capture and leave history empty',
     (tester) async {
@@ -44,6 +82,7 @@ void main() {
       Future<void> tap(String label) async {
         final target = find.text(label);
         await tester.ensureVisible(target);
+        await tester.pump();
         await tester.tap(target);
         await tester.pumpAndSettle();
       }
@@ -51,12 +90,13 @@ void main() {
       await tap('Entiendo y acepto');
       expect(device.saved, isTrue);
       await tap('Probar sin cámara');
-      await tap('Curl');
+      await tap('Curl de bíceps');
       expect(find.text('SIMULACIÓN   /   SIN GUARDAR'), findsOneWidget);
       expect(find.textContaining('2 repeticiones'), findsOneWidget);
-      await tester.tap(find.text('Rep 02'));
-      await tester.pump();
+      await tap('Rep 02');
       expect(find.text('00:03'), findsWidgets);
+      await tester.ensureVisible(find.text('Reproducir'));
+      await tester.pump();
       await tester.tap(find.text('Reproducir'));
       await tester.pump();
       expect(find.text('Pausar'), findsOneWidget);
