@@ -45,6 +45,7 @@ enum Stage {
   recording,
   stopping,
   waiting,
+  confirm,
   result,
   error,
   leaving,
@@ -314,27 +315,15 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         });
         return;
       }
-      if (active(id) && result.exercise != null) {
-        try {
-          final entry = Entry.fromReport(result);
-          await history.save(entry);
-          if (active(id)) saved = entry;
-        } catch (_) {
-          if (mounted && active(id)) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('No se pudo guardar en el historial.'),
-              ),
-            );
-          }
-        }
-      }
-      if (active(id)) {
+      // The video cannot tell the press variant: ask before saving or scoring.
+      if (active(id) && expected == null && result.exercise == 'bench_side') {
         setState(() {
           report = result;
-          stage = Stage.result;
+          stage = Stage.confirm;
         });
+        return;
       }
+      await keep(result, id);
     } on Failure catch (e) {
       fail(id, e.message);
     } catch (_) {
@@ -343,6 +332,50 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         'No pudimos analizar el video. Revisá el archivo y volvé a intentar.',
       );
     }
+  }
+
+  Future<void> keep(Report result, int id) async {
+    if (active(id) && result.exercise != null) {
+      try {
+        final entry = Entry.fromReport(result);
+        await history.save(entry);
+        if (active(id)) saved = entry;
+      } catch (_) {
+        if (mounted && active(id)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No se pudo guardar en el historial.'),
+            ),
+          );
+        }
+      }
+    }
+    if (active(id)) {
+      setState(() {
+        report = result;
+        stage = Stage.result;
+      });
+    }
+  }
+
+  Future<void> confirmBench() async {
+    if (stage != Stage.confirm) return;
+    setState(() => stage = Stage.stopping);
+    await keep(report!, generation);
+  }
+
+  void rejectBench() {
+    if (stage != Stage.confirm) return;
+    setState(() {
+      report = Report.parse({
+        'schema': 2,
+        'exercise': null,
+        'status': 'ambiguous',
+        'reps': [],
+        'message': 'La serie quedó sin nota. Podés registrarla a mano.',
+      });
+      stage = Stage.result;
+    });
   }
 
   Future<void> leave() async {
@@ -449,6 +482,27 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     ),
   );
 
+  Widget confirmation() => ListView(
+    padding: const EdgeInsets.all(24),
+    children: [
+      Text('¿Fue press de banca plano?', style: heading.copyWith(fontSize: 36)),
+      gap,
+      const Text(
+        'El movimiento coincide con un press acostado. El video no permite distinguir la variante ni el equipo.',
+      ),
+      gap,
+      FilledButton(
+        onPressed: confirmBench,
+        child: const Text('Es press de banca plano'),
+      ),
+      gap,
+      OutlinedButton(
+        onPressed: rejectBench,
+        child: const Text('Es otro ejercicio'),
+      ),
+    ],
+  );
+
   Widget camera(bool recording) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
     child: Column(
@@ -475,6 +529,8 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         Text(
           recording
               ? 'Terminá cuando completes la serie.'
+              : expected?.id == 'bench_side'
+              ? 'De costado y a la altura del banco: hombro, cadera, codo y muñeca en cuadro.'
               : 'Alejate hasta que se vean las manos y los pies.',
           textAlign: TextAlign.center,
         ),
@@ -558,6 +614,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     final title = switch (stage) {
       Stage.ready => 'Vista previa',
       Stage.recording => 'Grabando  ·  ${timestamp(elapsed * 1000)} / 01:00',
+      Stage.confirm => 'Confirmar ejercicio',
       Stage.result => 'Informe',
       Stage.error => 'Serie interrumpida',
       Stage.waiting when widget.analyzer is OnDevice => 'Analizando tu serie',
@@ -577,6 +634,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       ),
       Stage.ready || Stage.recording => camera(stage == Stage.recording),
       Stage.error => problem(),
+      Stage.confirm => confirmation(),
       Stage.setup => StartPage(
         capture: open,
         catalog: catalog,

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from analysis.__main__ import main
-from analysis.config import RULES_DIR, load_exercise
+from analysis.config import EXERCISES, RULES_DIR, load_exercise
 
 CURL_YAML = (RULES_DIR / "curl_side.yaml").read_text(encoding="utf-8")
 
@@ -12,10 +12,36 @@ def write(dir: Path, name: str, text: str) -> None:
     (dir / f"{name}.yaml").write_text(text, encoding="utf-8")
 
 
-@pytest.mark.parametrize("name", ["curl_side", "shoulder_press_front"])
+@pytest.mark.parametrize("name", EXERCISES)
 def test_every_exercise_yaml_loads(name):
     cfg = load_exercise(name)
     assert cfg.exercise == name
+
+
+@pytest.mark.parametrize(
+    ("key", "invalid"),
+    [
+        ("max_torso_tilt_ratio", "1.1"),
+        ("min_top_angle_deg", "181"),
+        ("max_shoulder_travel_ratio", "0"),
+        ("max_torso_change_ratio", ".nan"),
+        ("min_wrist_drop_ratio", ".inf"),
+        ("max_shoulder_width_ratio", "-1"),
+        ("id", "uneven_extension"),
+        ("rep_starts_at", "min"),
+        ("min_amplitude_deg", "181"),
+    ],
+)
+def test_bench_contract(tmp_path, key, invalid):
+    text = (RULES_DIR / "bench_side.yaml").read_text(encoding="utf-8")
+    prefix, _, rest = text.partition(f"  {key}: ")
+    write(
+        tmp_path,
+        "bench_side",
+        f"{prefix}  {key}: {invalid}\n{rest.partition(chr(10))[2]}",
+    )
+    with pytest.raises(ValueError, match=key):
+        load_exercise("bench_side", tmp_path)
 
 
 def test_curl_values():

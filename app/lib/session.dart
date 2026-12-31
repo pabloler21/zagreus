@@ -10,14 +10,22 @@ class Rep {
   final double? score;
   final String? error, cue;
   final double? excess;
+
+  /// Full interval and evidence, only set for exercises that report them.
+  final int? start, end;
+  final double? value, elbowRom;
   const Rep(
     this.number,
     this.time,
     this.score,
     this.error,
     this.cue,
-    this.excess,
-  );
+    this.excess, {
+    this.start,
+    this.end,
+    this.value,
+    this.elbowRom,
+  });
 }
 
 class Report {
@@ -50,6 +58,7 @@ class Report {
       'curl_side': 'upper_arm_drift',
       'squat_side': 'short_squat',
       'shoulder_press_front': 'uneven_extension',
+      'bench_side': 'bench_return_drift',
     };
     final metric = metrics[exercise];
     final feedback = data['feedback'];
@@ -70,6 +79,10 @@ class Report {
       return v.toDouble();
     }
 
+    final bench = exercise == 'bench_side';
+    if (bench && !const {'left', 'right'}.contains(data['side'])) throw invalid;
+    bool degrees(dynamic v) => v == null || v is num && v >= 0 && v <= 180;
+    var previousEnd = 0;
     final items = <Rep>[];
     for (var i = 0; i < reps.length; i++) {
       final r = reps[i], m = measurements[i];
@@ -91,6 +104,25 @@ class Report {
               m['score'] == null)) {
         throw invalid;
       }
+      if (bench) {
+        final start = r['start_ms'], turn = r['turn_ms'], end = r['end_ms'];
+        final value = m['value_deg'], limit = m['threshold_deg'];
+        if (start is! int ||
+            end is! int ||
+            start < previousEnd ||
+            start >= turn ||
+            turn >= end ||
+            !degrees(value) ||
+            !degrees(m['elbow_rom_deg']) ||
+            limit is! num ||
+            !limit.isFinite ||
+            (m['score'] == null) != (value == null) ||
+            (f != null) != (value != null && value > limit) ||
+            f != null && !((f['excess_deg'] - (value - limit)).abs() <= 0.06)) {
+          throw invalid;
+        }
+        previousEnd = end;
+      }
       items.add(
         Rep(
           i + 1,
@@ -99,8 +131,19 @@ class Report {
           f?['error_id'],
           f?['cue'],
           (f?['excess_deg'] as num?)?.toDouble(),
+          start: bench ? r['start_ms'] : null,
+          end: bench ? r['end_ms'] : null,
+          value: bench ? (m['value_deg'] as num?)?.toDouble() : null,
+          elbowRom: bench ? (m['elbow_rom_deg'] as num?)?.toDouble() : null,
         ),
       );
+    }
+    final assessed = items.where((r) => r.score != null).length;
+    if (bench &&
+        (feedback['assessed'] != assessed ||
+            feedback['total'] != items.length ||
+            (feedback['score'] == null) != (assessed == 0))) {
+      throw invalid;
     }
     return Report._(exercise, null, score(feedback['score']), items, data);
   }

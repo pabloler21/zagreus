@@ -81,6 +81,30 @@ class PoseTrack {
     return (time - ms).abs() * 2 <= maxGap ? points : null;
   }
 
+  /// Path of one joint between [from] and [to], split at [turn] into
+  /// (ascent, points) runs. Lost points and long gaps break the line.
+  List<(bool, List<Offset>)> trail(int joint, int from, int turn, int to) {
+    final runs = <(bool, List<Offset>)>[];
+    (int, Offset)? last;
+    for (final (t, body) in frames) {
+      if (t < from) continue;
+      if (t > to) break;
+      final point = body?[joint];
+      if (point != null && last != null && t - last.$1 <= maxGap) {
+        final ascent = t > turn;
+        if (runs.isNotEmpty &&
+            runs.last.$1 == ascent &&
+            runs.last.$2.last == last.$2) {
+          runs.last.$2.add(point);
+        } else {
+          runs.add((ascent, [last.$2, point]));
+        }
+      }
+      last = point == null ? null : (t, point);
+    }
+    return runs;
+  }
+
   Rect bounds(Size viewport) {
     final fit = applyBoxFit(BoxFit.contain, source, viewport);
     return Alignment.center.inscribe(fit.destination, Offset.zero & viewport);
@@ -147,4 +171,42 @@ class Skeleton extends CustomPainter {
       old.time != time ||
       old.side != side ||
       old.leg != leg;
+}
+
+/// Descent is thin and dashed, ascent thick and solid.
+void stroke(Canvas canvas, List<Offset> points, bool ascent) {
+  final pen = Paint()
+    ..color = const Color(0xfff4f4f1)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = ascent ? 4 : 2;
+  final path = Path()..addPolygon(points, false);
+  if (ascent) {
+    canvas.drawPath(path, pen);
+    return;
+  }
+  for (final metric in path.computeMetrics()) {
+    for (var d = 0.0; d < metric.length; d += 10) {
+      canvas.drawPath(metric.extractPath(d, d + 5), pen);
+    }
+  }
+}
+
+class Trail extends CustomPainter {
+  final PoseTrack track;
+  final List<(bool, List<Offset>)> runs;
+  Trail(this.track, this.runs);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = track.bounds(size);
+    canvas.save();
+    canvas.clipRect(box);
+    for (final (ascent, points) in runs) {
+      stroke(canvas, [for (final p in points) track.project(p, box)], ascent);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(Trail old) => true;
 }

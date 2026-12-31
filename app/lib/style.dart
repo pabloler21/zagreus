@@ -55,5 +55,6 @@ String exerciseTitle(String? name) => switch (name) {
   'curl_side' => 'Curl de bíceps',
   'squat_side' => 'Sentadilla',
   'shoulder_press_front' => 'Press de hombros',
+  'bench_side' => 'Press de banca',
   _ => 'Serie sin identificar',
 };

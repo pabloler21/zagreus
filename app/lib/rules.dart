@@ -2,10 +2,16 @@ import 'dart:math';
 
 import 'package:yaml/yaml.dart';
 
+import 'bench.dart';
 import 'cycles.dart';
 import 'session.dart';
 
-const exercises = ['curl_side', 'shoulder_press_front', 'squat_side'];
+const exercises = [
+  'curl_side',
+  'shoulder_press_front',
+  'squat_side',
+  'bench_side',
+];
 typedef Body = List<Point<double>?>;
 typedef FrameMap = Map<int, Body>;
 typedef Match = ({Map cfg, int side, List<Cycle> reps});
@@ -121,7 +127,7 @@ Report evaluate(Json data, List<String> rules) {
     'reps': [],
     'message': switch (state) {
       'ambiguous' => 'Hay más de un movimiento posible. Elegí el ejercicio o grabá una sola variante.',
-      'unsupported_view' => 'Filmá el press de hombros de frente o el curl y la sentadilla de costado.',
+      'unsupported_view' => 'Filmá de costado el press de banca, el curl o la sentadilla. Para el press de hombros, filmá de frente.',
       'no_pose' => 'No detectamos una persona en cuadro.',
       _ => 'No pudimos identificar la serie. Puede ser un ejercicio sin análisis o una repetición incompleta. Elegí una guía o volvé a grabar.',
     },
@@ -172,7 +178,11 @@ Report evaluate(Json data, List<String> rules) {
     for (final group in segments(samples, signal)) {
       final points = smooth(group, signal['smooth_window_ms']);
       for (final cycle in cycles(points, axis['rep_starts_at'], cfg['reps'])) {
-        final (motion, view) = matches(poses, cycle, side, cfg);
+        final (motion, view) = cfg['exercise'] != 'bench_side'
+            ? matches(poses, cycle, side, cfg)
+            : w > 0 && h > 0
+            ? benchMatches(poses, cycle, side, cfg)
+            : (false, false);
         if (motion) candidates.add(cfg['exercise']);
         if (motion && view) reps.add(cycle);
       }
@@ -211,7 +221,10 @@ Report evaluate(Json data, List<String> rules) {
   for (final (start, turn, end) in reps) {
     final id = events.length + 1;
     events.add({'n': id, 'start_ms': start, 'turn_ms': turn, 'end_ms': end});
-    final raw = measure(bodies[start]!, bodies[turn]!, side, cfg);
+    final bench = cfg['exercise'] == 'bench_side';
+    final (raw, rom) = bench
+        ? benchMeasure(bodies, (start, turn, end), side, cfg)
+        : (measure(bodies[start]!, bodies[turn]!, side, cfg), null);
     final value = raw == null ? null : decimal(raw);
     final excess = value == null
         ? 0.0
@@ -233,6 +246,7 @@ Report evaluate(Json data, List<String> rules) {
       'value_deg': value,
       'threshold_deg': rule['threshold_deg'],
       'score': score,
+      if (bench) 'elbow_rom_deg': rom == null ? null : decimal(rom),
       'flags': [
         if (excess > 0)
           {

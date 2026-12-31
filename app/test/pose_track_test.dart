@@ -65,6 +65,53 @@ void main() {
     expect(data.project(const Offset(.25, .75), box), const Offset(155, 240));
     expect(data.project(const Offset(1, 1), box), const Offset(290, 320));
   });
+  test('trail follows one joint and breaks on lost points and long gaps', () {
+    List<List<double>?> body(double x, {bool lost = false}) => List.generate(
+      22,
+      (i) => i == 4 && lost
+          ? null
+          : i == 5
+          ? [1 - x, .5]
+          : [x, .5],
+    );
+    final data = PoseTrack.parse({
+      'width': 100,
+      'height': 100,
+      'max_gap_ms': 300,
+      'samples': [
+        [0, body(.0)],
+        [100, body(.1)],
+        [200, body(.2)],
+        [300, body(.3)],
+        [400, body(.4, lost: true)],
+        [500, body(.5)],
+        [600, body(.6)],
+        [1000, body(.7)],
+        [1100, body(.8)],
+        [1200, null],
+        [1300, body(.9)],
+      ],
+    });
+    List<(bool, List<double>)> xs(int joint, int from, int turn, int to) => [
+      for (final (up, points) in data.trail(joint, from, turn, to))
+        (up, [for (final p in points) (p.dx * 10).roundToDouble()]),
+    ];
+    void expectRuns(List<(bool, List<double>)> runs, List<String> expected) =>
+        expect([for (final (up, x) in runs) '$up $x'], expected);
+    expectRuns(xs(4, 0, 200, 1300), [
+      'false [0.0, 1.0, 2.0]',
+      'true [2.0, 3.0]',
+      'true [5.0, 6.0]',
+      'true [7.0, 8.0]',
+    ]);
+    // Seeking back shortens the path; nothing is remembered.
+    expectRuns(xs(4, 0, 200, 150), ['false [0.0, 1.0]']);
+    expect(xs(4, 0, 200, 0), isEmpty);
+    // Samples before the rep start are left out.
+    expectRuns(xs(4, 100, 200, 300), ['false [1.0, 2.0]', 'true [2.0, 3.0]']);
+    // The other wrist has no lost point at 400.
+    expectRuns(xs(5, 300, 200, 600), ['true [7.0, 6.0, 5.0, 4.0]']);
+  });
   test('reject out-of-order timestamps', () {
     expect(
       () => PoseTrack.parse({

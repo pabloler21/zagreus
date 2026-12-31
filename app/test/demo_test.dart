@@ -45,7 +45,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Cómo ubicar la cámara'), 150);
     await tester.tap(find.text('Cómo ubicar la cámara'));
     await tester.pumpAndSettle();
-    expect(find.text('De costado'), findsNWidgets(2));
+    expect(find.text('De costado'), findsNWidgets(3));
     expect(find.text('De frente'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

@@ -32,6 +32,9 @@ class Result extends StatelessWidget {
     final flags = localAdvice(report);
     final count = report.reps.length;
     final simulation = path.isEmpty;
+    final bench = report.exercise == 'bench_side';
+    final assessed = report.reps.where((r) => r.score != null).length;
+    final unassessed = count - assessed;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
@@ -65,25 +68,46 @@ class Result extends StatelessWidget {
                 count == 1 ? '1 repetición' : '$count repeticiones',
                 'SERIE',
               ),
-              _metric(report.score?.toStringAsFixed(1) ?? '—', 'NOTA / 10'),
+              _metric(
+                report.score?.toStringAsFixed(1) ?? '—',
+                bench ? 'RETORNO / 10' : 'NOTA / 10',
+              ),
             ],
           ),
           const SizedBox(height: 18),
           _sectionLabel('MEDICIÓN EXPERIMENTAL'),
           const SizedBox(height: 6),
           Text(
-            'Evaluamos ${_measurement(report.exercise)}.',
+            bench
+                ? 'Retorno de la muñeca'
+                : 'Evaluamos ${_measurement(report.exercise)}.',
             style: const TextStyle(fontSize: 15, height: 1.35, color: ink),
           ),
           const SizedBox(height: 8),
-          if (flags.isEmpty)
+          if (bench) ...[
             Text(
-              report.score == null
-                  ? 'No hubo mediciones suficientes para calcular una nota.'
-                  : 'No detectamos desvíos en las repeticiones evaluadas.',
-              style: const TextStyle(color: muted, height: 1.35),
-            )
-          else ...[
+              '$assessed de $count ${count == 1 ? "repetición evaluada" : "repeticiones evaluadas"}',
+              style: mono,
+            ),
+            const SizedBox(height: 8),
+            if (unassessed > 0)
+              Text(
+                '${unassessed == 1 ? "1 repetición quedó" : "$unassessed repeticiones quedaron"} sin nota porque no se ve el inicio o el final.',
+                style: const TextStyle(color: muted, height: 1.35),
+              ),
+          ],
+          if (flags.isEmpty) ...[
+            // With nothing assessed there is nothing to call correct.
+            if (!bench || assessed > 0)
+              Text(
+                report.score == null
+                    ? 'No hubo mediciones suficientes para calcular una nota.'
+                    : bench
+                    ? 'No detectamos desvíos de retorno en las repeticiones evaluadas.'
+                    : 'No detectamos desvíos en las repeticiones evaluadas.',
+                style: const TextStyle(color: muted, height: 1.35),
+              ),
+          ] else ...[
             for (final r in flags)
               Container(
                 margin: const EdgeInsets.only(top: 8),
@@ -96,7 +120,7 @@ class Result extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'REP ${two(r.number)}  ·  ${timestamp(r.time)}  ·  Δ ${r.excess!.toStringAsFixed(1)}°',
+                      'REP ${two(r.number)}  ·  ${bench ? _interval(r) : timestamp(r.time)}  ·  Δ ${r.excess!.toStringAsFixed(1)}°',
                       style: mono.copyWith(
                         color: r == flags.first ? ground : ink,
                       ),
@@ -123,16 +147,33 @@ class Result extends StatelessWidget {
               ),
             if (!simulation) CoachAction(report),
           ],
+          if (bench)
+            const ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.only(bottom: 8),
+              shape: Border(),
+              collapsedShape: Border(),
+              title: Text('Qué mide esta nota'),
+              children: [
+                Text(
+                  'Compara la dirección del hombro a la muñeca entre la posición alta del inicio y la del final, vista de costado. Sigue la muñeca, no la barra. No evalúa toda la técnica. Terminar la repetición sin extender del todo el brazo también cambia esta medición: una marca no prueba por sí sola que la muñeca se haya corrido. Los tiempos y el arco del codo no cambian la nota.',
+                  style: TextStyle(color: muted, height: 1.4),
+                ),
+              ],
+            ),
           const SizedBox(height: 18),
           if (report.raw['replay'] != null) Replay(report, path),
           const SizedBox(height: 12),
           _sectionLabel('DETALLE POR REPETICIÓN'),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             children: [
-              Expanded(child: Text('REP', style: mono)),
-              Expanded(child: Text('TIEMPO', style: mono)),
+              const Expanded(child: Text('REP', style: mono)),
               Expanded(
+                flex: bench ? 2 : 1,
+                child: const Text('TIEMPO', style: mono),
+              ),
+              const Expanded(
                 child: Text('NOTA', textAlign: TextAlign.right, style: mono),
               ),
             ],
@@ -147,7 +188,13 @@ class Result extends StatelessWidget {
                     style: mono.copyWith(color: ink),
                   ),
                 ),
-                Expanded(child: Text(timestamp(r.time), style: mono)),
+                Expanded(
+                  flex: bench ? 2 : 1,
+                  child: Text(
+                    bench ? _interval(r) : timestamp(r.time),
+                    style: mono,
+                  ),
+                ),
                 Expanded(
                   child: Text(
                     r.score?.toStringAsFixed(1) ?? '—',
@@ -157,6 +204,10 @@ class Result extends StatelessWidget {
                 ),
               ],
             ),
+            if (bench) ...[
+              const SizedBox(height: 4),
+              Text(_evidence(r), style: const TextStyle(color: muted)),
+            ],
           ],
         ],
         if (tempo != null) ...[
@@ -200,6 +251,20 @@ class Result extends StatelessWidget {
   static Widget _sectionLabel(String value) =>
       Text(value, style: mono.copyWith(color: muted));
 
+  static String _interval(Rep r) =>
+      '${timestamp(r.start!)}–${timestamp(r.end!)}';
+
+  static String _evidence(Rep r) {
+    if (r.score == null) return 'No se ve el inicio o el final. Sin nota.';
+    String seconds(int ms) => (ms / 1000).toStringAsFixed(1);
+    return [
+      'Retorno ${r.value!.toStringAsFixed(1)}°',
+      if (r.elbowRom case final rom?)
+        'Arco visible del codo ${rom.toStringAsFixed(1)}°',
+      'Bajada ${seconds(r.time - r.start!)} s · Subida ${seconds(r.end! - r.time)} s',
+    ].join('\n');
+  }
+
   static String _measurement(String? exercise) => switch (exercise) {
     'curl_side' => 'el desplazamiento del brazo durante el curl',
     'squat_side' => 'el recorrido de la sentadilla',
@@ -210,6 +275,7 @@ class Result extends StatelessWidget {
   static String _errorTitle(String? error) => switch (error) {
     'upper_arm_drift' => 'El brazo se desplazó',
     'short_squat' => 'El recorrido fue corto',
+    'bench_return_drift' => 'La muñeca terminó en otra posición',
     _ => 'La extensión fue desigual',
   };
 }

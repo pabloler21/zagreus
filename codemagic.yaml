@@ -13,7 +13,7 @@ workflows:
           curl -fsSL https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task -o pose.task
           echo '4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad  pose.task' | shasum -a 256 -c -
           cp ../../../rules/*.yaml .
-          for demo in curl_side0 shoulder_press_front0 squat_left empty; do
+          for demo in curl_side0 shoulder_press_front0 squat_left bench_side_demo empty; do
             cp "../../../eval/golden/$demo.json" .
           done
       - name: Verify Flutter and compile

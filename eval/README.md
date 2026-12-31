@@ -4,6 +4,8 @@ The versioned examples in golden/ were generated from simple joint trajectories.
 
 Run `uv run pytest tests/test_golden.py tests/test_simulated_batch.py` from the root. Use the same checkout for `flutter test test/parity_test.dart` in app/. The negative examples cover a missing person, the wrong squat view, a moving ankle and a horizontal bench press that must not get a shoulder press score.
 
+The `bench_*` cases come from `tests/bench_cases.py`, a two-link arm with prescribed angles. They cover returns below, at and above the limit, both arms, portrait and landscape, irregular sampling, hidden endpoints, partial clips, a moving camera, an inclined torso, a push-up, an unracking gesture, a wrong or unproven view and a set mixed with curls. The points cannot tell a barbell from dumbbells. These cases check the arithmetic and the abstentions, not the quality of the rule on people.
+
 ## Optional pixel test
 
 Use a synthetic front-view shoulder press clip on local disk. The development check used the animated seated dumbbell press from [workout-free-videos](https://github.com/namnq/workout-free-videos). Keep the video and raw frame data outside version control.

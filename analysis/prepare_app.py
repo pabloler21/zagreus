@@ -23,7 +23,13 @@ def prepare():
     for name in EXERCISES:
         load_exercise(name)
         shutil.copyfile(Path("rules") / (name + ".yaml"), directory / (name + ".yaml"))
-    for name in ("curl_side0", "shoulder_press_front0", "squat_left", "empty"):
+    for name in (
+        "curl_side0",
+        "shoulder_press_front0",
+        "squat_left",
+        "bench_side_demo",
+        "empty",
+    ):
         shutil.copyfile(fixtures / (name + ".json"), directory / (name + ".json"))
 
 

@@ -21,7 +21,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--exercise",
         default="auto",
-        help="auto (default), curl_side, squat_side or shoulder_press_front",
+        help="auto (default), " + ", ".join(EXERCISES),
     )
     parser.add_argument(
         "--keypoints", type=Path, help="reuse saved keypoints, skip MediaPipe"
@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
                 details["message"] = {
                     "no_pose": "No se detectó a la persona. Revisá el encuadre.",
                     "ambiguous": "Se detectaron movimientos distintos. Grabá una sola serie.",
-                    "unsupported_view": "Revisá la vista. Filmá el curl o la sentadilla de costado o el press de frente.",
+                    "unsupported_view": "Filmá de costado el press de banca, el curl o la sentadilla. Para el press de hombros, filmá de frente.",
                     "unknown": "Movimiento sin identificar. Mostrá el cuerpo completo durante una repetición completa.",
                 }[status]
             details.update(schema=2, status=status)

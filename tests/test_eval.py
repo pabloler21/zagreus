@@ -1,10 +1,16 @@
 import json
+from pathlib import Path
 
 import pytest
 
+from analysis.__main__ import main
 from eval.metrics import evaluate, read_labels, summary
 
-RULES = {"curl_side": "upper_arm_drift", "shoulder_press_front": "uneven_extension"}
+RULES = {
+    "curl_side": "upper_arm_drift",
+    "shoulder_press_front": "uneven_extension",
+    "bench_side": "bench_return_drift",
+}
 VIDEO = "set.mp4"
 HEADER = "video,exercise,start_ms,end_ms,errors\n"
 
@@ -70,6 +76,36 @@ def test_unknown_technique_is_not_clean(tmp_path):
     assert counts["curl_side"]["aligned"] == 1
     assert not metrics["upper_arm_drift"]
     assert "n/a n/a 0" in summary(counts, metrics)
+
+
+def test_synthetic_bench_coverage_and_recall(tmp_path):
+    # The generator moves the wrist by 20 degrees before masking the high in
+    # bench_unscored. The reference knows the drift. The report can count the
+    # cycle but cannot assess it, so this positive is missed in end-to-end recall.
+    batch = labels(
+        tmp_path,
+        "bench_side_demo.mp4,bench_side,0,2000,\n"
+        "bench_side_demo.mp4,bench_side,2000,4000,bench_return_drift\n"
+        "bench_partial_coverage.mp4,bench_side,0,2000,bench_return_drift\n"
+        "bench_partial_coverage.mp4,bench_side,2000,4000,\n"
+        "bench_unscored.mp4,bench_side,0,2000,bench_return_drift\n"
+        "bench_pushup.mp4,unknown,0,0,?\n",
+    )
+    for series in batch:
+        path = Path("eval/golden") / Path(series.video).with_suffix(".json")
+        args = [
+            series.video,
+            "--experimental",
+            "--keypoints",
+            str(path),
+            "--out",
+            str(tmp_path),
+        ]
+        assert main(args) == 0
+    counts, metrics = evaluate(batch, tmp_path, RULES)
+    assert counts["bench_side"]["exact"] == counts["bench_side"]["aligned"] == 3
+    assert counts["unknown"]["accepted"] == 0
+    assert "bench_return_drift 1.000 0.667 3 2 0 1 3/5" in summary(counts, metrics)
 
 
 def test_wrong_class_counts_both_miss_and_false_positive(tmp_path):

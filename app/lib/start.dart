@@ -8,6 +8,7 @@ const movements = [
   ('curl_side0', 'Curl de bíceps', 'De costado'),
   ('shoulder_press_front0', 'Press de hombros', 'De frente'),
   ('squat_left', 'Sentadilla', 'De costado'),
+  ('bench_side_demo', 'Press de banca', 'De costado'),
 ];
 
 class StartPage extends StatelessWidget {
@@ -77,7 +78,7 @@ class StartPage extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             const Text(
-              'Analizá curl, press de hombros o sentadilla. Para otros ejercicios, usá el registro manual.',
+              'Analizá curl, press de hombros, press de banca o sentadilla. Para otros ejercicios, usá el registro manual.',
               style: TextStyle(fontSize: 16, height: 1.4, color: muted),
               textAlign: TextAlign.center,
             ),
@@ -144,7 +145,7 @@ class FramingGuide extends StatelessWidget {
           Text('Cómo grabarte', style: heading.copyWith(fontSize: 36)),
           gap,
           const Text(
-            'Apoyá el celular y alejate hasta que se vean las manos y los pies durante todo el movimiento.',
+            'Apoyá el celular y alejate hasta que se vean las manos y los pies durante todo el movimiento. Para press de banca, ponelo de costado a la altura del banco, con hombro, cadera, codo y muñeca en cuadro.',
           ),
           gap,
           for (final item in movements) ...[

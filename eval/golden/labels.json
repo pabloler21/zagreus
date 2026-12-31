@@ -5,134 +5,269 @@
     "curl_side0": {
       "status": "recognized",
       "exercise": "curl_side",
+      "view": "side",
       "side": "left",
-      "turns": [
-        1000,
-        3000
-      ],
+      "intervals": [[0, 1000, 2000], [2000, 3000, 4000]],
+      "metric": "upper_arm_drift",
+      "threshold_deg": 20,
+      "value_deg": [0, 30],
       "flags": [
         [],
-        [
-          "upper_arm_drift"
-        ]
+        ["upper_arm_drift"]
       ],
-      "scores": [
-        10,
-        9
-      ],
+      "excess_deg": [null, 10],
+      "scores": [10, 9],
+      "assessed": 2,
       "mean": 9.5
     },
     "curl_side1": {
       "status": "recognized",
       "exercise": "curl_side",
+      "view": "side",
       "side": "right",
-      "turns": [
-        1000,
-        3000
-      ],
+      "intervals": [[0, 1000, 2000], [2000, 3000, 4000]],
+      "metric": "upper_arm_drift",
+      "threshold_deg": 20,
+      "value_deg": [0, 30],
       "flags": [
         [],
-        [
-          "upper_arm_drift"
-        ]
+        ["upper_arm_drift"]
       ],
-      "scores": [
-        10,
-        9
-      ],
+      "excess_deg": [null, 10],
+      "scores": [10, 9],
+      "assessed": 2,
       "mean": 9.5
     },
     "shoulder_press_front0": {
       "status": "recognized",
       "exercise": "shoulder_press_front",
+      "view": "front",
       "side": "both",
-      "turns": [
-        1000,
-        3000
-      ],
+      "intervals": [[0, 1000, 2000], [2000, 3000, 4000]],
+      "metric": "uneven_extension",
+      "threshold_deg": 15,
+      "value_deg": [0, 30],
       "flags": [
         [],
-        [
-          "uneven_extension"
-        ]
+        ["uneven_extension"]
       ],
-      "scores": [
-        10,
-        8.5
-      ],
+      "excess_deg": [null, 15],
+      "scores": [10, 8.5],
+      "assessed": 2,
       "mean": 9.2
     },
     "shoulder_press_front1": {
       "status": "recognized",
       "exercise": "shoulder_press_front",
+      "view": "front",
       "side": "both",
-      "turns": [
-        1000,
-        3000
-      ],
+      "intervals": [[0, 1000, 2000], [2000, 3000, 4000]],
+      "metric": "uneven_extension",
+      "threshold_deg": 15,
+      "value_deg": [0, 30],
       "flags": [
         [],
-        [
-          "uneven_extension"
-        ]
+        ["uneven_extension"]
       ],
-      "scores": [
-        10,
-        8.5
-      ],
+      "excess_deg": [null, 15],
+      "scores": [10, 8.5],
+      "assessed": 2,
       "mean": 9.2
     },
     "squat_left": {
       "status": "recognized",
       "exercise": "squat_side",
+      "view": "side",
       "side": "left",
-      "turns": [
-        1000,
-        3000
-      ],
+      "intervals": [[0, 1000, 2000], [2000, 3000, 4000]],
+      "metric": "short_squat",
+      "threshold_deg": 115,
+      "value_deg": [90, 126],
       "flags": [
         [],
-        [
-          "short_squat"
-        ]
+        ["short_squat"]
       ],
-      "scores": [
-        10,
-        8.9
-      ],
+      "excess_deg": [null, 11],
+      "scores": [10, 8.9],
+      "assessed": 2,
       "mean": 9.4
     },
     "squat_right": {
       "status": "recognized",
       "exercise": "squat_side",
+      "view": "side",
       "side": "right",
-      "turns": [
-        1000,
-        3000
-      ],
+      "intervals": [[0, 1000, 2000], [2000, 3000, 4000]],
+      "metric": "short_squat",
+      "threshold_deg": 115,
+      "value_deg": [90, 126],
       "flags": [
         [],
-        [
-          "short_squat"
-        ]
+        ["short_squat"]
       ],
-      "scores": [
-        10,
-        8.9
-      ],
+      "excess_deg": [null, 11],
+      "scores": [10, 8.9],
+      "assessed": 2,
       "mean": 9.4
     },
     "empty": {
       "status": "no_pose"
-    },
-    "bench_side": {
-      "status": "unknown"
     },
     "travel": {
       "status": "unknown"
     },
     "front": {
       "status": "unsupported_view"
+    },
+    "bench_side": {
+      "status": "recognized",
+      "exercise": "bench_side",
+      "view": "side",
+      "side": "left",
+      "intervals": [[1000, 2000, 3000]],
+      "metric": "bench_return_drift",
+      "threshold_deg": 10,
+      "value_deg": [0],
+      "elbow_rom_deg": [90],
+      "flags": [
+        []
+      ],
+      "excess_deg": [null],
+      "scores": [10],
+      "assessed": 1,
+      "mean": 10
+    },
+    "bench_side_demo": {
+      "status": "recognized",
+      "exercise": "bench_side",
+      "view": "side",
+      "side": "left",
+      "intervals": [[0, 1000, 2000], [2000, 3000, 4000]],
+      "metric": "bench_return_drift",
+      "threshold_deg": 10,
+      "value_deg": [0, 20],
+      "elbow_rom_deg": [90, 90],
+      "flags": [
+        [],
+        ["bench_return_drift"]
+      ],
+      "excess_deg": [null, 10],
+      "scores": [10, 8],
+      "assessed": 2,
+      "mean": 9
+    },
+    "bench_boundary": {
+      "status": "recognized",
+      "exercise": "bench_side",
+      "view": "side",
+      "side": "left",
+      "intervals": [[0, 750, 1500], [1500, 2250, 3000], [3000, 3750, 4500], [4500, 5250, 6000]],
+      "metric": "bench_return_drift",
+      "threshold_deg": 10,
+      "value_deg": [9.9, 10, 10.1, 35],
+      "elbow_rom_deg": [90, 90, 90, 90],
+      "flags": [
+        [],
+        [],
+        ["bench_return_drift"],
+        ["bench_return_drift"]
+      ],
+      "excess_deg": [null, null, 0.1, 25],
+      "scores": [10, 10, 10, 6],
+      "assessed": 4,
+      "mean": 9
+    },
+    "bench_variant": {
+      "status": "recognized",
+      "exercise": "bench_side",
+      "view": "side",
+      "side": "right",
+      "intervals": [[0, 1110, 1810]],
+      "metric": "bench_return_drift",
+      "threshold_deg": 10,
+      "value_deg": [15],
+      "elbow_rom_deg": [80],
+      "flags": [["bench_return_drift"]],
+      "excess_deg": [5],
+      "scores": [9],
+      "assessed": 1,
+      "mean": 9
+    },
+    "bench_unscored": {
+      "status": "recognized",
+      "exercise": "bench_side",
+      "view": "side",
+      "side": "left",
+      "intervals": [[0, 1000, 2000]],
+      "metric": "bench_return_drift",
+      "threshold_deg": 10,
+      "value_deg": [null],
+      "elbow_rom_deg": [90],
+      "flags": [
+        []
+      ],
+      "excess_deg": [null],
+      "scores": [null],
+      "assessed": 0,
+      "mean": null
+    },
+    "bench_partial_coverage": {
+      "status": "recognized",
+      "exercise": "bench_side",
+      "view": "side",
+      "side": "left",
+      "intervals": [[0, 1000, 2000], [2000, 3000, 4000]],
+      "metric": "bench_return_drift",
+      "threshold_deg": 10,
+      "value_deg": [20, null],
+      "elbow_rom_deg": [90, 90],
+      "flags": [
+        ["bench_return_drift"],
+        []
+      ],
+      "excess_deg": [10, null],
+      "scores": [8, null],
+      "assessed": 1,
+      "mean": 8
+    },
+    "bench_long_gap": {
+      "status": "unknown"
+    },
+    "bench_cut": {
+      "status": "unknown"
+    },
+    "bench_cut_start": {
+      "status": "unknown"
+    },
+    "bench_inclined": {
+      "status": "unknown"
+    },
+    "bench_zero_scale": {
+      "status": "unknown"
+    },
+    "bench_fixed_wrist": {
+      "status": "unknown"
+    },
+    "bench_pushup": {
+      "status": "unknown"
+    },
+    "bench_unrack": {
+      "status": "unknown"
+    },
+    "bench_pan": {
+      "status": "unknown"
+    },
+    "bench_zoom": {
+      "status": "unknown"
+    },
+    "bench_wide": {
+      "status": "unsupported_view"
+    },
+    "bench_unseen_view": {
+      "status": "unsupported_view"
+    },
+    "bench_mixed": {
+      "status": "ambiguous"
     }
   }
 }

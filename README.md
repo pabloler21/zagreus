@@ -1,6 +1,6 @@
 # Zagreus
 
-Zagreus is an experimental Flutter app that records one exercise set, counts repetitions and shows technique feedback after recording ends. The interface is in Spanish. Analysis and history run locally. You can explore four simulated examples without a camera, account or API key.
+Zagreus is an experimental Flutter app that records one exercise set, counts repetitions and shows technique feedback after recording ends. The interface is in Spanish. Analysis and history run locally. You can explore five simulated examples without a camera, account or API key.
 
 **Development status** — The shared rules have been tested on synthetic keypoints. The Flutter analysis path has also processed an animated press through MediaPipe on Windows. On an Android 16 emulator, the debug APK recorded an animated shoulder press from a virtual camera and recognized it locally. The [emulator guide](app/README.md#android-emulator) covers this test. The iOS build and physical device trials remain pending. Verify camera orientation, performance and accuracy on people before relying on these measurements. There is no production release in this repository.
 
@@ -28,7 +28,7 @@ The preparation command verifies the model hash and copies the YAML files and si
 With the appropriate platform toolchain installed, use `flutter doctor` and `flutter devices`, then run `flutter run -t lib/main.dart` from `app/`. For Android, use a device with Android 9 (API 28) or later and install the Android SDK with accepted licenses. iOS requires macOS, Xcode and device signing. The [mobile guide](app/README.md) lists the other development commands.
 
 1. Read the experimental feedback notice. Use **Probar sin cámara** first. Examples stay out of the history.
-2. When ready for a real trial, frame one person with the full body visible. Choose the camera view in the table. The app picks the exercise after recording.
+2. When ready for a real trial, frame one person with the full body visible. Choose the camera view in the table. The app picks the exercise after recording. A set recorded without choosing an exercise first asks you to confirm a bench press before it shows a score or saves a summary, because the video cannot identify the variant or the equipment.
 3. Open **Cómo ubicar la cámara** for framing instructions. **Grabar serie** opens the preview. Tap **Empezar a grabar** when ready, then **Terminar serie**. Recording stops automatically after 60 seconds. Keep the app in the foreground.
 4. Review the count, experimental score and technique cues. Play the video or tap a rep to jump to its turn. Use the top arrow, Android Back or **Volver al inicio** to leave the report. The video is temporary. **Historial** keeps summaries of recognized and manually logged sets.
 5. Try the flow in airplane mode and check that history survives a restart. The optional coach is under **Ajustes**. Local analysis works without it.
@@ -38,8 +38,11 @@ With the appropriate platform toolchain installed, use `flutter doctor` and `flu
 | Biceps curl | Side | Change in the visible upper arm's angle relative to the torso |
 | Shoulder press | Front | Gap between the two elbow angles at the turn |
 | Squat | Side | Visible knee angle at the bottom of the movement |
+| Bench press | Side | Change in the shoulder-to-wrist direction between the high start and high end of a rep |
 
-**Ejercicios** groups 16 exercises by muscle group. Only the three marked **Experimental** support camera analysis. Selecting one before recording adds a consistency check. A different detected exercise receives no score or automatic history entry. The remaining 13 have framing guides and manual logging only. For example, select **Pecho → Press de banca → Registrar serie manual** to record reps and optional load without a score.
+**Ejercicios** groups 16 exercises by muscle group. Only the four marked **Experimental** support camera analysis. Selecting one before recording adds a consistency check. A different detected exercise receives no score or automatic history entry. The remaining 12 have framing guides and manual logging only. Every exercise can be logged by hand. For example, select **Pecho → Press inclinado → Registrar serie manual** to record reps and optional load without a score.
+
+The bench press replay draws the path of the visible wrist, with separate strokes for the descent and the ascent. It follows the wrist, not the bar. It does not measure chest contact, bar position, symmetry or distance in centimeters. A rep keeps its count and loses its score when the start or end is hidden. The bench press rule has only been tested on synthetic keypoints, never on video of a person.
 
 Each analyzed exercise measures one projected signal. The rules in [rules](rules/) define visibility, range, timing, penalties and feedback. A 10 means the measured signal stayed within the configured limit. Missing evidence, unsupported angles and mixed movements can result in no score. Camera angle, occlusion and tracking errors affect results. This is experimental exercise feedback. It is not medical advice.
 
