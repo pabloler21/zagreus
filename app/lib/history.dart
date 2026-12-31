@@ -49,10 +49,6 @@ class History {
 
   Future<List<Entry>> all() async => List.unmodifiable(_rows);
   Future<void> clear() async => _rows.clear();
-  Future<void> importAll(List<Entry> rows) async {
-    _rows.addAll(rows);
-    _rows.sort((a, b) => b.date.compareTo(a.date));
-  }
 }
 
 class ProgressPage extends StatefulWidget {

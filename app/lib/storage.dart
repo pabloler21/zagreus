@@ -23,15 +23,6 @@ class LocalHistory extends History {
   );
   static const _schema =
       'CREATE TABLE sets(id TEXT PRIMARY KEY,date TEXT NOT NULL,exercise TEXT NOT NULL,reps INTEGER NOT NULL,score REAL)';
-  @override
-  Future<void> importAll(List<Entry> rows) async {
-    await (await _db).transaction((tx) async {
-      for (final e in rows) {
-        await tx.insert('sets', e.toJson());
-      }
-    });
-  }
-
   Future<bool> accepted() async => (await (await _db).query(
     'preferences',
     where: 'key = ?',

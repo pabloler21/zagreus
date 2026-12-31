@@ -1,4 +1,0 @@
-image: ghcr.io/pabloler21/zagreus-sync
-tag: dev
-secret: sync-env
-storage: 1Gi

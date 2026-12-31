@@ -12,7 +12,6 @@ const movements = [
 
 class StartPage extends StatelessWidget {
   final VoidCallback capture, demo, history, settings;
-  final Widget? server;
   final String message;
   const StartPage({
     required this.capture,
@@ -20,7 +19,6 @@ class StartPage extends StatelessWidget {
     required this.history,
     required this.settings,
     required this.message,
-    this.server,
     super.key,
   });
 
@@ -82,7 +80,6 @@ class StartPage extends StatelessWidget {
               style: TextStyle(fontSize: 16, height: 1.4, color: muted),
               textAlign: TextAlign.center,
             ),
-            if (server != null) ...[gap, server!],
             if (message.isNotEmpty) ...[gap, Text(message)],
             const SizedBox(height: 24),
             FilledButton.icon(
@@ -166,8 +163,8 @@ class FramingGuide extends StatelessWidget {
 }
 
 class Options extends StatelessWidget {
-  final Widget coach, sync;
-  const Options({required this.coach, required this.sync, super.key});
+  final Widget coach;
+  const Options({required this.coach, super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Ajustes')),
@@ -186,11 +183,6 @@ class Options extends StatelessWidget {
               'Ajustes del coach',
               'Elegí si querés priorizar correcciones con OpenRouter.',
               coach,
-            ),
-            (
-              'Sincronizar',
-              'Combiná tu historial con el de tu servidor privado.',
-              sync,
             ),
           ]) ...[
             const Divider(),

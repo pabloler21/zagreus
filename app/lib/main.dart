@@ -12,7 +12,6 @@ import 'storage.dart';
 import 'welcome.dart';
 import 'provider.dart';
 import 'offline.dart';
-import 'sync.dart';
 import 'marks.dart';
 import 'start.dart';
 
@@ -49,11 +48,11 @@ enum Stage {
 
 class Capture extends StatefulWidget {
   final Recorder recorder;
-  final Analyzer? analyzer;
+  final Analyzer analyzer;
   final History? history;
   const Capture({
     required this.recorder,
-    this.analyzer,
+    required this.analyzer,
     this.history,
     super.key,
   });
@@ -62,7 +61,6 @@ class Capture extends StatefulWidget {
 }
 
 class _CaptureState extends State<Capture> with WidgetsBindingObserver {
-  final token = TextEditingController();
   late final history = widget.history ?? History();
   void showHistory() => Navigator.push(
     context,
@@ -157,7 +155,6 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     generation++;
     timer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
-    token.dispose();
     unawaited(widget.recorder.close());
     unawaited(discard());
     super.dispose();
@@ -195,10 +192,6 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
 
   Future<void> open() async {
     if (!{Stage.setup, Stage.error, Stage.result}.contains(stage)) return;
-    if (widget.analyzer == null && token.text.trim().isEmpty) {
-      setState(() => message = 'Ingresá el token del servidor local.');
-      return;
-    }
     final id = ++generation;
     setState(() {
       stage = Stage.opening;
@@ -275,8 +268,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       message = 'Preparando la serie';
     });
     try {
-      final analyzer = widget.analyzer ?? LocalServer(token.text.trim());
-      final result = await analyzer.analyze(path, (text) {
+      final result = await widget.analyzer.analyze(path, (text) {
         if (active(id) && stage == Stage.waiting) {
           setState(() => message = text);
         }
@@ -376,10 +368,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
 
   void settings() => Navigator.push(
     context,
-    MaterialPageRoute(
-      builder: (_) =>
-          Options(coach: const CoachSettings(), sync: SyncPage(history)),
-    ),
+    MaterialPageRoute(builder: (_) => const Options(coach: CoachSettings())),
   );
 
   Widget camera(bool recording) => Padding(
@@ -498,23 +487,6 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         history: showHistory,
         settings: settings,
         message: message,
-        server: widget.analyzer == null
-            ? Column(
-                children: [
-                  const Text(
-                    'El video se envía al servidor local y se borra al terminar el análisis.',
-                    style: TextStyle(color: muted),
-                  ),
-                  TextField(
-                    controller: token,
-                    obscureText: true,
-                    enableSuggestions: false,
-                    autocorrect: false,
-                    decoration: const InputDecoration(labelText: 'Token local'),
-                  ),
-                ],
-              )
-            : null,
       ),
       _ => progress(),
     };

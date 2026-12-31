@@ -15,6 +15,10 @@ __pycache__/
 *.3gp
 
 # Local files
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
 .env
 .claude/settings.local.json
 Zagreus.zip

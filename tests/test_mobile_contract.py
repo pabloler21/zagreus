@@ -69,5 +69,5 @@ def test_ios_package():
         "reference_model_sha256"
     ]
     assert checksum in workflow["scripts"][0]["script"]
-    for path in ("README.md", "codemagic.yaml", "eval/regression.yml.example"):
+    for path in ("README.md", "codemagic.yaml", ".github/workflows/regression.yml"):
         assert MODEL_URL in read(Path(path))
