@@ -120,11 +120,10 @@ Report evaluate(Json data, List<String> rules) {
     'exercise': null,
     'reps': [],
     'message': switch (state) {
-      'ambiguous' => 'Grabá un solo ejercicio por serie.',
-      'unsupported_view' =>
-        'Filmá el press de frente o el curl y la sentadilla de costado.',
+      'ambiguous' => 'Hay más de un movimiento posible. Elegí el ejercicio o grabá una sola variante.',
+      'unsupported_view' => 'Filmá el press de hombros de frente o el curl y la sentadilla de costado.',
       'no_pose' => 'No detectamos una persona en cuadro.',
-      _ => 'Mostrá todo el cuerpo durante una repetición completa.',
+      _ => 'No pudimos identificar la serie. Puede ser un ejercicio sin análisis o una repetición incompleta. Elegí una guía o volvé a grabar.',
     },
   });
   if (!hasPose) return skip('no_pose');

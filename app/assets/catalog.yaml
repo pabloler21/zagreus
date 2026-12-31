@@ -1,0 +1,88 @@
+version: 1
+groups:
+  Pecho:
+    bench_side:
+      name: Press de banca
+      pattern: Empuje horizontal
+      view: De costado
+      guide: Incluí el banco, los hombros y las manos durante todo el recorrido.
+    incline_press:
+      name: Press inclinado
+      pattern: Empuje inclinado
+      view: De costado
+      guide: Mostrá la inclinación del respaldo y dejá espacio por encima de las manos.
+    push_up:
+      name: Flexiones
+      pattern: Empuje horizontal
+      view: De costado
+      guide: Encuadrá desde las manos hasta los pies, con los codos visibles.
+  Espalda:
+    pull_up:
+      name: Dominadas
+      pattern: Tirón vertical
+      view: De frente
+      guide: Mostrá la barra, las manos y todo el cuerpo, incluso en el punto más alto.
+    row:
+      name: Remo con barra
+      pattern: Tirón horizontal
+      view: De costado
+      guide: Incluí los pies, la cadera y el recorrido completo de la barra.
+    pulldown:
+      name: Jalón al pecho
+      pattern: Tirón vertical
+      view: De frente
+      guide: Ubicá el celular donde la máquina no tape los codos ni la barra.
+  Piernas:
+    squat_side:
+      name: Sentadilla
+      pattern: Dominante de rodilla
+      view: De costado
+      guide: Mantené en cuadro hombros, cadera, rodillas y pies. Se mide la rodilla más visible.
+    deadlift:
+      name: Peso muerto
+      pattern: Bisagra de cadera
+      view: De costado
+      guide: Incluí los discos, los pies y la cabeza tanto al bajar como al subir.
+    lunge:
+      name: Zancadas
+      pattern: Dominante de rodilla
+      view: De costado
+      guide: Dejá espacio delante y detrás para que se vean los dos pies durante el paso.
+    hip_thrust:
+      name: Empuje de cadera
+      pattern: Extensión de cadera
+      view: De costado
+      guide: Mostrá el apoyo de la espalda, la cadera y los pies.
+  Hombros:
+    shoulder_press_front:
+      name: Press de hombros
+      pattern: Empuje vertical
+      view: De frente
+      guide: Dejá aire sobre las manos al extender los brazos. Se compara la extensión de ambos codos.
+    lateral_raise:
+      name: Elevaciones laterales
+      pattern: Abducción de hombro
+      view: De frente
+      guide: Alejá el celular hasta que las dos manos queden en cuadro con los brazos abiertos.
+  Brazos:
+    curl_side:
+      name: Curl de bíceps
+      pattern: Flexión de codo
+      view: De costado
+      guide: Dejá visible el hombro, el codo y la muñeca del brazo más cercano a la cámara.
+    triceps_pushdown:
+      name: Extensión de tríceps
+      pattern: Extensión de codo
+      view: De costado
+      guide: Evitá que la polea tape el codo y la mano del lado más cercano.
+  Core:
+    crunch:
+      name: Abdominal corto
+      pattern: Flexión de tronco
+      view: De costado
+      guide: Mostrá el apoyo de la espalda y dejá espacio para el movimiento de los hombros.
+    leg_raise:
+      name: Elevación de piernas
+      pattern: Flexión de cadera
+      view: De costado
+      guide: Encuadrá el cuerpo y dejá espacio para los pies en el punto más alto.

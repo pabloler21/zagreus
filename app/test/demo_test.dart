@@ -53,7 +53,7 @@ void main() {
     await tester.tap(find.byTooltip('Ajustes'));
     await tester.pumpAndSettle();
     expect(find.text('Ajustes del coach'), findsOneWidget);
-    expect(find.text('Sincronizar'), findsOneWidget);
+    expect(find.text('Sincronizar'), findsNothing);
     expect(camera.starts, 0);
   });
 

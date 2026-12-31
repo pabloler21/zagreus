@@ -10,7 +10,8 @@ class Result extends StatelessWidget {
   final Report report;
   final VoidCallback again;
   final VoidCallback? history;
-  final VoidCallback? home;
+  final VoidCallback? home, catalog, editLoad;
+  final String? tempo, loadLabel;
   final String path;
 
   const Result(
@@ -20,6 +21,10 @@ class Result extends StatelessWidget {
     this.history, {
     super.key,
     this.home,
+    this.catalog,
+    this.tempo,
+    this.loadLabel,
+    this.editLoad,
   });
 
   @override
@@ -44,6 +49,11 @@ class Result extends StatelessWidget {
             report.message ?? 'Revisá el encuadre y grabá otra serie.',
             style: const TextStyle(fontSize: 17, height: 1.35, color: ink),
           ),
+          if (catalog != null)
+            TextButton(
+              onPressed: catalog,
+              child: const Text('Elegir ejercicio del catálogo'),
+            ),
         ] else ...[
           Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -149,6 +159,12 @@ class Result extends StatelessWidget {
             ),
           ],
         ],
+        if (tempo != null) ...[
+          gap,
+          Text(tempo!, style: const TextStyle(color: muted)),
+        ],
+        if (editLoad != null)
+          TextButton(onPressed: editLoad, child: Text(loadLabel!)),
         const SizedBox(height: 18),
         const Text(
           'Esto es feedback de técnica, no consejo médico.',

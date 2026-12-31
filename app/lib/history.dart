@@ -1,59 +1,10 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
-import 'session.dart';
+import 'catalog.dart';
+import 'set_editor.dart';
 import 'style.dart';
-
-class Entry {
-  final DateTime date;
-  final String exercise;
-  final int reps;
-  final double? score;
-  final String id;
-  static final _random = Random.secure();
-  Entry(this.date, this.exercise, this.reps, this.score, {String? id})
-    : id =
-          id ??
-          List.generate(
-            16,
-            (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-          ).join();
-  factory Entry.fromReport(Report report) => Entry(
-    DateTime.now().toUtc(),
-    report.exercise!,
-    report.reps.length,
-    report.score,
-  );
-  Json toJson() => {
-    'id': id,
-    'date': date.toUtc().toIso8601String(),
-    'exercise': exercise,
-    'reps': reps,
-    'score': score,
-  };
-  factory Entry.parse(Json data) => Entry(
-    DateTime.parse(data['date']),
-    data['exercise'],
-    data['reps'],
-    (data['score'] as num?)?.toDouble(),
-    id: data['id'] as String,
-  );
-}
-
-class History {
-  final _rows = <Entry>[];
-  Future<void> save(Entry item) async {
-    _rows.insert(0, item);
-  }
-
-  Future<List<Entry>> all() async => List.unmodifiable(_rows);
-  Future<void> clear() async => _rows.clear();
-  Future<void> importAll(List<Entry> rows) async {
-    _rows.addAll(rows);
-    _rows.sort((a, b) => b.date.compareTo(a.date));
-  }
-}
+import 'workout.dart';
+export 'workout.dart';
 
 class ProgressPage extends StatefulWidget {
   final History history;
@@ -63,7 +14,37 @@ class ProgressPage extends StatefulWidget {
 }
 
 class _ProgressPageState extends State<ProgressPage> {
-  late Future<List<Entry>> rows = widget.history.all();
+  late Future<List<Entry>> rows = load();
+  Map<String, Exercise> namesById = {};
+  Future<List<Entry>> load() async {
+    final entries = await widget.history.all();
+    if (entries.any((e) => e.manual)) {
+      namesById = await loadCatalog();
+    }
+    return entries;
+  }
+
+  String nameOf(String id) => namesById[id]?.name ?? exerciseTitle(id);
+  Future<void> edit(Entry e) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SetEditor(
+          widget.history,
+          e.exercise,
+          nameOf(e.exercise),
+          existing: e,
+        ),
+      ),
+    );
+    if (mounted && changed == true) {
+      final updated = widget.history.all();
+      setState(() {
+        rows = updated;
+      });
+    }
+  }
+
   String? selected;
   bool clearing = false;
   Future<void> clear() async {
@@ -129,10 +110,10 @@ class _ProgressPageState extends State<ProgressPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Todavía no hay series reconocidas.'),
+                    const Text('Todavía no hay series.'),
                     gap,
                     const Text(
-                      'Cuando Zagreus reconozca un ejercicio, vas a ver el resumen acá.',
+                      'Grabá una serie o registrala desde Ejercicios para ver el resumen acá.',
                     ),
                   ],
                 ),
@@ -150,7 +131,7 @@ class _ProgressPageState extends State<ProgressPage> {
                 children: [
                   for (final name in names)
                     ChoiceChip(
-                      label: Text(exerciseTitle(name)),
+                      label: Text(nameOf(name)),
                       selected: active == name,
                       selectedColor: ink,
                       checkmarkColor: ground,
@@ -167,7 +148,8 @@ class _ProgressPageState extends State<ProgressPage> {
                 style: heading,
               ),
               gap,
-              const Text('NOTA EXPERIMENTAL   /   10', style: mono),
+              if (series.any((e) => !e.manual))
+                const Text('NOTA EXPERIMENTAL   /   10', style: mono),
               const SizedBox(height: 8),
               const Text(
                 'Acá se guardan los resúmenes. Los videos son temporales.',
@@ -184,12 +166,14 @@ class _ProgressPageState extends State<ProgressPage> {
                       e.date.toLocal().toString().substring(0, 16),
                       style: mono,
                     ),
-                    Text(
-                      '${e.reps} ${e.reps == 1 ? "rep" : "reps"}  ·  ${e.score?.toStringAsFixed(1) ?? "—"}',
-                    ),
+                    Text(e.summary),
                   ],
                 ),
                 const SizedBox(height: 8),
+                if (e.manual)
+                  const Text('Registro manual · Sin nota', style: mono),
+                if (e.tempo case final tempo?)
+                  Text(tempo, style: const TextStyle(color: muted)),
                 if (e.score != null)
                   LinearProgressIndicator(
                     value: e.score! / 10,
@@ -197,6 +181,8 @@ class _ProgressPageState extends State<ProgressPage> {
                     color: ink,
                     minHeight: 8,
                   ),
+                TextButton(onPressed: () => edit(e), child: Text(e.loadLabel)),
+                const Divider(),
                 gap,
               ],
               TextButton(

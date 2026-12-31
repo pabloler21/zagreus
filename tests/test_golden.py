@@ -35,6 +35,23 @@ def squat(side=0, width=0.04, travel=0):
     return Keypoints("squat.mp4", 720, 720, 4000, frames)
 
 
+def bench_press():
+    """Side view, shoulders and hips level, wrists over elbows."""
+    frames = []
+    for tick in range(41):
+        phase = (1 - math.cos(tick * math.pi / 10)) / 2
+        angle = math.radians(95 - phase * 90)
+        elbow = 0.3 + 0.2 * math.sin(angle), 0.6 - 0.2 * math.cos(angle)
+        points = [Landmark(0, 0, 0, 0)] * 33
+        for side in (0, 1):
+            points[11 + side] = Landmark(0.3, 0.6, 0, 1)
+            points[13 + side] = Landmark(*elbow, 0, 1)
+            points[15 + side] = Landmark(elbow[0], elbow[1] - 0.2, 0, 1)
+            points[23 + side] = Landmark(0.65, 0.6, 0, 1)
+        frames.append(Frame(tick * 100, points))
+    return Keypoints("bench_side.mp4", 720, 720, 4000, frames)
+
+
 def generate():
     for i, name in enumerate(("curl_side", "shoulder_press_front")):
         for arm in range(2):
@@ -48,6 +65,7 @@ def generate():
         ("squat_right", squat(1)),
         ("front", squat(width=0.4)),
         ("travel", squat(travel=0.14)),
+        ("bench_side", bench_press()),
         ("empty", replace(squat(), frames=[Frame(0, None)])),
     ]:
         save_keypoints(replace(kp, video=name + ".mp4"), GOLDEN / (name + ".json"))

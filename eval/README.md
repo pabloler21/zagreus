@@ -2,7 +2,7 @@
 
 The versioned examples in golden/ were generated from simple joint trajectories. Their labels are independent expectations. The model hash identifies the full reference model and is checked by the mobile preparation command. The fixture generator never calls MediaPipe.
 
-Run `uv run pytest tests/test_golden.py tests/test_simulated_batch.py` from the root. Use the same checkout for `flutter test test/parity_test.dart` in app/. The negative examples cover a missing person, the wrong squat view and a moving ankle.
+Run `uv run pytest tests/test_golden.py tests/test_simulated_batch.py` from the root. Use the same checkout for `flutter test test/parity_test.dart` in app/. The negative examples cover a missing person, the wrong squat view, a moving ankle and a horizontal bench press that must not get a shoulder press score.
 
 ## Optional pixel test
 

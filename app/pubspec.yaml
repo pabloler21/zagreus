@@ -24,6 +24,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/catalog.yaml
     - assets/local/
     - assets/coach/
     - assets/fonts/NOTICE.txt
