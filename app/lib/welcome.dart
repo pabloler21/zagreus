@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'storage.dart';
 import 'style.dart';
+import 'marks.dart';
 
 class Welcome extends StatefulWidget {
   final LocalHistory history;
@@ -23,16 +24,21 @@ class _WelcomeState extends State<Welcome> {
           child: ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              const Text('ZAGREUS   /   01', style: mono),
-              const SizedBox(height: 56),
+              const Wordmark(),
+              const SizedBox(height: 40),
               const Text('Antes de empezar', style: heading),
               gap,
               const Text(
-                'Las mediciones son experimentales. La perspectiva y el encuadre pueden cambiar la nota. Esto es feedback de técnica, no consejo médico.',
+                'Grabá una serie de hasta 60 segundos. Al terminar vas a ver tus repeticiones y qué podés corregir.',
               ),
               gap,
               const Text(
-                'El análisis se hace en este dispositivo. Guardamos fecha, ejercicio, cantidad y nota. Podés borrar el historial. El coach externo es opcional.',
+                'El video se analiza en este celular. El historial guarda fecha, ejercicio, repeticiones y nota. Podés borrarlo cuando quieras. El coach externo es opcional.',
+              ),
+              gap,
+              const Text(
+                'Las mediciones son experimentales y dependen del encuadre. Esto es feedback de técnica, no consejo médico.',
+                style: TextStyle(color: muted),
               ),
               gap,
               if (state.hasError) ...[
