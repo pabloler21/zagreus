@@ -22,6 +22,7 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
   late final PoseTrack track;
   Timer? clock;
   int? texture;
+  int quarterTurns = 0;
   int ms = 0, duration = 0;
   bool failed = false, playing = false, reading = false;
   int seekVersion = 0;
@@ -53,6 +54,7 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
       setState(() {
         texture = info!['id'];
         duration = info['duration'];
+        quarterTurns = info['quarterTurns'] ?? 0;
       });
     } catch (_) {
       unavailable();
@@ -161,7 +163,10 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
                     aspectRatio: track.source.aspectRatio,
                     child: defaultTargetPlatform == TargetPlatform.iOS
                         ? const UiKitView(viewType: 'zagreus/player')
-                        : Texture(textureId: texture!),
+                        : RotatedBox(
+                            quarterTurns: quarterTurns,
+                            child: Texture(textureId: texture!),
+                          ),
                   ),
                 ),
               IgnorePointer(
