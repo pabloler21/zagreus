@@ -125,6 +125,9 @@
     "empty": {
       "status": "no_pose"
     },
+    "bench_side": {
+      "status": "unknown"
+    },
     "travel": {
       "status": "unknown"
     },
