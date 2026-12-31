@@ -29,8 +29,9 @@ With the appropriate platform toolchain installed, use `flutter doctor` and `flu
 
 1. Read the experimental feedback notice. Use **Probar sin cámara** first. Examples stay out of the history.
 2. When ready for a real trial, frame one person with the full body visible. Choose the camera view in the table. The app picks the exercise after recording.
-3. Tap **Abrir cámara**, **Grabar serie** and **Terminar serie**. Recording stops automatically after 60 seconds. Keep the app in the foreground.
-4. Check the count, replay and highlighted joint, jump to each turn and compare each flag with the movement. Repeat in airplane mode. Check that history survives a restart and local deletion works.
+3. Open **Cómo ubicar la cámara** for framing instructions. **Grabar serie** opens the preview. Tap **Empezar a grabar** when ready, then **Terminar serie**. Recording stops automatically after 60 seconds. Keep the app in the foreground.
+4. Review the count, experimental score and technique cues. Play the video or tap a rep to jump to its turn. Use the top arrow, Android Back or **Volver al inicio** to leave the report. The video is temporary. **Historial** keeps only summaries of recognized sets.
+5. Try the flow in airplane mode and check that history survives a restart. The optional coach and private server sync are under **Ajustes**. Neither is required for local analysis.
 
 | Exercise | Camera | Experimental measurement |
 | --- | --- | --- |

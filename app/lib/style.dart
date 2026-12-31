@@ -31,6 +31,12 @@ ThemeData get night => ThemeData(
     onSurface: ink,
   ),
   dividerColor: line,
+  dividerTheme: const DividerThemeData(color: line, thickness: 1),
+  appBarTheme: const AppBarThemeData(
+    backgroundColor: ground,
+    surfaceTintColor: ground,
+    scrolledUnderElevation: 0,
+  ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
       minimumSize: const Size(double.infinity, 56),

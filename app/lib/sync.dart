@@ -110,13 +110,23 @@ class _SyncPageState extends State<SyncPage> {
   }
 
   Future<void> sync() async {
+    if (busy) return;
+    final address = url.text.trim();
+    final secret = token.text.trim();
+    if (address.isEmpty || secret.isEmpty) {
+      setState(() => status = 'Ingresá la dirección HTTPS y el token.');
+      return;
+    }
+    late final Uri endpoint;
+    try {
+      endpoint = Uri.parse(address);
+    } on FormatException {
+      setState(() => status = 'Revisá la dirección HTTPS.');
+      return;
+    }
     setState(() => busy = true);
     try {
-      final count = await exchange(
-        widget.history,
-        Uri.parse(url.text.trim()),
-        token.text.trim(),
-      );
+      final count = await exchange(widget.history, endpoint, secret);
       if (mounted) setState(() => status = 'Series importadas · $count');
     } catch (e) {
       if (mounted) {
@@ -149,6 +159,8 @@ class _SyncPageState extends State<SyncPage> {
           gap,
           TextField(
             controller: url,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
               labelText: 'https://tu-servidor/sync',
             ),
@@ -158,6 +170,7 @@ class _SyncPageState extends State<SyncPage> {
             obscureText: true,
             autocorrect: false,
             enableSuggestions: false,
+            textInputAction: TextInputAction.done,
             decoration: const InputDecoration(
               labelText: 'Token privado de sincronización',
             ),

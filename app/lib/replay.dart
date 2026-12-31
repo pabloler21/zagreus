@@ -153,7 +153,7 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
     return Column(
       children: [
         SizedBox(
-          height: 320,
+          height: widget.path.isEmpty ? 220 : 320,
           child: Stack(
             fit: StackFit.expand,
             children: [

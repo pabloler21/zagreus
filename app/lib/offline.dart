@@ -18,9 +18,12 @@ Future<Report> example(String key) async => evaluate(
 
 class OnDevice implements Analyzer {
   static const channel = MethodChannel('zagreus/frames');
+  bool _cancelled = false;
+  void cancel() => _cancelled = true;
 
   @override
   Future<Report> analyze(String path, void Function(String) progress) async {
+    _cancelled = false;
     progress('Preparando el análisis local');
     final rules = await loadRules();
     final bytes = await rootBundle.load('assets/local/pose.task');
@@ -41,6 +44,7 @@ class OnDevice implements Analyzer {
       final frames = <Json>[];
       int? width, height;
       for (var i = 0; ; i++) {
+        if (_cancelled) throw const Failure('Análisis cancelado.');
         final t = (i * 1000 / 15).round();
         if (t >= duration || t >= 60000) break;
         if (i % 15 == 0) {
