@@ -2,7 +2,7 @@
 
 Zagreus is an experimental Flutter app that records one exercise set, counts repetitions and shows technique feedback after recording ends. The interface is in Spanish. Analysis and history run locally. You can explore four simulated examples without a camera, account or API key.
 
-**Development status** — The shared rules have been tested on synthetic keypoints. The Flutter analysis path has also processed an animated press through MediaPipe on Windows. The Android debug APK builds locally. The iOS build and physical device trials remain pending. Verify camera orientation, performance and accuracy on people before relying on these measurements. There is no production release in this repository.
+**Development status** — The shared rules have been tested on synthetic keypoints. The Flutter analysis path has also processed an animated press through MediaPipe on Windows. On an Android 16 emulator, the debug APK recorded an animated shoulder press from a virtual camera and recognized it locally. The [emulator guide](app/README.md#android-emulator) covers this test. The iOS build and physical device trials remain pending. Verify camera orientation, performance and accuracy on people before relying on these measurements. There is no production release in this repository.
 
 ## Try it without filming anyone
 

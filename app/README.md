@@ -17,3 +17,32 @@ The mobile entry point uses local decoding, MediaPipe, Dart rules and SQLite.
 The optional coach sends measured error identifiers, rep numbers and deviations
 to OpenRouter only when requested. A response can prioritize existing cues only.
 Keep keys out of source files and build arguments.
+
+## Android emulator
+
+For a local trial without a phone, create a dedicated Android 16 (API 36) virtual device.
+We used the Pixel 6 profile and an x86_64 system image on Windows.
+Prepare the assets and debug APK above. With the Android SDK emulator and platform tools
+on your path, use an unused emulator port and a local synthetic MP4. Replace the example
+AVD name and file path with your own.
+
+```bash
+emulator -avd Zagreus_API_36 -port 5554 -no-audio -camera-front none -camera-back "videofile:/absolute/path/to/animation.mp4"
+```
+
+Once Android starts, run these commands in a second terminal from `app/`.
+Check that the first command prints the expected AVD name before installing.
+
+```bash
+adb -s emulator-5554 emu avd name
+adb -s emulator-5554 install -r -t build/app/outputs/flutter-apk/app-debug.apk
+adb -s emulator-5554 shell am start -n dev.pablolerner.zagreus/.MainActivity
+```
+
+Use **Probar sin cámara** for the built-in examples. To exercise the full pipeline,
+choose **Abrir cámara** and check that both hands and feet are visible. A portrait camera
+can crop a landscape file. Record at least one complete movement, stop and inspect the
+replay. Check the skeleton against the video at a rep marker. Camera runs save a summary
+in the virtual device's local history even when the source is an animation. Use a separate
+test device and keep clips outside version control. Emulator timings and scores do not
+establish accuracy or performance on physical phones.
