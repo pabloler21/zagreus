@@ -1,9 +1,10 @@
 from pathlib import Path
 
 import pytest
+import yaml
 
 from analysis.__main__ import main
-from analysis.config import EXERCISES, RULES_DIR, load_exercise
+from analysis.config import EXERCISES, RULES_DIR, load_coaching, load_exercise
 
 CURL_YAML = (RULES_DIR / "curl_side.yaml").read_text(encoding="utf-8")
 
@@ -114,3 +115,32 @@ def test_cli_reports_broken_yaml_in_one_line(tmp_path, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert len(captured.err.strip().splitlines()) == 1
     assert "bad.yaml" in captured.err and "Traceback" not in captured.err
+
+
+def test_coaching_contract(tmp_path):
+    source = yaml.safe_load((RULES_DIR / "coaching.yaml").read_text(encoding="utf-8"))
+    rules = load_coaching()
+    assert vars(rules) == source
+    assert rules.first_phase.keys() == set(EXERCISES)
+
+    def rejects(data):
+        write(tmp_path, "coaching", yaml.safe_dump(data))
+        with pytest.raises(ValueError, match=r"coaching\.yaml"):
+            load_coaching(tmp_path)
+
+    for key in source:
+        rejects({k: v for k, v in source.items() if k != key})
+        if key != "first_phase":
+            for bad in (0, -1, float("nan"), float("inf"), True, "1", None):
+                rejects(source | {key: bad})
+        if key.endswith(("_ratio", "_share")):
+            rejects(source | {key: 1.1})
+        elif isinstance(source[key], int) and not key.endswith("_deg"):
+            rejects(source | {key: source[key] + 0.5})
+    rejects(source | {"min_reps_for_trend": 2})
+    rejects(source | {"unknown": 1})
+    phases = source["first_phase"]
+    rejects(source | {"first_phase": {k: phases[k] for k in list(phases)[1:]}})
+    rejects(source | {"first_phase": phases | {"row_side": "lifting"}})
+    rejects(source | {"first_phase": phases | {"curl_side": "up"}})
+    rejects(source | {"first_phase": None})

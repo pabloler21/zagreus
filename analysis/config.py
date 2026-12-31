@@ -1,7 +1,7 @@
 """Load and validate an exercise's rule file from rules/."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 import yaml
@@ -40,6 +40,25 @@ class ExerciseConfig:
     min_rep_ms: int
     recognition: dict[str, float]
     experiment: Experiment
+
+
+@dataclass(frozen=True)
+class Coaching:
+    """Limits for describing a set. They never take part in its score."""
+
+    version: int
+    phase_band_ratio: float
+    min_reps_for_trend: int
+    tempo_change_ratio: float
+    min_tempo_change_ms: int
+    brief_lowering_ms: int
+    brief_lifting_ms: int
+    range_change_deg: float
+    deviation_change_deg: float
+    torso_change_deg: float
+    min_side_reps: int
+    min_side_share: float
+    first_phase: dict[str, str]
 
 
 _PROFILES = {
@@ -94,10 +113,7 @@ _PROFILES = {
 EXERCISES = tuple(_PROFILES)
 
 
-def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
-    path = rules_dir / f"{name}.yaml"
-    if not path.exists():
-        raise FileNotFoundError(f"no hay reglas para el ejercicio {name!r} en {path}")
+def _read(path: Path) -> dict:
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as e:
@@ -107,6 +123,56 @@ def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
         raise ValueError(  # noqa: TRY004  # ValueError is what the CLI catches
             f"{path.name}: el YAML tiene que ser un mapeo"
         )
+    return data
+
+
+def _is_positive(value) -> bool:
+    return (
+        isinstance(value, int | float)
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value > 0
+    )
+
+
+def load_coaching(rules_dir: Path = RULES_DIR) -> Coaching:
+    path = rules_dir / "coaching.yaml"
+    data = _read(path)
+    for field in fields(Coaching):
+        key = field.name
+        if key not in data:
+            raise ValueError(f"{path.name}: falta {key}")
+        value = data[key]
+        if key == "first_phase":
+            if (
+                not isinstance(value, dict)
+                or value.keys() != set(EXERCISES)
+                or any(v not in ("lifting", "lowering") for v in value.values())
+            ):
+                raise ValueError(
+                    f"{path.name}: first_phase debe indicar lifting o lowering "
+                    "para cada ejercicio"
+                )
+            continue
+        if not _is_positive(value):
+            raise ValueError(f"{path.name}: {key} tiene que ser un número mayor que 0")
+        if field.type is int and not isinstance(value, int):
+            raise ValueError(f"{path.name}: {key} tiene que ser un número entero")
+        if key.endswith(("_ratio", "_share")) and value > 1:
+            raise ValueError(f"{path.name}: {key} tiene que ser como máximo 1")
+    # A trend compares the first and last thirds, so it needs three reps.
+    if data["min_reps_for_trend"] < 3:
+        raise ValueError(f"{path.name}: min_reps_for_trend tiene que ser al menos 3")
+    if data.keys() != {f.name for f in fields(Coaching)}:
+        raise ValueError(f"{path.name}: hay claves desconocidas")
+    return Coaching(**data)
+
+
+def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
+    path = rules_dir / f"{name}.yaml"
+    if not path.exists():
+        raise FileNotFoundError(f"no hay reglas para el ejercicio {name!r} en {path}")
+    data = _read(path)
 
     def get(section: str, key: str):
         node = data.get(section) if section else data
@@ -128,12 +194,7 @@ def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
         section: str, key: str, upper: float | None = None, *, integer: bool = False
     ) -> float:
         value = get(section, key)
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, int | float)
-            or not math.isfinite(value)
-            or value <= 0
-        ):
+        if not _is_positive(value):
             raise ValueError(f"{path.name}: {key} tiene que ser un número mayor que 0")
         if integer and not (isinstance(value, int) or value.is_integer()):
             raise ValueError(f"{path.name}: {key} tiene que ser un número entero")
