@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:mediapipe_vision/mediapipe_vision.dart';
+import 'package:yaml/yaml.dart';
 
 import 'rules.dart';
 import 'session.dart';
@@ -11,9 +12,16 @@ Future<List<String>> loadRules() => Future.wait([
     rootBundle.loadString('assets/local/$name.yaml'),
 ]);
 
+Future<String> _coachingSource() =>
+    rootBundle.loadString('assets/local/coaching.yaml');
+
+/// Coaching limits, as comparePrevious takes them.
+Future<Map> loadCoaching() async => loadYaml(await _coachingSource()) as Map;
+
 Future<Report> example(String key) async => evaluate(
   jsonDecode(await rootBundle.loadString('assets/local/$key.json')),
   await loadRules(),
+  coaching: await _coachingSource(),
 );
 
 class OnDevice implements Analyzer {
@@ -26,6 +34,7 @@ class OnDevice implements Analyzer {
     _cancelled = false;
     progress('Preparando el análisis local');
     final rules = await loadRules();
+    final coaching = await _coachingSource();
     final bytes = await rootBundle.load('assets/local/pose.task');
     final task = await PoseLandmarker.create(
       PoseLandmarkerOptions(
@@ -81,11 +90,11 @@ class OnDevice implements Analyzer {
         });
       }
       if (width == null) throw const Failure('No pudimos leer el video.');
-      return evaluate({
-        'width': width,
-        'height': height,
-        'frames': frames,
-      }, rules);
+      return evaluate(
+        {'width': width, 'height': height, 'frames': frames},
+        rules,
+        coaching: coaching,
+      );
     } finally {
       try {
         await channel.invokeMethod<void>('close');

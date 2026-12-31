@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:yaml/yaml.dart';
 
 import 'bench.dart';
+import 'coaching.dart';
 import 'cycles.dart';
 import 'session.dart';
 
@@ -113,7 +114,7 @@ double decimal(num value) {
   return double.parse(value.toStringAsFixed(1));
 }
 
-Report evaluate(Json data, List<String> rules) {
+Report evaluate(Json data, List<String> rules, {String? coaching}) {
   final w = (data['width'] as num).toDouble(),
       h = (data['height'] as num).toDouble();
   final frames = data['frames'] as List;
@@ -272,6 +273,10 @@ Report evaluate(Json data, List<String> rules) {
       'assessed': scores.length,
       'total': metrics.length,
     },
+    if (coaching != null)
+      'coaching': summarize(bodies, reps, side, cfg, [
+        for (final m in metrics) m['value_deg'],
+      ], loadYaml(coaching) as Map).toJson(),
     'replay': {
       'width': w,
       'height': h,
