@@ -5,7 +5,7 @@ groups:
       name: Press de banca
       pattern: Empuje horizontal
       view: De costado
-      guide: Incluí el banco, los hombros y las manos durante todo el recorrido.
+      guide: Dejá el celular fijo, de costado y a la altura del banco. Hombro, cadera, codo y muñeca tienen que verse durante toda la serie. Se sigue la muñeca, no la barra.
     incline_press:
       name: Press inclinado
       pattern: Empuje inclinado

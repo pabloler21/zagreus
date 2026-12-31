@@ -21,9 +21,15 @@ void main() {
     expect(catalog.values.map((e) => e.group).toSet().length, 6);
     expect(
       catalog.values.where((e) => e.measurable).map((e) => e.id),
-      unorderedEquals(['curl_side', 'shoulder_press_front', 'squat_side']),
+      unorderedEquals([
+        'bench_side',
+        'curl_side',
+        'shoulder_press_front',
+        'squat_side',
+      ]),
     );
-    expect(catalog['bench_side']!.measurable, isFalse);
+    expect(catalog.length, 16);
+    expect(catalog.values.where((e) => !e.measurable).length, 12);
     for (final exercise in catalog.values) {
       expect(exercise.guide, isNotEmpty);
       expect(exercise.pattern, isNotEmpty);
@@ -107,7 +113,7 @@ void main() {
       await tap(t, 'Ejercicios');
       await tap(t, 'Pecho');
       await tap(t, 'Press de banca');
-      expect(find.text('Grabar este ejercicio'), findsNothing);
+      expect(find.text('Grabar este ejercicio'), findsOneWidget);
       await tap(t, 'Registrar serie manual');
       await t.enterText(find.byType(TextField).first, '0');
       await tap(t, 'Guardar serie');

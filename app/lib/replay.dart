@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart'
@@ -26,6 +27,13 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
   int ms = 0, duration = 0;
   bool failed = false, playing = false, reading = false;
   int seekVersion = 0;
+  bool showTrail = true;
+  bool get bench => widget.report.exercise == 'bench_side';
+
+  /// The last rep that contains the current time, null between reps.
+  Rep? get activeRep => widget.report.reps
+      .where((r) => r.start! <= ms && ms <= r.end!)
+      .lastOrNull;
 
   @override
   void initState() {
@@ -97,6 +105,11 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> review(Rep rep) async {
+    await seek(rep.start!);
+    if (mounted && !playing && !failed) await toggle();
+  }
+
   Future<void> toggle() async {
     final next = !playing;
     clock?.cancel();
@@ -150,6 +163,12 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
       );
     }
     if (texture == null) return const LinearProgressIndicator();
+    final reps = widget.report.reps;
+    final rep = bench ? activeRep : null;
+    // The rep the review button targets: the active one, else the next.
+    final target = !bench
+        ? null
+        : rep ?? reps.firstWhere((r) => r.end! >= ms, orElse: () => reps.last);
     return Column(
       children: [
         SizedBox(
@@ -179,14 +198,35 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+              if (bench && showTrail)
+                IgnorePointer(
+                  child: CustomPaint(
+                    painter: Trail(
+                      track,
+                      rep == null
+                          ? const []
+                          : track.trail(
+                              // Wrists 15 and 16 in the 11..32 track.
+                              widget.report.raw['side'] == 'left' ? 4 : 5,
+                              rep.start!,
+                              rep.time,
+                              min(ms, rep.end!),
+                            ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
         Row(
           children: [
-            TextButton(
-              onPressed: toggle,
-              child: Text(playing ? 'Pausar' : 'Reproducir'),
+            // Wraps the label instead of overflowing with large text.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: TextButton(
+                onPressed: toggle,
+                child: Text(playing ? 'Pausar' : 'Reproducir'),
+              ),
             ),
             Expanded(
               child: Slider(
@@ -202,7 +242,7 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final r in widget.report.reps)
+              for (final r in reps)
                 TextButton(
                   onPressed: () => seek(r.time),
                   child: Text('Rep ${two(r.number)}'),
@@ -210,7 +250,73 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
             ],
           ),
         ),
+        if (target != null) ...[
+          const Text(
+            'Recorrido de la muñeca · Vista lateral',
+            textAlign: TextAlign.center,
+            style: mono,
+          ),
+          const SizedBox(height: 8),
+          const Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 24,
+            runSpacing: 8,
+            children: [
+              _Swatch('Bajada', 'línea fina punteada', ascent: false),
+              _Swatch('Subida', 'línea gruesa continua', ascent: true),
+            ],
+          ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              TextButton(
+                onPressed: () => review(target),
+                child: Text('Ver Rep ${two(target.number)} desde el inicio'),
+              ),
+              TextButton(
+                onPressed: () => setState(() => showTrail = !showTrail),
+                child: Text(
+                  showTrail ? 'Ocultar recorrido' : 'Mostrar recorrido',
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
   }
+}
+
+class _Swatch extends StatelessWidget {
+  final String label, pattern;
+  final bool ascent;
+  const _Swatch(this.label, this.pattern, {required this.ascent});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$label: $pattern',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CustomPaint(size: const Size(32, 12), painter: _Sample(ascent)),
+        const SizedBox(width: 8),
+        Text(label),
+      ],
+    ),
+  );
+}
+
+class _Sample extends CustomPainter {
+  final bool ascent;
+  const _Sample(this.ascent);
+
+  @override
+  void paint(Canvas canvas, Size size) => stroke(canvas, [
+    Offset(0, size.height / 2),
+    Offset(size.width, size.height / 2),
+  ], ascent);
+
+  @override
+  bool shouldRepaint(_Sample old) => old.ascent != ascent;
 }
