@@ -148,7 +148,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     const Text('SOLO EN ESTE CELULAR', style: mono),
                     gap,
                     const Text(
-                      'Todos los datos son opcionales. No afectan la nota ni se envían al coach.',
+                      'Todos los datos son opcionales. El peso, la edad y el sexo sirven para calcular tu rango. No afectan la nota ni se envían al coach.',
                     ),
                     gap,
                     field('Altura (cm)', height),

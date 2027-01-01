@@ -10,6 +10,7 @@ import 'coaching.dart';
 import 'set_editor.dart';
 import 'recorder.dart';
 import 'history.dart';
+import 'rank_block.dart';
 import 'result.dart';
 import 'session.dart';
 import 'style.dart';
@@ -19,6 +20,7 @@ import 'provider.dart';
 import 'offline.dart';
 import 'marks.dart';
 import 'start.dart';
+import 'strength.dart';
 
 void main() {
   final history = LocalHistory();
@@ -110,6 +112,9 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   String message = '', path = '';
   Report? report;
   Entry? saved;
+
+  /// The name of [saved]'s exercise when it has a rank, else null.
+  String? rankName;
   Pattern? previousChange;
   bool confirming = false;
   Future<void>? analysis;
@@ -329,7 +334,11 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       try {
         final entry = Entry.fromReport(result);
         await history.save(entry);
-        if (active(id)) saved = entry;
+        final name = await rankedName(entry.exercise);
+        if (active(id)) {
+          saved = entry;
+          rankName = name;
+        }
         final change = await compare(entry);
         if (active(id)) previousChange = change;
       } catch (_) {
@@ -347,6 +356,16 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         report = result;
         stage = Stage.result;
       });
+    }
+  }
+
+  /// A failure only leaves the report without a rank.
+  Future<String?> rankedName(String exercise) async {
+    try {
+      if (!(await loadStrength()).exercises.contains(exercise)) return null;
+      return (await loadCatalog())[exercise]?.name;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -703,6 +722,15 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         entryId: saved?.id,
         coach: widget.coach,
         previous: previousChange,
+        rank: switch ((saved, rankName)) {
+          (final entry?, final name?) => RankBlock(
+            history,
+            entry,
+            name,
+            editLoad,
+          ),
+          _ => null,
+        },
       ),
       Stage.ready || Stage.recording => camera(stage == Stage.recording),
       Stage.error => problem(),
