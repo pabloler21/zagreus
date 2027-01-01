@@ -1,126 +1,218 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'catalog.dart';
+import 'exercise_page.dart';
+import 'main_fault.dart';
 import 'marks.dart';
+import 'offline.dart';
 import 'press_guide.dart';
+import 'profile.dart';
+import 'provider.dart';
 import 'style.dart';
+import 'workout.dart';
 
-class StartPage extends StatelessWidget {
-  final VoidCallback capture, history, settings;
-  const StartPage({
+typedef _Last = ({Entry entry, String name, String? cue});
+
+class StartPage extends StatefulWidget {
+  final History history;
+  final VoidCallback capture;
+
+  /// Changes when a set may have been written down: home reads it again.
+  final int visit;
+  const StartPage(
+    this.history, {
     required this.capture,
-    required this.history,
-    required this.settings,
+    this.visit = 0,
     super.key,
   });
+  @override
+  State<StartPage> createState() => _StartPageState();
+}
+
+class _StartPageState extends State<StartPage> {
+  /// Null while reading, a null [_Last] inside without a set to show.
+  (_Last?,)? read;
 
   @override
-  Widget build(BuildContext context) {
-    final height = MediaQuery.sizeOf(context).height;
-    final compact =
-        MediaQuery.sizeOf(context).width < 380 ||
-        MediaQuery.textScalerOf(context).scale(14) > 17;
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 540),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
-          children: [
-            Row(
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  @override
+  void didUpdateWidget(StartPage old) {
+    super.didUpdateWidget(old);
+    if (old.visit != widget.visit) load();
+  }
+
+  Future<void> load() async {
+    _Last? last;
+    try {
+      final entries = await widget.history.all();
+      if (entries.isNotEmpty) {
+        final entry = entries.reduce((a, b) => b.date.isAfter(a.date) ? b : a);
+        final name = (await loadCatalog())[entry.exercise]?.name;
+        if (name != null) {
+          final coaching = entry.manual ? null : entry.coaching;
+          final card = coaching == null
+              ? null
+              : (await loadCards())[entry.exercise];
+          final fault = card == null ? null : mainFault(card, coaching!.reps);
+          last = (entry: entry, name: name, cue: fault?.cue);
+        }
+      }
+    } catch (_) {
+      // The empty home still records.
+    }
+    if (mounted) setState(() => read = (last,));
+  }
+
+  Widget get wordmark => const FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Wordmark(),
+  );
+
+  Widget get record => FilledButton.icon(
+    onPressed: widget.capture,
+    icon: const Glyph(Mark.camera, size: 24),
+    label: const Text('Grabar serie'),
+  );
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 540),
+      child: switch (read) {
+        null => Padding(
+          padding: page,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [wordmark, const Spacer(), record],
+          ),
+        ),
+        (null,) => empty(context),
+        (final _Last last,) => lastSet(last),
+      },
+    ),
+  );
+
+  /// The figure takes what the text leaves; with large text the page scrolls.
+  Widget lastSet(_Last last) {
+    final (:entry, :name, :cue) = last;
+    final reps = '${entry.reps} ${entry.reps == 1 ? "rep" : "reps"}';
+    return CustomScrollView(
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: page,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Wordmark(),
+                wordmark,
+                gap,
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: 144,
+                        maxHeight: 344,
+                      ),
+                      child: Movement(
+                        entry.exercise,
+                        key: ValueKey(entry.exercise),
+                        height: double.infinity,
+                        cycles: 2,
+                      ),
+                    ),
                   ),
                 ),
-                if (compact)
-                  IconButton(
-                    onPressed: history,
-                    tooltip: 'Historial',
-                    icon: const Glyph(Mark.history),
-                  )
-                else
-                  TextButton.icon(
-                    onPressed: history,
-                    label: const Text('Historial'),
-                    icon: const Glyph(Mark.history, size: 19),
-                  ),
-                IconButton(
-                  onPressed: settings,
-                  tooltip: 'Ajustes',
-                  icon: const Glyph(Mark.adjustments),
+                Text(
+                  cue == null
+                      ? 'Última serie'
+                      : 'Para la próxima serie de ${name.toLowerCase()}',
+                  style: mono,
                 ),
+                const SizedBox(height: 8),
+                Text(cue ?? '$name, $reps', style: headline),
+                gap,
+                record,
               ],
             ),
-            SizedBox(height: height < 700 ? 18 : 36),
-            SizedBox(
-              height: (height * .31).clamp(144.0, 300.0),
-              child: const PressGuide(),
-            ),
-            SizedBox(height: height < 700 ? 18 : 32),
-            Text(
-              'Grabá tu serie',
-              style: heading.copyWith(fontSize: 46),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Contá las repeticiones y mirá las mediciones de cada serie. El análisis es experimental.',
-              style: TextStyle(fontSize: 16, height: 1.4, color: muted),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: capture,
-              icon: const Glyph(Mark.camera, size: 24),
-              label: const Text('Grabar serie'),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
+    );
+  }
+
+  Widget empty(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    return ListView(
+      shrinkWrap: true,
+      padding: page,
+      children: [
+        wordmark,
+        SizedBox(height: height < 700 ? 18 : 36),
+        SizedBox(
+          height: (height * .31).clamp(144.0, 300.0),
+          child: const PressGuide(),
+        ),
+        SizedBox(height: height < 700 ? 18 : 32),
+        Text(
+          'Grabá tu serie',
+          style: heading.copyWith(fontSize: 46),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'Contá las repeticiones y mirá las mediciones de cada serie. El análisis es experimental.',
+          style: TextStyle(fontSize: 16, height: 1.4, color: muted),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 24),
+        record,
+      ],
     );
   }
 }
 
-class Options extends StatelessWidget {
-  final Widget coach, profile;
-  const Options({required this.coach, required this.profile, super.key});
+class ProfileTab extends StatelessWidget {
+  final History history;
+  const ProfileTab(this.history, {super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ajustes')),
+    appBar: AppBar(title: const Text('Perfil')),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(22),
+        padding: page,
         children: [
-          const Text('FUNCIONES OPCIONALES', style: mono),
-          gap,
-          const Text(
-            'Podés grabar y recibir recomendaciones sin configurar nada. El análisis se hace en este celular.',
-          ),
-          gap,
-          for (final (title, subtitle, page) in [
-            ('Mi perfil', 'Altura, peso, edad y sexo opcionales.', profile),
+          for (final (name, subtitle, screen) in [
+            (
+              'Tus datos',
+              'Altura, peso, edad y sexo opcionales.',
+              ProfilePage(history),
+            ),
             (
               'Ajustes del coach',
               'Clave, modelo y objetivo para consultar al coach.',
-              coach,
+              CoachSettings(history),
             ),
           ]) ...[
-            const Divider(),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(title),
+              title: Text(name),
               subtitle: Text(subtitle, style: const TextStyle(color: muted)),
               trailing: const Glyph(Mark.next),
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => page),
+                MaterialPageRoute(builder: (_) => screen),
               ),
             ),
+            const Divider(),
           ],
-          const Divider(),
+          gap,
+          const Text('El análisis se hace en este celular.'),
           gap,
           const Text(
             'Esto es feedback de técnica, no consejo médico.',

@@ -141,7 +141,6 @@ void main() {
             report,
             path,
             () {},
-            null,
             store: history,
             entryId: entryId,
             coach: fake.call,
@@ -164,9 +163,10 @@ void main() {
 
   testWidgets('a report without coaching renders as before', (t) async {
     await show(t, Report.parse(bench()..remove('replay')));
-    expect(find.text('QUÉ PASÓ EN LA SERIE'), findsNothing);
-    expect(consult, findsNothing);
-    expect(find.textContaining('Recorrido'), findsNothing);
+    expect(find.text('Coach', skipOffstage: false), findsNothing);
+    expect(find.text('Consultar al coach', skipOffstage: false), findsNothing);
+    expect(find.textContaining('Recorrido', skipOffstage: false), findsNothing);
+    await tap(t, 'Cada repetición');
     expect(find.textContaining('Bajada 0,8 s'), findsWidgets);
     expect(find.textContaining('Retorno 15,0°'), findsOneWidget);
   });
@@ -184,21 +184,21 @@ void main() {
       await t.pumpWidget(const SizedBox());
       await show(t, report);
       expect(t.takeException(), isNull);
-      expect(find.text('QUÉ PASÓ EN LA SERIE'), findsOneWidget);
+      await tap(t, 'Todas las observaciones');
       expect(find.text(title), findsOneWidget, reason: name);
       expect(find.textContaining('  ·  Δ '), findsNWidgets(cards));
-      expect(
-        find.text('NOTA / 10'),
-        findsNWidgets(name == 'bench_side' ? 0 : 1),
-      );
+      expect(find.text('Nota experimental'), findsOneWidget);
+      await tap(t, 'Cada repetición');
       expect(find.textContaining('· Recorrido '), findsNWidgets(6));
       expect(find.textContaining('Bajada 0.'), findsNothing);
+      await tap(t, 'Coach');
       expect(consult, findsOneWidget);
     }
   });
 
   testWidgets('a flagged rep that no pattern covers keeps its card', (t) async {
     await show(t, Report.parse(described(drift: [15, 14], patterns: [brief])));
+    await tap(t, 'Todas las observaciones');
     expect(find.textContaining('  ·  Δ '), findsNWidgets(2));
     await t.pumpWidget(const SizedBox());
     await show(
@@ -212,9 +212,10 @@ void main() {
         ),
       ),
     );
+    await tap(t, 'Todas las observaciones');
     expect(find.textContaining('REP 01  ·'), findsOneWidget);
     expect(find.textContaining('REP 02  ·'), findsNothing);
-    expect(find.textContaining('No detectamos'), findsNothing);
+    expect(find.textContaining('Ninguna repetición'), findsNothing);
   });
 
   testWidgets('steady is hidden next to flags and unknowns are dashes', (
@@ -222,10 +223,9 @@ void main() {
   ) async {
     final steady = found('steady', reps: [1, 2], unit: '');
     await show(t, Report.parse(described(patterns: [steady])));
-    expect(find.text('Serie pareja'), findsNothing);
-    expect(find.text('QUÉ PASÓ EN LA SERIE'), findsNothing);
+    expect(find.text('Serie pareja', skipOffstage: false), findsNothing);
     // Its only evidence would contradict the card.
-    expect(consult, findsNothing);
+    expect(find.text('Coach', skipOffstage: false), findsNothing);
     await t.pumpWidget(const SizedBox());
     await show(
       t,
@@ -233,13 +233,15 @@ void main() {
         described(drift: [4, 4], patterns: [steady], lowering: null),
       ),
     );
+    await tap(t, 'Todas las observaciones');
+    await tap(t, 'Cada repetición');
+    await tap(t, 'Coach');
     expect(find.text('Serie pareja'), findsOneWidget);
     expect(consult, findsOneWidget);
     expect(
       find.text('Ninguna repetición superó el límite de esta nota.'),
       findsOneWidget,
     );
-    expect(find.textContaining('No detectamos'), findsNothing);
     expect(find.textContaining('Retorno 4°\n'), findsNWidgets(2));
     expect(
       find.textContaining('Bajada — · Subida — · Recorrido —'),
@@ -252,14 +254,15 @@ void main() {
     t,
   ) async {
     await show(t, Report.parse(described(drift: [4])));
+    await tap(t, 'Todas las observaciones');
     expect(
       find.text('No hubo cambios para destacar con lo que se pudo medir.'),
       findsOneWidget,
     );
-    expect(consult, findsNothing);
+    expect(find.text('Coach', skipOffstage: false), findsNothing);
   });
 
-  testWidgets('after three findings the rest sit under Ver más', (t) async {
+  testWidgets('the fold holds every finding', (t) async {
     await show(
       t,
       Report.parse(
@@ -274,7 +277,8 @@ void main() {
       ),
     );
     expect(find.text('El torso se balanceó'), findsNothing);
-    await tap(t, 'Ver más');
+    await tap(t, 'Todas las observaciones');
+    expect(find.text('Ver más'), findsNothing);
     expect(find.text('El torso se balanceó'), findsOneWidget);
   });
 
@@ -283,6 +287,7 @@ void main() {
   ) async {
     await history.setShareHistory(true);
     await show(t, demos['curl_side']!, entryId: null);
+    await tap(t, 'Coach');
     await t.tap(consult);
     await t.pumpAndSettle();
     expect(find.textContaining('Nunca el video'), findsOneWidget);
@@ -307,6 +312,7 @@ void main() {
   testWidgets('a double tap sends once and an error can be retried', (t) async {
     await history.acceptCoach();
     await show(t, demos['bench_side']!);
+    await tap(t, 'Coach');
     await t.tap(consult);
     await t.tap(consult);
     await t.pump();
@@ -315,7 +321,7 @@ void main() {
     fake.pending.completeError(const Failure('Sin red.'));
     await t.pumpAndSettle();
     expect(find.text('Sin red.'), findsOneWidget);
-    expect(find.text('QUÉ PASÓ EN LA SERIE'), findsOneWidget);
+    expect(find.text('Todas las observaciones'), findsOneWidget);
     await t.tap(consult);
     await t.pump();
     await t.pump();
@@ -358,6 +364,7 @@ void main() {
       await show(t, report, entryId: current.id, path: 'video.mp4');
       // Edited after the report was shown.
       await history.setLoad(current.id, (kg: 12.5, perSide: false));
+      await tap(t, 'Coach');
       await t.tap(consult);
       await t.pumpAndSettle(const Duration(milliseconds: 20));
     }
@@ -367,23 +374,21 @@ void main() {
     expect(fake.requests.last['previous_load'], {'kg': 10.0, 'per_side': true});
   });
 
-  testWidgets('scrolling away keeps the pending answer', (t) async {
+  testWidgets('scrolling away or closing keeps the pending answer', (t) async {
     await history.acceptCoach();
     await show(t, demos['squat_side']!, size: const Size(390, 600));
-    await t.scrollUntilVisible(consult, 200);
+    await tap(t, 'Coach');
     await t.ensureVisible(consult);
     await t.pumpAndSettle();
     await t.tap(consult);
     await t.pump();
-    await t.drag(find.byType(ListView), const Offset(0, -3000));
+    await t.drag(find.byType(Scrollable).first, const Offset(0, 3000));
     await t.pump();
+    await tap(t, 'Coach');
     fake.answer();
-    await t.pump();
-    await t.scrollUntilVisible(
-      find.text('Observado.'),
-      -200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await t.pumpAndSettle();
+    await tap(t, 'Coach');
+    expect(find.text('Observado.'), findsOneWidget);
     expect(fake.requests, hasLength(1));
   });
 
@@ -406,7 +411,10 @@ void main() {
   Future<void> record(WidgetTester t, [String name = 'Curl de bíceps']) async {
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
-    await tap(t, name);
+    // A set recorded again from its report keeps the exercise already chosen.
+    if (find.text('¿Qué ejercicio fue?').evaluate().isNotEmpty) {
+      await tap(t, name);
+    }
   }
 
   testWidgets('a late answer never reaches another set', (t) async {
@@ -416,6 +424,7 @@ void main() {
     await record(t);
     // Without a file the report offers "Volver", which records another set.
     for (final home in [false, true]) {
+      await tap(t, 'Coach');
       await t.tap(consult);
       await t.pump();
       await t.pump();
@@ -430,9 +439,10 @@ void main() {
       await record(t);
       late.complete(const []);
       await t.pumpAndSettle();
+      await tap(t, 'Coach');
       expect(find.textContaining('COACH   '), findsNothing);
-      expect(find.text('COACH'), findsNothing);
       expect(consult, findsOneWidget);
+      await tap(t, 'Coach');
     }
   });
 
@@ -457,8 +467,9 @@ void main() {
     await capture(t, Recorded(report));
     await unsure(t);
     await record(t);
-    await tap(t, 'Ver más');
+    await tap(t, 'Todas las observaciones');
     expect(find.text('Frente a la serie anterior'), findsOneWidget);
+    await tap(t, 'Coach');
     await t.tap(consult);
     await t.pump();
     await t.pump();
@@ -473,8 +484,11 @@ void main() {
     await unsure(t);
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
-    expect(consult, findsNothing);
-    expect(find.text('QUÉ PASÓ EN LA SERIE'), findsNothing);
+    expect(find.text('Coach', skipOffstage: false), findsNothing);
+    expect(
+      find.text('Todas las observaciones', skipOffstage: false),
+      findsNothing,
+    );
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(consult, findsNothing);
@@ -490,7 +504,7 @@ void main() {
       scale: 1.5,
     );
     final list = find.byType(Scrollable).first;
-    await t.scrollUntilVisible(consult, 150, scrollable: list);
+    await tap(t, 'Coach');
     await t.ensureVisible(consult);
     await t.pumpAndSettle();
     await accept(t);

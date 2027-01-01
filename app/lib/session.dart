@@ -1,4 +1,5 @@
 import 'coaching.dart';
+import 'main_fault.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -51,6 +52,9 @@ class Report {
   final Json raw;
   final Coaching? coaching;
 
+  /// What the report opens with, null when no rep passed a limit.
+  final MainFault? main;
+
   /// Compatible exercises of an ambiguous set, most reps first.
   final List<String> candidates;
 
@@ -66,6 +70,7 @@ class Report {
     this.reps,
     this.raw, {
     this.coaching,
+    this.main,
     this.candidates = const [],
     this.faults = const [],
     this.noun = '',
@@ -78,7 +83,7 @@ class Report {
   Report withCandidates(List<String> others) =>
       Report._(null, message, null, [], raw, candidates: others);
 
-  factory Report.parse(Json data) {
+  factory Report.parse(Json data, {MainFault? main}) {
     const invalid = FormatException('Invalid analysis report');
     if (data['schema'] != 2 || data['reps'] is! List) throw invalid;
     final reps = data['reps'] as List;
@@ -280,6 +285,7 @@ class Report {
       items,
       data,
       coaching: coaching,
+      main: main,
       faults: faults,
       noun: noun,
       joint: joint,

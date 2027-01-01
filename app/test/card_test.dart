@@ -131,7 +131,7 @@ void main() {
     await until(t, find.text('Simulación'));
     await t.pumpAndSettle();
     expect(find.text('SIMULACIÓN   /   SIN GUARDAR'), findsOneWidget);
-    expect(find.textContaining('6 repeticiones'), findsOneWidget);
+    expect(find.textContaining(', 6 reps'), findsOneWidget);
     await t.scrollUntilVisible(
       find.text('Volver'),
       200,

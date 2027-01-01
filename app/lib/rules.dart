@@ -5,6 +5,7 @@ import 'package:yaml/yaml.dart';
 import 'bench.dart';
 import 'coaching.dart';
 import 'cycles.dart';
+import 'main_fault.dart';
 import 'measures.dart';
 import 'session.dart';
 
@@ -409,41 +410,49 @@ Report evaluate(
       ],
     });
   }
-  return Report.parse({
-    'schema': 2,
-    'status': 'recognized',
-    'exercise': cfg['exercise'],
-    'side': const ['left', 'right', 'both'][side],
-    'card': _card(cfg),
-    'reps': events,
-    'feedback': {
-      'experimental': true,
-      'score': scores.isEmpty ? null : decimal(total(scores) / scores.length),
-      'reps': metrics,
-      'assessed': scores.length,
-      'total': metrics.length,
+  final described = coaching == null
+      ? null
+      : summarize(poses, reps, side, cfg, [
+          for (final m in metrics) m['value_deg'],
+        ], loadYaml(coaching) as Map);
+  final sideName = const ['left', 'right', 'both'][side];
+  return Report.parse(
+    {
+      'schema': 2,
+      'status': 'recognized',
+      'exercise': cfg['exercise'],
+      'side': sideName,
+      'card': _card(cfg),
+      'reps': events,
+      'feedback': {
+        'experimental': true,
+        'score': scores.isEmpty ? null : decimal(total(scores) / scores.length),
+        'reps': metrics,
+        'assessed': scores.length,
+        'total': metrics.length,
+      },
+      if (described != null) 'coaching': described.toJson(),
+      'replay': {
+        'width': w,
+        'height': h,
+        'max_gap_ms': signal['max_gap_ms'],
+        'samples': [
+          for (final f in frames)
+            [
+              f['t_ms'],
+              if (f['landmarks'] != null)
+                [
+                  for (final p in poses[f['t_ms']]!.skip(11))
+                    p == null ? null : [p.x / w, p.y / h],
+                ]
+              else
+                null,
+            ],
+        ],
+      },
     },
-    if (coaching != null)
-      'coaching': summarize(poses, reps, side, cfg, [
-        for (final m in metrics) m['value_deg'],
-      ], loadYaml(coaching) as Map).toJson(),
-    'replay': {
-      'width': w,
-      'height': h,
-      'max_gap_ms': signal['max_gap_ms'],
-      'samples': [
-        for (final f in frames)
-          [
-            f['t_ms'],
-            if (f['landmarks'] != null)
-              [
-                for (final p in poses[f['t_ms']]!.skip(11))
-                  p == null ? null : [p.x / w, p.y / h],
-              ]
-            else
-              null,
-          ],
-      ],
-    },
-  });
+    main: described == null
+        ? null
+        : mainFault(cfg, described.reps, side: sideName),
+  );
 }

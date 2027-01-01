@@ -1,10 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
+import 'fold.dart';
+import 'main_fault.dart';
+import 'offline.dart';
 import 'set_editor.dart';
 import 'style.dart';
 import 'workout.dart';
 export 'workout.dart';
+
+const _months = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+/// "1 de enero a las 14:05" in local time, with the year only if it is not this
+/// one.
+String _when(DateTime date) {
+  final d = date.toLocal();
+  final year = d.year == DateTime.now().year ? '' : ' de ${d.year}';
+  return '${d.day} de ${_months[d.month - 1]}$year a las '
+      '${two(d.hour)}:${two(d.minute)}';
+}
 
 class ProgressPage extends StatefulWidget {
   final History history;
@@ -16,9 +43,11 @@ class ProgressPage extends StatefulWidget {
 class _ProgressPageState extends State<ProgressPage> {
   late Future<List<Entry>> rows = load();
   Map<String, Exercise> namesById = {};
+  Map<String, Map> cards = {};
   Future<List<Entry>> load() async {
     final entries = await widget.history.all();
     namesById = await loadCatalog();
+    cards = await loadCards();
     return entries;
   }
 
@@ -87,6 +116,49 @@ class _ProgressPageState extends State<ProgressPage> {
     }
   }
 
+  Widget row(Entry e) {
+    final fault = switch ((cards[e.exercise], e.coaching)) {
+      (final card?, final coaching?) => mainFault(card, coaching.reps),
+      _ => null,
+    };
+    return Fold(
+      nameOf(e.exercise),
+      key: ValueKey(e.id),
+      subtitle: [
+        _when(e.date),
+        e.reps == 1 ? '1 rep' : '${e.reps} reps',
+        ?e.loadText,
+      ].join(' · '),
+      value: switch (e.score?.toStringAsFixed(1)) {
+        final score? => Text(
+          score,
+          style: title,
+          // Already large: scaled further it leaves no room for the row.
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.3),
+          semanticsLabel: 'nota $score',
+        ),
+        null => null,
+      },
+      children: [
+        if (fault != null) Text(fault.phrase),
+        if (e.manual)
+          const Text('Registro manual, sin nota')
+        else if (e.score == null)
+          const Text('Sin nota'),
+        if (e.tempo case final tempo?)
+          Text(tempo, style: const TextStyle(color: muted)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => edit(e),
+            child: Text(e.load == null ? 'Agregar carga' : 'Editar carga'),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Historial')),
@@ -104,7 +176,7 @@ class _ProgressPageState extends State<ProgressPage> {
           if (entries.isEmpty) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: page,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -119,70 +191,47 @@ class _ProgressPageState extends State<ProgressPage> {
             );
           }
           final names = entries.map((e) => e.exercise).toSet();
-          final active = selected ?? names.first;
-          final series = entries.where((e) => e.exercise == active).toList();
+          final active = names.contains(selected) ? selected : null;
+          final series = entries
+              .where((e) => active == null || e.exercise == active)
+              .toList();
           return ListView(
-            padding: const EdgeInsets.all(24),
+            padding: page,
             children: [
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final name in names)
-                    ChoiceChip(
-                      label: Text(nameOf(name)),
-                      selected: active == name,
-                      selectedColor: ink,
-                      checkmarkColor: ground,
-                      labelStyle: TextStyle(
-                        color: active == name ? ground : ink,
-                      ),
-                      onSelected: (_) => setState(() => selected = name),
-                    ),
-                ],
-              ),
-              gap,
-              Text(
-                series.length == 1 ? '1 serie' : '${series.length} series',
-                style: heading,
-              ),
-              gap,
+              if (names.length > 1) ...[
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      for (final id in [null, ...names])
+                        ChoiceChip(
+                          label: Text(id == null ? 'Todas' : nameOf(id)),
+                          selected: active == id,
+                          selectedColor: ink,
+                          checkmarkColor: ground,
+                          labelStyle: TextStyle(
+                            color: active == id ? ground : ink,
+                          ),
+                          onSelected: (_) => setState(() => selected = id),
+                        ),
+                    ],
+                  ),
+                ),
+                gap,
+              ],
               if (series.any((e) => !e.manual))
                 const Text('NOTA EXPERIMENTAL   /   10', style: mono),
-              const SizedBox(height: 8),
+              for (final (i, e) in series.indexed) ...[
+                if (i > 0) const Divider(height: 1),
+                row(e),
+              ],
+              gap,
               const Text(
                 'Acá se guardan los resúmenes. Los videos son temporales.',
                 style: TextStyle(color: muted),
               ),
               gap,
-              for (final e in series) ...[
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      e.date.toLocal().toString().substring(0, 16),
-                      style: mono,
-                    ),
-                    Text(e.summary),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (e.manual)
-                  const Text('Registro manual · Sin nota', style: mono),
-                if (e.tempo case final tempo?)
-                  Text(tempo, style: const TextStyle(color: muted)),
-                if (e.score != null)
-                  LinearProgressIndicator(
-                    value: e.score! / 10,
-                    backgroundColor: line,
-                    color: ink,
-                    minHeight: 8,
-                  ),
-                TextButton(onPressed: () => edit(e), child: Text(e.loadLabel)),
-                const Divider(),
-                gap,
-              ],
               TextButton(
                 onPressed: clearing ? null : clear,
                 child: const Text('Borrar historial'),

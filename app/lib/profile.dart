@@ -36,8 +36,8 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       final p = await widget.history.profile();
       if (!mounted) return;
-      height.text = p.heightCm?.toString() ?? '';
-      weight.text = p.weightKg?.toString() ?? '';
+      height.text = decimalText(p.heightCm);
+      weight.text = decimalText(p.weightKg);
       age.text = p.age?.toString() ?? '';
       sex = p.sex;
       setState(() => original = p);
@@ -130,7 +130,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Mi perfil')),
+    appBar: AppBar(title: const Text('Tus datos')),
     body: SafeArea(
       child: original == null
           ? Center(
@@ -141,7 +141,7 @@ class _ProfilePageState extends State<ProfilePage> {
           : Form(
               key: form,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(22),
+                padding: page,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

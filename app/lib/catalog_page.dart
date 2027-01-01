@@ -145,9 +145,9 @@ class _CatalogPageState extends State<CatalogPage> {
           }
           final (catalog, recent) = snapshot.data!;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+            padding: page,
             children: [
-              Text('¿Qué vas a hacer?', style: heading.copyWith(fontSize: 38)),
+              const Text('¿Qué vas a hacer?', style: title),
               if (recent.isNotEmpty) ...[
                 const SizedBox(height: 24),
                 const Text('RECIENTES', style: mono),

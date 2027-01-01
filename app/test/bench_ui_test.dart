@@ -3,13 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zagreus/history.dart';
 import 'package:zagreus/main.dart';
-import 'package:zagreus/pose_track.dart';
-import 'package:zagreus/replay.dart';
 import 'package:zagreus/result.dart';
 import 'package:zagreus/session.dart';
 import 'package:zagreus/style.dart';
 
-import 'capture_test.dart' show FakeCamera, sample;
+import 'capture_test.dart' show FakeCamera;
 import 'demo_test.dart' show loaded;
 
 /// Two reps at 0-2000 and 2000-4000 ms. Each entry of [drift] is the return
@@ -205,8 +203,8 @@ void main() {
     await free(t);
     expect(find.text('¿Qué ejercicio fue?'), findsOneWidget);
     expect(find.text('Press de banca'), findsOneWidget);
-    expect(find.textContaining('RETORNO'), findsNothing);
-    expect(find.textContaining('repeticiones'), findsNothing);
+    expect(find.textContaining('Nota experimental'), findsNothing);
+    expect(find.textContaining('2 reps'), findsNothing);
     expect(find.byType(Result), findsNothing);
     expect(await history.all(), isEmpty);
   });
@@ -219,8 +217,10 @@ void main() {
     await t.tap(find.text('Press de banca'));
     await t.pumpAndSettle();
     expect((await history.all()).single.exercise, 'bench_side');
-    expect(find.text('RETORNO / 10'), findsOneWidget);
-    expect(find.text('2 de 2 repeticiones evaluadas'), findsOneWidget);
+    expect(find.text('Press de banca, 2 reps'), findsOneWidget);
+    expect(find.text('Nota experimental'), findsOneWidget);
+    expect(find.text('9.5'), findsOneWidget);
+    expect(find.textContaining('con nota'), findsNothing);
   });
 
   for (final exit in ['back', 'arrow']) {
@@ -275,8 +275,9 @@ void main() {
     await tap(t, 'Ver informe de ejemplo');
     await loaded(t);
     expect(find.text('SIMULACIÓN   /   SIN GUARDAR'), findsOneWidget);
-    expect(find.text('6 repeticiones'), findsOneWidget);
-    expect(find.text('Retorno de la muñeca'), findsOneWidget);
+    expect(find.textContaining(', 6 reps'), findsOneWidget);
+    await tap(t, 'Qué mide esta nota');
+    expect(find.textContaining('hombro a la muñeca'), findsOneWidget);
     expect(await history.all(), isEmpty);
   });
 
@@ -286,7 +287,7 @@ void main() {
         theme: night,
         home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-          child: Scaffold(body: Result(Report.parse(data), '', () {}, null)),
+          child: Scaffold(body: Result(Report.parse(data), '', () {})),
         ),
       ),
     );
@@ -296,8 +297,10 @@ void main() {
   testWidgets('the flag shows the whole interval and the scope', (t) async {
     screen(t, const Size(390, 3000));
     await report(t, bench()..remove('replay'));
-    // The flag card, and the line under the marked rep.
-    expect(find.text('La muñeca volvió corrida'), findsNWidgets(2));
+    await tap(t, 'Todas las observaciones');
+    await tap(t, 'Cada repetición');
+    // The phrase, the flag card, and the line under the marked rep.
+    expect(find.text('La muñeca volvió corrida'), findsNWidgets(3));
     expect(find.textContaining('00:00–00:02  ·  Δ 5,0°'), findsOneWidget);
     expect(find.text('El brazo no terminó de extenderse'), findsNothing);
     expect(find.textContaining('Retorno 15,0°'), findsOneWidget);
@@ -312,22 +315,28 @@ void main() {
   testWidgets('partial coverage says how many reps have no score', (t) async {
     screen(t, const Size(390, 3000));
     await report(t, bench(drift: [4, null])..remove('replay'));
-    expect(find.text('1 de 2 repeticiones evaluadas'), findsOneWidget);
+    expect(find.text('1 con nota'), findsOneWidget);
+    await tap(t, 'Cada repetición');
     expect(find.textContaining('1 repetición quedó sin nota'), findsOneWidget);
     expect(
       find.text('No se ve el inicio o el final. Sin nota.'),
       findsOneWidget,
     );
-    expect(find.textContaining('No detectamos desvíos'), findsOneWidget);
+    expect(
+      find.text('Ninguna repetición superó el límite de esta nota.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('zero coverage never reads as a correct set', (t) async {
     screen(t, const Size(390, 3000));
     await report(t, bench(drift: [null, null])..remove('replay'));
-    expect(find.text('0 de 2 repeticiones evaluadas'), findsOneWidget);
+    await tap(t, 'Cada repetición');
     expect(find.textContaining('2 repeticiones quedaron'), findsOneWidget);
-    expect(find.textContaining('No detectamos'), findsNothing);
-    expect(find.text('—'), findsNWidgets(3));
+    expect(find.textContaining('Ninguna repetición'), findsNothing);
+    expect(find.text('Nota experimental'), findsNothing);
+    // One per rep; there is no score to leave blank.
+    expect(find.text('—'), findsNWidgets(2));
   });
 
   testWidgets('compact screen with large text does not overflow', (t) async {
@@ -335,8 +344,8 @@ void main() {
     await report(t, bench(drift: [15, null]), scale: 1.5);
     for (final text in [
       'Qué mide esta nota',
-      'Ver Rep 01 desde el inicio',
-      'DETALLE POR REPETICIÓN',
+      'Todas las observaciones',
+      'Cada repetición',
       'Volver',
     ]) {
       await t.scrollUntilVisible(
@@ -344,90 +353,8 @@ void main() {
         150,
         scrollable: find.byType(Scrollable).first,
       );
+      if (text != 'Volver') await tap(t, text);
       expect(t.takeException(), isNull);
     }
-  });
-
-  Future<void> replay(WidgetTester t, Json data) async {
-    screen(t, const Size(390, 880));
-    await t.pumpWidget(
-      MaterialApp(
-        theme: night,
-        home: Scaffold(body: Replay(Report.parse(data), '')),
-      ),
-    );
-    await t.pumpAndSettle();
-  }
-
-  final painted = find.byWidgetPredicate(
-    (w) => w is CustomPaint && w.painter is Trail,
-  );
-  List<(bool, List<Offset>)> runs(WidgetTester t) =>
-      (t.widget<CustomPaint>(painted).painter as Trail).runs;
-  List<(bool, int)> shape(WidgetTester t) => [
-    for (final (up, points) in runs(t)) (up, points.length),
-  ];
-  Future<void> seek(WidgetTester t, int ms) async {
-    t.widget<Slider>(find.byType(Slider)).onChanged!(ms.toDouble());
-    await t.pump();
-  }
-
-  testWidgets('the wrist path follows seeks, rewinds and rep changes', (
-    t,
-  ) async {
-    await replay(t, bench());
-    expect(find.text('Recorrido de la muñeca · Vista lateral'), findsOneWidget);
-    expect(runs(t), isEmpty);
-    await seek(t, 600);
-    expect(shape(t), [(false, 4)]);
-    await seek(t, 1400);
-    expect(shape(t), [(false, 5), (true, 4)]);
-    // Descent and ascent share the turn sample.
-    expect(runs(t).first.$2.last, runs(t).last.$2.first);
-    await seek(t, 200);
-    expect(shape(t), [(false, 2)]);
-    await seek(t, 2400);
-    expect(shape(t), [(false, 3)]);
-    await tap(t, 'Rep 01');
-    expect(shape(t), [(false, 5)]);
-  });
-
-  testWidgets('review plays the rep from its start', (t) async {
-    await replay(t, bench());
-    await tap(t, 'Rep 02');
-    await t.tap(find.text('Ver Rep 02 desde el inicio'));
-    await t.pump();
-    expect(find.text('Pausar'), findsOneWidget);
-    expect(t.widget<Slider>(find.byType(Slider)).value, 2000);
-    await t.pump(const Duration(milliseconds: 400));
-    expect(shape(t), [(false, 3)]);
-    await t.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('the path can be hidden and shown again', (t) async {
-    await replay(t, bench());
-    await seek(t, 600);
-    await tap(t, 'Ocultar recorrido');
-    expect(painted, findsNothing);
-    await tap(t, 'Mostrar recorrido');
-    expect(shape(t), [(false, 4)]);
-  });
-
-  testWidgets('the path uses the wrist of the analyzed side', (t) async {
-    await replay(t, bench());
-    await seek(t, 600);
-    final left = runs(t).single.$2.first.dx;
-    await t.pumpWidget(const SizedBox());
-    await replay(t, bench(side: 'right'));
-    await seek(t, 600);
-    expect(runs(t).single.$2.first.dx, greaterThan(left));
-  });
-
-  testWidgets('other exercises draw no wrist path', (t) async {
-    await replay(t, {...sample(), 'side': 'left', 'replay': bench()['replay']});
-    await seek(t, 700);
-    expect(painted, findsNothing);
-    expect(find.textContaining('Recorrido'), findsNothing);
-    expect(find.textContaining('desde el inicio'), findsNothing);
   });
 }

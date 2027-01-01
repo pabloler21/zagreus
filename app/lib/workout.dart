@@ -36,6 +36,11 @@ class Profile {
 
 enum Goal { strength, muscle, technique }
 
+/// 75 or 12,5, never 75.0.
+String decimalText(double? value) =>
+    value?.toString().replaceFirst(RegExp(r'\.0$'), '').replaceAll('.', ',') ??
+    '';
+
 typedef Load = ({double kg, bool perSide});
 typedef Interval = ({int start, int turn, int end});
 
@@ -51,14 +56,16 @@ class Entry {
 
   /// Rep measurements and patterns, never body points.
   final Coaching? coaching;
-  String get summary {
-    final count = '$reps ${reps == 1 ? "rep" : "reps"}';
-    return manual ? count : '$count  ·  ${score?.toStringAsFixed(1) ?? "—"}';
+
+  /// "75 kg" or "12,5 kg por lado".
+  String? get loadText {
+    if (load == null) return null;
+    return '${decimalText(load!.kg)} kg${load!.perSide ? ' por lado' : ''}';
   }
 
   String get loadLabel => load == null
       ? 'Agregar carga'
-      : '${load!.kg} kg ${load!.perSide ? "por lado" : "en total"} · Editar';
+      : '$loadText${load!.perSide ? '' : ' en total'} · Editar';
   static final _random = Random.secure();
 
   Entry(

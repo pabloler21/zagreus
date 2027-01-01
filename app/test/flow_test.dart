@@ -89,9 +89,8 @@ void main() {
     ]) {
       expect(find.text(gone), findsNothing);
     }
-    expect(find.byTooltip('Historial'), findsNothing);
-    expect(find.text('Historial'), findsOneWidget);
-    expect(find.byTooltip('Ajustes'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byTooltip('Ajustes'), findsNothing);
     await tap(t, 'Grabar serie');
     expect(atList, findsOneWidget);
     await back(t);

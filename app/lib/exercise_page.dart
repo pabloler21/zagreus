@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
 import 'catalog_page.dart';
-import 'history.dart';
 import 'marks.dart';
 import 'offline.dart';
 import 'pose_track.dart';
@@ -12,6 +11,7 @@ import 'result.dart';
 import 'session.dart';
 import 'set_editor.dart';
 import 'style.dart';
+import 'workout.dart';
 
 /// One exercise before filming it: where the phone goes and what is looked at.
 class ExercisePage extends StatefulWidget {
@@ -53,12 +53,6 @@ class _ExercisePageState extends State<ExercisePage> {
                 report,
                 '',
                 () => Navigator.pop(context),
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ProgressPage(widget.history),
-                  ),
-                ),
                 store: widget.history,
                 coach: widget.coach,
               ),
@@ -99,15 +93,15 @@ class _ExercisePageState extends State<ExercisePage> {
       appBar: AppBar(leading: const Back()),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+          padding: page,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text('EXPERIMENTAL', style: mono),
               const SizedBox(height: 8),
-              Text(exercise.name, style: heading.copyWith(fontSize: 38)),
+              Text(exercise.name, style: title),
               gap,
-              _Movement(exercise.id),
+              Movement(exercise.id),
               const Text('CÁMARA', style: mono),
               const SizedBox(height: 8),
               Text(exercise.view, style: const TextStyle(fontSize: 17)),
@@ -153,16 +147,22 @@ class _ExercisePageState extends State<ExercisePage> {
   }
 }
 
-/// One fault-free repetition from the middle of a simulated set, in a loop.
+/// One fault-free repetition from the middle of a simulated set.
 /// It shows where the phone sees the body, not how the exercise has to be done.
-class _Movement extends StatefulWidget {
+class Movement extends StatefulWidget {
   final String exercise;
-  const _Movement(this.exercise);
+
+  /// Height of the figure, which shrinks when its parent gives less.
+  final double? height;
+
+  /// Repetitions shown before it rests; null never stops.
+  final int? cycles;
+  const Movement(this.exercise, {this.height, this.cycles, super.key});
   @override
-  State<_Movement> createState() => _MovementState();
+  State<Movement> createState() => _MovementState();
 }
 
-class _MovementState extends State<_Movement>
+class _MovementState extends State<Movement>
     with SingleTickerProviderStateMixin {
   late final AnimationController motion;
   (Report, PoseTrack, Rep)? shown;
@@ -205,7 +205,7 @@ class _MovementState extends State<_Movement>
         motion.stop();
         motion.value = (rep.time - rep.start!) / (rep.end! - rep.start!);
       } else if (!motion.isAnimating) {
-        motion.repeat();
+        motion.repeat(count: widget.cycles);
       }
     }
   }
@@ -221,6 +221,28 @@ class _MovementState extends State<_Movement>
     final current = shown;
     if (current == null) return const SizedBox();
     final (report, track, rep) = current;
+    final figure = SizedBox(
+      height: widget.height ?? 220,
+      width: double.infinity,
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: motion,
+          builder: (context, _) {
+            final ms =
+                rep.start! + (motion.value * (rep.end! - rep.start!)).round();
+            return CustomPaint(
+              painter: Skeleton(track, ms),
+              foregroundPainter: Joint(
+                track,
+                ms,
+                report.raw['side'],
+                report.joint,
+              ),
+            );
+          },
+        ),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Semantics(
@@ -228,32 +250,15 @@ class _MovementState extends State<_Movement>
         image: true,
         excludeSemantics: true,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              height: 220,
-              width: double.infinity,
-              child: RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: motion,
-                  builder: (context, _) {
-                    final ms =
-                        rep.start! +
-                        (motion.value * (rep.end! - rep.start!)).round();
-                    return CustomPaint(
-                      painter: Skeleton(track, ms),
-                      foregroundPainter: Joint(
-                        track,
-                        ms,
-                        report.raw['side'],
-                        report.joint,
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
+            widget.height == null ? figure : Flexible(child: figure),
             const SizedBox(height: 8),
-            const Text('Ejemplo del movimiento', style: mono),
+            const Text(
+              'Ejemplo del movimiento',
+              style: mono,
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),

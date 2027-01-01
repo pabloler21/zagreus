@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zagreus/fold.dart';
 import 'package:zagreus/main.dart';
 import 'package:zagreus/offline.dart';
 import 'package:zagreus/recorder.dart';
@@ -184,7 +185,7 @@ void main() {
       expect(find.textContaining('Todavía no hay'), findsOneWidget);
     },
   );
-  for (final action in ['back', 'arrow', 'button']) {
+  for (final action in ['back', 'arrow']) {
     testWidgets('leave a report with $action and keep its summary', (
       tester,
     ) async {
@@ -195,16 +196,14 @@ void main() {
       expect(find.text('Informe'), findsOneWidget);
       if (action == 'back') {
         await tester.binding.handlePopRoute();
-      } else if (action == 'arrow') {
-        await tester.tap(find.byTooltip('Volver al inicio'));
       } else {
-        await tap(tester, 'Volver al inicio');
+        await tester.tap(find.byTooltip('Volver al inicio'));
       }
       await tester.pumpAndSettle();
-      expect(find.text('Grabá tu serie'), findsOneWidget);
+      expect(find.text('Última serie'), findsOneWidget);
       await tester.tap(find.text('Historial'));
       await tester.pumpAndSettle();
-      expect(find.text('1 serie'), findsOneWidget);
+      expect(find.byType(Fold), findsOneWidget);
     });
   }
   testWidgets('an interrupted camera opening cannot replace the retry', (
@@ -254,15 +253,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(camera.stops, 1);
     await tap(tester, 'Curl de bíceps');
+    expect(find.text('Nota experimental'), findsOneWidget);
+    expect(find.textContaining(', 1 rep'), findsOneWidget);
+    await tap(tester, 'Todas las observaciones');
     expect(find.text('Mantené el brazo estable.'), findsOneWidget);
-    expect(find.text('MEDICIÓN EXPERIMENTAL'), findsOneWidget);
-    expect(find.textContaining('1 repetición'), findsWidgets);
+    await tap(tester, 'Cada repetición');
     final headingY = tester.getTopLeft(find.text('REP')).dy;
     expect(tester.getTopLeft(find.text('TIEMPO')).dy, headingY);
     expect(tester.getTopLeft(find.text('NOTA')).dy, headingY);
+    await tester.tap(find.byTooltip('Volver al inicio'));
+    await tester.pumpAndSettle();
     await tap(tester, 'Historial');
-    expect(find.text('1 serie'), findsOneWidget);
-    expect(find.textContaining('1 rep  ·'), findsOneWidget);
+    expect(find.byType(Fold), findsOneWidget);
+    expect(find.textContaining(' · 1 rep'), findsOneWidget);
     await tap(tester, 'Borrar historial');
     await tap(tester, 'Borrar');
     expect(find.textContaining('Todavía no hay'), findsOneWidget);
@@ -297,7 +300,7 @@ void main() {
     await tap(tester, 'Reintentar análisis');
     expect(camera.stops, 1);
     expect(find.text('Revisá el encuadre.'), findsOneWidget);
-    expect(find.text('MEDICIÓN EXPERIMENTAL'), findsNothing);
+    expect(find.text('Nota experimental'), findsNothing);
   });
   test('reject inconsistent evidence', () {
     final data = sample();

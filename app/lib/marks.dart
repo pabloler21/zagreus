@@ -24,7 +24,7 @@ import 'style.dart';
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-enum Mark { camera, history, adjustments, back, next, down, up }
+enum Mark { camera, history, home, user, back, next, down, up, play, pause }
 
 class Glyph extends StatelessWidget {
   final Mark mark;
@@ -87,14 +87,45 @@ class _GlyphPainter extends CustomPainter {
           ..moveTo(4, 21)
           ..lineTo(9, 21)
           ..lineTo(9, 16);
-      case Mark.adjustments:
-        for (final p in const [Offset(14, 6), Offset(8, 12), Offset(17, 18)]) {
-          canvas.drawCircle(p, 2, pen);
-          path
-            ..moveTo(4, p.dy)
-            ..lineTo(p.dx - 2, p.dy)
-            ..moveTo(p.dx + 2, p.dy)
-            ..lineTo(20, p.dy);
+      case Mark.home:
+        path
+          ..moveTo(5, 12)
+          ..lineTo(3, 12)
+          ..lineTo(12, 3)
+          ..lineTo(21, 12)
+          ..lineTo(19, 12)
+          ..moveTo(5, 12)
+          ..lineTo(5, 19)
+          ..quadraticBezierTo(5, 21, 7, 21)
+          ..lineTo(17, 21)
+          ..quadraticBezierTo(19, 21, 19, 19)
+          ..lineTo(19, 12)
+          ..moveTo(9, 21)
+          ..lineTo(9, 15)
+          ..quadraticBezierTo(9, 13, 11, 13)
+          ..lineTo(13, 13)
+          ..quadraticBezierTo(15, 13, 15, 15)
+          ..lineTo(15, 21);
+      case Mark.user:
+        canvas.drawCircle(const Offset(12, 7), 4, pen);
+        path
+          ..moveTo(6, 21)
+          ..lineTo(6, 19)
+          ..quadraticBezierTo(6, 15, 10, 15)
+          ..lineTo(14, 15)
+          ..quadraticBezierTo(18, 15, 18, 19)
+          ..lineTo(18, 21);
+      case Mark.play:
+        path
+          ..moveTo(7, 4)
+          ..lineTo(7, 20)
+          ..lineTo(20, 12)
+          ..close();
+      case Mark.pause:
+        for (final x in const [6.0, 14.0]) {
+          path.addRRect(
+            RRect.fromLTRBR(x, 5, x + 4, 19, const Radius.circular(1)),
+          );
         }
       case Mark.back:
         path

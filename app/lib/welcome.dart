@@ -22,11 +22,11 @@ class _WelcomeState extends State<Welcome> {
       return Scaffold(
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: page,
             children: [
               const Wordmark(),
               const SizedBox(height: 40),
-              const Text('Antes de empezar', style: heading),
+              const Text('Antes de empezar', style: title),
               gap,
               const Text(
                 'Grabá una serie de hasta 60 segundos. Al terminar vas a ver tus repeticiones y qué podés corregir.',
