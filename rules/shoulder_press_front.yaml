@@ -2,25 +2,56 @@
 exercise: shoulder_press_front
 view: front
 rep_signal:
-  angle: elbow            # shoulder -> elbow -> wrist
-  side: both_mean         # nearest | both_mean
-  rep_starts_at: min      # a press starts at the bottom, elbows bent (low angle)
+  joint: elbow
+  side: both_mean
+  rep_starts_at: min
+first_phase: lifting
+phases: {lifting: Subida, lowering: Bajada}
 signal:
   max_speed_deg_s: 700    # split discontinuous tracking before smoothing
-  min_visibility: 0.5
-  max_gap_ms: 300
-  smooth_window_ms: 200
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
 reps:
-  min_amplitude_deg: 40
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
   min_rep_ms: 600
 recognition:
+  family: front_press
   min_shoulder_width_ratio: 0.50
   min_wrist_rise_ratio: 0.55
   min_elbow_rise_ratio: 0.1
   min_elbow_span_ratio: 1.10
-experiment:
-  id: uneven_extension
-  threshold_deg: 15
-  penalty_per_deg: 0.1
-  max_penalty: 4
-  cue: "Probá terminar la subida con una extensión pareja de ambos brazos."
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: uneven_extension
+    measure: side_gap
+    at: turn
+    flag: above
+    limit: 15
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: la diferencia entre los brazos
+    twin: side_shorter
+    title: "Los brazos terminaron desparejos"
+    trend: "La diferencia entre brazos creció"
+    phrase: "la diferencia entre los brazos fue de"
+    cue: "Probá terminar la subida con una extensión pareja de ambos brazos."
+  - id: incomplete_extension
+    measure: elbow
+    at: turn
+    flag: below
+    limit: 150
+    grows: 8
+    title: "Los brazos no terminaron de extenderse"
+    trend: "La extensión se acortó"
+    phrase: "los codos llegaron arriba a"
+    cue: "Probá extender los brazos al final de cada subida."
+  - id: lateral_lean
+    measure: lateral
+    at: turn
+    flag: above
+    limit: 10
+    grows: 8
+    title: "El torso se fue hacia un lado"
+    trend: "El torso se inclinó más hacia un lado"
+    phrase: "el torso se inclinó hacia un lado"
+    cue: "Probá mantener el torso centrado durante la subida."

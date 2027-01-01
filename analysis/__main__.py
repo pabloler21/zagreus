@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--experimental",
         action="store_true",
-        help="include unvalidated technique metrics in auto mode",
+        help="include unvalidated technique metrics",
     )
     args = parser.parse_args(argv)
     # Windows consoles default to cp1252, which breaks "·" and accents.
@@ -43,12 +43,9 @@ def main(argv: list[str] | None = None) -> int:
     start = time.perf_counter()
     try:
         auto = args.exercise == "auto"
-        if args.experimental and not auto:
-            raise ValueError("las métricas experimentales requieren --exercise auto")
-        if auto:
-            configs = [load_exercise(name) for name in EXERCISES]
-        else:
-            cfg = load_exercise(args.exercise)
+        # Naming the exercise alone keeps the original angle-only count.
+        recognized = auto or args.experimental
+        configs = [load_exercise(n) for n in (EXERCISES if auto else [args.exercise])]
         if args.keypoints:
             kp = load_keypoints(args.keypoints)
         else:
@@ -56,23 +53,29 @@ def main(argv: list[str] | None = None) -> int:
             args.out.mkdir(parents=True, exist_ok=True)
             save_keypoints(kp, args.out / f"{args.video.stem}.keypoints.json")
         details = {}
-        if auto:
-            match, status = recognize(kp, configs)
-            if match:
+        if recognized:
+            matches, status = recognize(
+                kp, configs, exercise=None if auto else args.exercise
+            )
+            if status == "recognized":
+                match = matches[0]
                 cfg, side, reps = match.config, match.side, match.reps
                 if args.experimental:
                     result = details["feedback"] = feedback(kp, match)
                     details["coaching"] = summarize(kp, match, result, load_coaching())
             else:
                 side, reps = None, []
+                if matches:
+                    details["candidates"] = [m.config.exercise for m in matches]
                 details["message"] = {
                     "no_pose": "No se detectó a la persona. Revisá el encuadre.",
-                    "ambiguous": "Se detectaron movimientos distintos. Grabá una sola serie.",
-                    "unsupported_view": "Filmá de costado el press de banca, el curl o la sentadilla. Para el press de hombros, filmá de frente.",
+                    "ambiguous": "Hay más de un ejercicio posible. Indicá cuál con --exercise.",
+                    "unsupported_view": "La cámara no está en el ángulo que necesita el ejercicio.",
                     "unknown": "Movimiento sin identificar. Mostrá el cuerpo completo durante una repetición completa.",
                 }[status]
             details.update(schema=2, status=status)
         else:
+            cfg = configs[0]
             side, reps = analyze(kp, cfg)
         if args.video_out and side:
             args.video_out.parent.mkdir(parents=True, exist_ok=True)
@@ -83,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
                 reps,
                 args.video_out,
                 min_visibility=cfg.min_visibility,
-                angle=cfg.angle,
+                joint=cfg.joint,
             )
         processing_ms = round((time.perf_counter() - start) * 1000)
         if side:

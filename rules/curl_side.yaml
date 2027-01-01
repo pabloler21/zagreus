@@ -2,25 +2,56 @@
 exercise: curl_side
 view: side
 rep_signal:
-  angle: elbow            # shoulder -> elbow -> wrist
-  side: nearest           # nearest | both_mean
-  rep_starts_at: max      # a curl starts with the arm extended (high angle)
+  joint: elbow
+  side: nearest
+  rep_starts_at: max
+first_phase: lifting
+phases: {lifting: Subida, lowering: Bajada}
 signal:
   max_speed_deg_s: 700    # split discontinuous tracking before smoothing
   min_visibility: 0.5     # landmarks below this are gaps
   max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
   smooth_window_ms: 200   # centred moving average, by time
 reps:
-  min_amplitude_deg: 40   # the angle must turn back this much to confirm a peak or valley
-  min_rep_ms: 600         # shorter reps are dropped
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
 recognition:
+  family: curl
   max_shoulder_width_ratio: 0.65
   min_wrist_drop_ratio: 0.65
   max_wrist_offset_ratio: 0.45
   min_elbow_drop_ratio: 0.15
-experiment:
-  id: upper_arm_drift
-  threshold_deg: 20
-  penalty_per_deg: 0.1
-  max_penalty: 4
-  cue: "Probá mantener el brazo más estable junto al torso durante el curl."
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: upper_arm_drift
+    measure: armpit
+    at: change
+    flag: above
+    limit: 20
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: el desplazamiento del brazo
+    title: "El brazo se movió"
+    trend: "El brazo se movió más hacia el final"
+    phrase: "el brazo se desplazó"
+    cue: "Probá mantener el brazo más estable junto al torso durante el curl."
+  - id: torso_swing
+    measure: trunk
+    at: change
+    flag: above
+    limit: 15
+    grows: 8
+    twin: torso_moves
+    title: "El torso se balanceó"
+    trend: "El torso se balanceó más"
+    phrase: "el torso se movió"
+    cue: "Probá apoyar la espalda en la pared."
+  - id: short_range
+    measure: elbow
+    at: range
+    flag: below
+    limit: 90
+    grows: 8
+    title: "El recorrido quedó corto"
+    trend: "El recorrido del codo se acortó"
+    phrase: "el recorrido del codo fue de"
+    cue: "Probá extender y flexionar el codo hasta los mismos puntos en cada rep."

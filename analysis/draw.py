@@ -7,7 +7,7 @@ from mediapipe.tasks.python.vision import PoseLandmarksConnections
 
 from analysis.pose import TARGET_FPS, Keypoints, Landmark, read_frames
 from analysis.reps import Rep
-from analysis.series import ARM, LEG, joint_series
+from analysis.series import ARM, JOINTS, joint_series
 
 # Design-system overlay colours (video is debug tooling, still on-system palette).
 _BONE_BGR = (234, 237, 237)  # #ededea
@@ -91,7 +91,7 @@ def render(
     out: Path,
     *,
     min_visibility: float,
-    angle: str = "elbow",
+    joint: str = "elbow",
 ) -> int:
     """Write the sampled frames with skeleton and label to `out`; return frames written.
 
@@ -100,7 +100,7 @@ def render(
     size differs from the keypoints size.
     """
     kp_by_t = {f.t_ms: f for f in kp.frames}
-    joints = LEG if angle == "knee" else ARM
+    joints = JOINTS[joint]
     angles = dict(joint_series(kp, side, min_visibility, joints))
     writer: cv2.VideoWriter | None = None
     written = 0

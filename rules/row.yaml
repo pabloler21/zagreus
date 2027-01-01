@@ -1,0 +1,57 @@
+# Barbell row from the side.
+exercise: row
+view: side
+rep_signal:
+  joint: elbow
+  side: nearest
+  rep_starts_at: max
+first_phase: lifting
+phases: {lifting: Tirón, lowering: Bajada}
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
+recognition:
+  family: posture
+  max_shoulder_width_ratio: 0.60
+  trunk_deg: [25, 100]
+  wrists: below
+  joint_deg:
+    hip: {rest: [50, 155]}
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: torso_rise
+    measure: trunk
+    at: change
+    flag: above
+    limit: 15
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: el cambio de inclinación del torso
+    title: "El torso se movió durante el tirón"
+    trend: "El torso se movió más"
+    phrase: "la inclinación del torso cambió"
+    cue: "Probá mantener la misma inclinación del torso durante el tirón."
+  - id: short_pull
+    measure: elbow
+    at: turn
+    flag: above
+    limit: 100
+    grows: 8
+    title: "El tirón quedó corto"
+    trend: "El tirón se acortó"
+    phrase: "el codo llegó arriba a"
+    cue: "Probá llevar la barra hasta el mismo punto en cada rep."
+  - id: knee_drive
+    measure: knee
+    at: change
+    flag: above
+    limit: 15
+    grows: 8
+    title: "Las rodillas empujaron"
+    trend: "Las rodillas empujaron más"
+    phrase: "la rodilla se movió"
+    cue: "Probá dejar las rodillas quietas durante el tirón."

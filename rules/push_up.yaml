@@ -1,0 +1,57 @@
+# Push-up from the side, hands to feet in frame.
+exercise: push_up
+view: side
+rep_signal:
+  joint: elbow
+  side: nearest
+  rep_starts_at: max
+first_phase: lowering
+phases: {lifting: Subida, lowering: Bajada}
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
+recognition:
+  family: posture
+  max_shoulder_width_ratio: 0.45
+  trunk_deg: [45, 110]
+  wrists: below
+  joint_deg:
+    hip: {rest: [125, 180], turn: [125, 180]}
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: hip_sag
+    measure: hip_sag
+    at: turn
+    flag: above
+    limit: 15
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: la caída de la cadera
+    title: "La cadera quedó caída"
+    trend: "La cadera cayó más"
+    phrase: "la cadera bajó de la línea del cuerpo"
+    cue: "Probá mantener hombros, cadera y tobillos en línea."
+  - id: hip_pike
+    measure: hip_pike
+    at: turn
+    flag: above
+    limit: 20
+    grows: 8
+    title: "La cadera quedó alta"
+    trend: "La cadera subió más"
+    phrase: "la cadera subió de la línea del cuerpo"
+    cue: "Probá bajar la cadera hasta alinearla con hombros y tobillos."
+  - id: shallow_depth
+    measure: elbow
+    at: turn
+    flag: above
+    limit: 100
+    grows: 8
+    title: "La flexión quedó corta"
+    trend: "La flexión perdió profundidad"
+    phrase: "el codo llegó abajo a"
+    cue: "Probá bajar hasta la misma altura en cada rep."
