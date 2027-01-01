@@ -18,7 +18,7 @@ import type { Analysis, Exercise, Points, Session } from "../lib/types";
 import { $, busy, button, el, icon, messageOf, notice } from "./dom";
 import { Player } from "./player";
 import { rankBlock } from "./rank";
-import { reportView } from "./report";
+import { repStrip, reportView } from "./report";
 import {
   cachedSession,
   loadSession,
@@ -459,9 +459,9 @@ async function ask(
   session = { ...session, quota: analysis.quota };
   showSession(session);
   show("done");
-  player.open(points, analysis.report);
-  if (analysis.report) showReport();
-  else if (analysis.candidates.length) showCandidates(analysis);
+  if (analysis.report) return showReport();
+  player.open(points, null, null);
+  if (analysis.candidates.length) showCandidates(analysis);
   else showUnrecognised(analysis);
 }
 
@@ -510,7 +510,9 @@ function showUnrecognised(analysis: Analysis): void {
 
 function showReport(): void {
   const report = set?.analysis?.report;
-  if (!report) return;
+  if (!set?.points || !report) return;
+  const strip = repStrip(report, (n) => player.showRep(n));
+  player.open(set.points, report, strip);
   keepReportOpen(!session.user);
   const save = el("div", { className: "panel" });
   const note = el("p", { className: "notice", hidden: true });
@@ -571,7 +573,16 @@ function showReport(): void {
           () => {},
         ),
     );
-  railAndFocus(...reportView(report), save, rank ?? false, another());
+  railAndFocus(
+    ...reportView(report, strip, rank),
+    save,
+    button("Grabar otra serie", "primary", restart),
+    el(
+      "p",
+      { className: "small muted" },
+      "Esto es feedback de técnica, no consejo médico.",
+    ),
+  );
 }
 
 // ---- failures ----
