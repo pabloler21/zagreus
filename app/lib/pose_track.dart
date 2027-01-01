@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'session.dart';
+import 'style.dart';
 
 typedef Points = List<Offset?>;
 
@@ -62,7 +63,10 @@ class PoseTrack {
     ]);
   }
 
-  Points? at(int ms) {
+  Points? at(int ms) => nearest(ms)?.$2;
+
+  /// The sample drawn at [ms] with its own time, null in a gap.
+  (int, Points?)? nearest(int ms) {
     if (frames.isEmpty || ms < 0) return null;
     var lo = 0, hi = frames.length;
     while (lo < hi) {
@@ -77,8 +81,7 @@ class PoseTrack {
         (lo == frames.length || ms - frames[lo - 1].$1 <= frames[lo].$1 - ms)) {
       lo--;
     }
-    final (time, points) = frames[lo];
-    return (time - ms).abs() * 2 <= maxGap ? points : null;
+    return (frames[lo].$1 - ms).abs() * 2 <= maxGap ? frames[lo] : null;
   }
 
   /// Path of one joint between [from] and [to], split at [turn] into
@@ -140,7 +143,7 @@ class Skeleton extends CustomPainter {
     if (frame == null) return;
     final box = track.bounds(size);
     final pen = Paint()
-      ..color = const Color(0xfff4f4f1)
+      ..color = bone
       ..strokeWidth = 2;
     canvas.save();
     canvas.clipRect(box);
@@ -159,7 +162,7 @@ class Skeleton extends CustomPainter {
 /// Descent is thin and dashed, ascent thick and solid.
 void stroke(Canvas canvas, List<Offset> points, bool ascent) {
   final pen = Paint()
-    ..color = const Color(0xfff4f4f1)
+    ..color = bone
     ..style = PaintingStyle.stroke
     ..strokeWidth = ascent ? 4 : 2;
   final path = Path()..addPolygon(points, false);

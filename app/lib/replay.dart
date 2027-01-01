@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
+import 'angle.dart';
+import 'marks.dart';
 import 'pose_track.dart';
 import 'session.dart';
 import 'style.dart';
@@ -38,8 +40,11 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
 
   /// The last rep that contains the current time, null between reps.
   Rep? get activeRep => widget.report.reps
-      .where((r) => r.start! <= ms && ms <= r.end!)
+      .where((r) => (r.start ?? r.time) <= ms && ms <= (r.end ?? r.time))
       .lastOrNull;
+
+  /// Never runs during a build: every caller is past an await or a gesture.
+  void sync() => widget.active?.value = failed ? null : activeRep?.number;
 
   @override
   void initState() {
@@ -50,11 +55,17 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
 
   Future<void> open() async {
     try {
+      // Out of initState: telling [active] would rebuild its listeners.
+      await null;
+      if (!mounted) return;
       final source = PoseTrack.parse(widget.report.raw['replay']);
       track = widget.path.isEmpty ? source.cropped() : source;
       if (widget.path.isEmpty) {
-        duration = track.frames.last.$1;
-        texture = -1;
+        setState(() {
+          duration = track.frames.last.$1;
+          texture = -1;
+        });
+        await showWorst();
         return;
       }
       final info = await channel
@@ -70,14 +81,25 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
         duration = info['duration'];
         quarterTurns = info['quarterTurns'] ?? 0;
       });
+      await showWorst();
     } catch (_) {
       unavailable();
     }
   }
 
+  Future<void> showWorst() async {
+    final first = widget.report.reps.firstOrNull;
+    if (first != null) {
+      await showRep(widget.report.main?.worst ?? first.number);
+    }
+  }
+
   void unavailable() {
     clock?.cancel();
-    if (mounted) setState(() => failed = true);
+    if (!mounted || failed) return;
+    setState(() => failed = true);
+    sync();
+    widget.onFailed?.call();
   }
 
   Future<void> read() async {
@@ -91,6 +113,7 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
           ms = (pair!.first as int).clamp(0, duration);
           playing = pair.last as bool;
         });
+        sync();
         if (!playing) clock?.cancel();
       }
     } catch (_) {
@@ -103,6 +126,7 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
   Future<void> seek(int value) async {
     seekVersion++;
     setState(() => ms = value.clamp(0, duration));
+    sync();
     if (widget.path.isEmpty) return;
     try {
       await channel.invokeMethod<void>('seek', ms);
@@ -111,14 +135,15 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> review(Rep rep) async {
-    await seek(rep.start!);
-    if (mounted && !playing && !failed) await toggle();
-  }
-
   /// Stops on a rep: at its turn when that is what shows the fault.
   Future<void> showRep(int n) async {
-    await seek(widget.report.reps[n - 1].start ?? 0);
+    final rep = widget.report.reps.where((r) => r.number == n).firstOrNull;
+    if (rep == null || texture == null || failed) return;
+    if (playing) await toggle();
+    if (!mounted || failed) return;
+    final main = widget.report.main;
+    final atTurn = main != null && main.pauseAtTurn && main.reps.contains(n);
+    await seek(atTurn ? rep.time : rep.start ?? 0);
   }
 
   Future<void> toggle() async {
@@ -136,6 +161,7 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
               timer.cancel();
             }
           });
+          sync();
         });
       }
       return;
@@ -174,16 +200,14 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
       );
     }
     if (texture == null) return const LinearProgressIndicator();
-    final reps = widget.report.reps;
     final rep = bench ? activeRep : null;
-    // The rep the review button targets: the active one, else the next.
-    final target = !bench
-        ? null
-        : rep ?? reps.firstWhere((r) => r.end! >= ms, orElse: () => reps.last);
+    final main = widget.report.main;
+    // A fault that is not of a joint, as the torso's, highlights none.
+    final joint = main == null ? widget.report.joint : main.joint;
     return Column(
       children: [
         SizedBox(
-          height: widget.path.isEmpty ? 220 : 320,
+          height: (MediaQuery.sizeOf(context).height * .38).clamp(220, 360),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -203,12 +227,9 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
                 child: CustomPaint(
                   // Skeleton draws the body; the measured joint goes on top.
                   painter: Skeleton(track, ms),
-                  foregroundPainter: Joint(
-                    track,
-                    ms,
-                    widget.report.raw['side'],
-                    widget.report.joint,
-                  ),
+                  foregroundPainter: joint == null
+                      ? null
+                      : Joint(track, ms, widget.report.raw['side'], joint),
                 ),
               ),
               if (bench && showTrail)
@@ -221,49 +242,40 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
                           : track.trail(
                               // Wrists 15 and 16 in the 11..32 track.
                               widget.report.raw['side'] == 'left' ? 4 : 5,
-                              rep.start!,
+                              rep.start ?? rep.time,
                               rep.time,
-                              min(ms, rep.end!),
+                              min(ms, rep.end ?? rep.time),
                             ),
                     ),
                   ),
                 ),
+              IgnorePointer(
+                child: CustomPaint(
+                  painter: LimitAngle(track, ms, widget.report),
+                ),
+              ),
             ],
           ),
         ),
         Row(
           children: [
-            // Wraps the label instead of overflowing with large text.
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 140),
-              child: TextButton(
-                onPressed: toggle,
-                child: Text(playing ? 'Pausar' : 'Reproducir'),
-              ),
+            IconButton(
+              tooltip: playing ? 'Pausar' : 'Reproducir',
+              onPressed: toggle,
+              icon: Glyph(playing ? Mark.pause : Mark.play),
             ),
             Expanded(
               child: Slider(
                 value: ms.toDouble(),
                 max: duration.toDouble(),
                 onChanged: (v) => seek(v.round()),
+                semanticFormatterCallback: (v) => timestamp(v.round()),
               ),
             ),
             Text(timestamp(ms), style: mono),
           ],
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final r in reps)
-                TextButton(
-                  onPressed: () => seek(r.time),
-                  child: Text('Rep ${two(r.number)}'),
-                ),
-            ],
-          ),
-        ),
-        if (target != null) ...[
+        if (bench) ...[
           const Text(
             'Recorrido de la muñeca · Vista lateral',
             textAlign: TextAlign.center,
@@ -279,20 +291,9 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
               _Swatch('Subida', 'línea gruesa continua', ascent: true),
             ],
           ),
-          Wrap(
-            alignment: WrapAlignment.center,
-            children: [
-              TextButton(
-                onPressed: () => review(target),
-                child: Text('Ver Rep ${two(target.number)} desde el inicio'),
-              ),
-              TextButton(
-                onPressed: () => setState(() => showTrail = !showTrail),
-                child: Text(
-                  showTrail ? 'Ocultar recorrido' : 'Mostrar recorrido',
-                ),
-              ),
-            ],
+          TextButton(
+            onPressed: () => setState(() => showTrail = !showTrail),
+            child: Text(showTrail ? 'Ocultar recorrido' : 'Mostrar recorrido'),
           ),
         ],
       ],
@@ -321,7 +322,7 @@ class Joint extends CustomPainter {
     if (frame == null) return;
     final box = track.bounds(size);
     final pen = Paint()
-      ..color = const Color(0xfff4f4f1)
+      ..color = bone
       ..strokeWidth = 4;
     canvas.save();
     canvas.clipRect(box);
