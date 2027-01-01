@@ -1,4 +1,4 @@
-# Strength ranks of the web app. The cuts are product choices, not validated levels.
+# Strength ranks of the web and the phone. The cuts are product choices, not validated levels.
 # 100 % is the median drug-tested, unequipped competitor aged 18-35 of the same sex and
 # bodyweight, times the age factor. Built by `python -m eval.strength_reference` with data
 # from the OpenPowerlifting project, https://www.openpowerlifting.org (2026-12-26 copy).
