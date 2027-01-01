@@ -23,7 +23,9 @@ const at = (
   division,
   strength_kg: 100,
   reference_kg: 110,
+  progress: 0.5,
   next,
+  next_rank: null,
 });
 
 test("reads a comma or a point, and empty is null, not zero", () => {

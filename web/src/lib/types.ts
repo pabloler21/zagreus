@@ -41,6 +41,27 @@ export interface Rep {
   range_deg: number | null;
 }
 
+/** The finding the report opens with. Absent in sets saved before it existed. */
+export interface MainFault {
+  /** "La sentadilla quedó corta" */
+  title: string;
+  /** "en las últimas tres", or "" in a one-rep set. */
+  where: string;
+  /** "En la rep 08, la rodilla llegó abajo a 136°. El límite es 115°." */
+  detail: string;
+  cue: string;
+  /** Ascending. */
+  reps: number[];
+  /** The one the video opens on. */
+  worst: number;
+  pause_at_turn: boolean;
+  /** Joint of the measure, null when it is not a joint angle. */
+  joint: JointName | null;
+  /** Only for a one-sided joint angle read at the turn, with one limit.
+   *  The values are those of the reps above, by rep number. */
+  angle: { limit_deg: number; values: Record<string, number> } | null;
+}
+
 export interface Report {
   id: Id | null;
   exercise: string;
@@ -59,6 +80,8 @@ export interface Report {
   findings: { title: string; body: string }[];
   /** Reps that count for the rank. Null without ranks, missing in old sets. */
   full_reps?: number | null;
+  /** Null without a fault, missing in old sets. */
+  main?: MainFault | null;
 }
 
 export interface Analysis {
@@ -100,11 +123,15 @@ export interface Placement {
   division: number | null;
   strength_kg: number | null;
   reference_kg: number | null;
+  /** 0 to 1 inside the rank, across its divisions. */
+  progress: number;
   next: {
     name: string;
     division: number | null;
     missing_kg: number | null;
   } | null;
+  /** The rank above, skipping the divisions. Null at the top. */
+  next_rank: { name: string; missing_kg: number | null } | null;
 }
 
 export interface Ranks {
