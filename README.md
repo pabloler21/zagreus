@@ -1,10 +1,53 @@
 # Zagreus
 
-Zagreus is an experimental Flutter app that records one exercise set, counts repetitions and shows technique feedback after recording ends. The interface is in Spanish. Analysis and history run locally. The mobile app has a simulated example of each of its 16 exercises, without a camera, account or API key.
+Zagreus watches one set of a gym exercise, counts the reps, gives an experimental score and says what to correct. You film yourself, or open a video on the computer, and get a report when the set ends. It is open source and its interface is in Spanish.
 
-**Development status** — The shared rules have been tested on synthetic keypoints. The Flutter analysis path has also processed an animated press through MediaPipe on Windows. On an Android 16 emulator, the debug APK recorded animated clips of a shoulder press, a curl, a lateral raise and a leg raise from a virtual camera and counted them locally. The [emulator guide](app/README.md#android-emulator) covers this test. The iOS build and physical device trials remain pending. Verify camera orientation, performance and accuracy on people before relying on these measurements. There is no production release in this repository.
+It is meant for people who train without a coach next to them and want a second look at a set. It measures a few concrete things per exercise and shows where they happened in the video. It does not judge your whole technique, and it is not medical advice.
 
-## Try it without filming anyone
+## What it offers
+
+- **16 exercises**, from squats and deadlifts to curls and pull-ups. Choose one, or let Zagreus list the ones that fit the movement.
+- **A rep by rep report:** count, score, tempo and range, with the reps that went past a limit and a cue for each.
+- **Your video with the skeleton on top.** Tap a rep to jump to it.
+- **Patterns across the set**, such as a range that shrinks or a torso that starts to sway.
+- **No score when it is not sure.** If the movement does not match, or the camera is at the wrong angle, it says so.
+- **Your video stays with you.** It is never uploaded, in either app.
+
+| | Mobile app | Web app |
+| --- | --- | --- |
+| For | Filming at the gym | Trying it on a computer, with the webcam or a video |
+| Account | None | Optional. Three analyses without one, three a day with one |
+| Works offline | Yes, the analysis runs on the phone | No |
+| What leaves the device | Nothing, unless you turn on the optional AI coach | Body points, processed in memory and not stored |
+| Manual log, load and profile | Yes | No |
+| Built with | Flutter and Dart | Astro, TypeScript, FastAPI and PostgreSQL |
+| Folder | [`app/`](app/README.md) | [`web/`](web/README.md) and [`server/`](server/README.md) |
+
+## How it works
+
+```mermaid
+flowchart LR
+  V[Video] --> P[MediaPipe finds<br>33 body points]
+  P --> A[Angles over time]
+  A --> C[Reps]
+  C --> S[Score, cues<br>and patterns]
+  R[(rules/*.yaml)] --> C
+  R --> S
+```
+
+Only the first step uses a machine learning model. The rest is geometry and limits written in YAML, one file per exercise. In a curl, for example, a rep is the elbow angle going down and back up, and the score drops when the upper arm moves more than 20° from the torso.
+
+The same rules run in Dart on the phone and in Python on the server. Shared test cases check that both give the same answer.
+
+## Status
+
+Zagreus is in development. Nothing is published in a store or online.
+
+- **The limits are hypotheses.** They have been tested on synthetic movements and a few licensed clips, not yet validated on people.
+- **Mobile:** tested on an Android 16 emulator with a virtual camera. The [emulator guide](app/README.md#android-emulator) covers it. Trials on real Android and iOS devices remain pending.
+- **Web:** tested on one Windows computer with Chrome, licensed clips and a simulated camera. Safari, slower computers, Google sign-in and real email delivery remain pending.
+
+## Try the mobile app without filming anyone
 
 Use Python 3.13, uv and Flutter 3.50.4 with Dart 3.14.4. Run the following from the repository root in Bash. The first setup downloads the model and package dependencies.
 
@@ -58,7 +101,7 @@ The bench press replay draws the path of the visible wrist, with separate stroke
 
 ## Web app
 
-[`web/`](web/README.md) is a desktop web app over the same analysis: film with the webcam or open a video, and see the reps, the score and what to correct. The video stays in the browser. Only the body points go to the API in [`server/`](server/README.md), which computes the report and does not store them. It has been tested on one Windows computer with Chrome and licensed clips. Safari, slower computers and recordings of people remain pending. It is not published.
+The browser finds the body points and the API computes the report with the same [analysis](analysis/) and [rules](rules/) as the rest of the project. To run it locally, start the API as described in [`server/`](server/README.md) and then the page as described in [`web/`](web/README.md).
 
 ## What the report describes
 
