@@ -10,8 +10,15 @@ from pathlib import Path
 import yaml
 
 from analysis.coaching import summarize
-from analysis.config import EXERCISES, ExerciseConfig, load_coaching, load_exercise
+from analysis.config import (
+    EXERCISES,
+    JOINTS,
+    ExerciseConfig,
+    load_coaching,
+    load_exercise,
+)
 from analysis.keypoints import Keypoints
+from analysis.measures import excess
 from analysis.movement import Match, feedback, recognize
 from server.strength import full_reps
 
@@ -26,6 +33,7 @@ BENCH_NOTE = (
     "corrido. Los tiempos y el arco del codo no cambian la nota."
 )
 _SHORTER = "El recorrido se acortó"
+_LAST = {2: "dos", 3: "tres", 4: "cuatro", 5: "cinco"}
 
 
 @cache
@@ -180,8 +188,68 @@ def _report(match: Match, result: dict, coaching: dict) -> dict:
             if r["rep_id"] not in covered
         ],
         "findings": findings(cfg, coaching, bool(flagged)),
+        "main": _main(match, coaching),
         "note": BENCH_NOTE if cfg.family == "lying_press" else None,
         "full_reps": full_reps(cfg.exercise, coaching["reps"]),
+    }
+
+
+def _where(found: list[int], total: int) -> str:
+    n = len(found)
+    if total == 1:
+        return ""
+    if n == total:
+        return "en toda la serie"
+    if n == 1:
+        return f"en la rep {found[0]:02}"
+    if n in _LAST and found == list(range(total - n + 1, total + 1)):
+        return f"en las últimas {_LAST[n]}"
+    return f"en {n} de {total} reps"
+
+
+def _main(match: Match, coaching: dict) -> dict | None:
+    """The fault the report opens with: the scored one, else the card's next."""
+    cfg = match.config
+    reps = coaching["reps"]
+    fault = next((f for f in cfg.faults if any(f.id in r["flags"] for r in reps)), None)
+    if fault is None:
+        return None
+    values = {
+        r["rep_id"]: r["faults"][fault.id] for r in reps if fault.id in r["flags"]
+    }
+    found = sorted(values)
+    # max keeps the first of a tie.
+    worst = max(found, key=lambda n: excess(values[n], fault))
+    if fault.flag == "outside":
+        low, high = (format_amount(x, fault.unit) for x in fault.limit)
+        limit = f"va de {low} a {high}"
+    else:
+        limit = f"es {format_amount(fault.limit, fault.unit)}"
+    joint = fault.measure if fault.measure in JOINTS else None
+    drawable = (
+        joint
+        and fault.at == "turn"
+        and match.side != "both"
+        and fault.flag in ("above", "below")
+    )
+    return {
+        "title": fault.title,
+        "where": _where(found, len(reps)),
+        "detail": (
+            f"En la rep {worst:02}, {fault.phrase} "
+            f"{format_amount(values[worst], fault.unit)}. El límite {limit}."
+        ),
+        "cue": fault.cue,
+        "reps": found,
+        "worst": worst,
+        "pause_at_turn": fault.at in ("turn", "change"),
+        "joint": joint,
+        "angle": {
+            "limit_deg": fault.limit,
+            "values": {str(n): values[n] for n in found},
+        }
+        if drawable
+        else None,
     }
 
 

@@ -11,7 +11,7 @@ import pytest
 
 from analysis.config import load_exercise
 from analysis.keypoints import load_keypoints
-from server.report import analyze, exercises, findings, format_amount
+from server.report import _where, analyze, exercises, findings, format_amount
 from tests.server.conftest import GOLDEN
 
 APP = json.loads((Path(__file__).parent / "app_texts.json").read_text(encoding="utf-8"))
@@ -69,6 +69,7 @@ def test_report_shape():
     assert set(report) == {
         "id", "exercise", "exercise_name", "noun", "score", "assessed", "total",
         "joint", "side", "phases", "reps", "flags", "findings", "note", "full_reps",
+        "main",
     }  # fmt: skip
     assert report["id"] is None and report["note"] is None
     assert set(report["reps"][0]) == {
@@ -107,3 +108,75 @@ def test_without_a_matching_choice_there_is_no_score(name, exercise, status):
     assert result["report"] is None and result["message"]
     ids = [c["id"] for c in result["candidates"]]
     assert ("curl_side" in ids) == (status in ("confirm", "mismatch"))
+
+
+@pytest.mark.parametrize(
+    ("found", "total", "text"),
+    [
+        ([1], 1, ""),
+        ([1, 2, 3], 3, "en toda la serie"),
+        ([4], 6, "en la rep 04"),
+        ([6], 6, "en la rep 06"),
+        ([7, 8], 8, "en las últimas dos"),
+        ([6, 7, 8], 8, "en las últimas tres"),
+        ([5, 6, 7, 8], 8, "en las últimas cuatro"),
+        ([4, 5, 6, 7, 8], 8, "en las últimas cinco"),
+        ([3, 4, 5, 6, 7, 8], 8, "en 6 de 8 reps"),
+        ([1, 7, 8], 8, "en 3 de 8 reps"),
+        ([5, 6, 7], 8, "en 3 de 8 reps"),
+    ],
+)
+def test_where(found, total, text):
+    assert _where(found, total) == text
+
+
+def _report_of(name, exercise):
+    return analyze(load_keypoints(GOLDEN / f"{name}.json"), exercise)["report"]
+
+
+def test_main_fault_of_a_short_squat():
+    main = _report_of("cat_squat_side_short_squat", "squat_side")["main"]
+    assert main == {
+        "title": "La sentadilla quedó corta",
+        "where": "en toda la serie",
+        "detail": "En la rep 01, la rodilla llegó abajo a 124°. El límite es 115°.",
+        "cue": "Probá bajar más en cada rep.",
+        "reps": [1, 2, 3],
+        "worst": 1,
+        "pause_at_turn": True,
+        "joint": "knee",
+        "angle": {"limit_deg": 115, "values": {"1": 124, "2": 124, "3": 124}},
+    }
+    assert json.loads(json.dumps(main)) == main
+
+
+def test_main_fault_prefers_the_scored_one_and_opens_on_its_worst_rep():
+    main = _report_of("coach_incline_press", "incline_press")["main"]
+    # incomplete_extension marks every rep, but the scored fault comes first.
+    assert main["where"] == "en las últimas cuatro"
+    assert main["reps"] == [3, 4, 5, 6]
+    assert main["worst"] == 5
+    assert main["detail"].startswith("En la rep 05, ")
+
+
+def test_a_change_pauses_at_the_turn_without_an_angle():
+    main = _report_of("cat_curl_side_upper_arm_drift", "curl_side")["main"]
+    assert main["pause_at_turn"] is True
+    assert main["joint"] == "armpit"
+    assert main["angle"] is None
+
+
+def test_a_whole_rep_measure_does_not_pause():
+    main = _report_of("coach_bench_side", "bench_side")["main"]
+    assert main["pause_at_turn"] is False
+    assert main["joint"] is None and main["angle"] is None
+
+
+def test_main_limit_of_a_range_names_both_ends():
+    main = _report_of("cat_lateral_raise_raise_height", "lateral_raise")["main"]
+    assert " El límite va de " in main["detail"]
+    assert main["angle"] is None
+
+
+def test_a_clean_set_has_no_main_fault():
+    assert _report_of("coach_squat_side", "squat_side")["main"] is None
