@@ -40,8 +40,8 @@ adb -s emulator-5554 install -r -t build/app/outputs/flutter-apk/app-debug.apk
 adb -s emulator-5554 shell am start -n dev.pablolerner.zagreus/.MainActivity
 ```
 
-Use **Probar sin cámara** for the built-in examples. To exercise the full pipeline,
-choose **Grabar serie** and check that both hands and feet are visible. A portrait camera
+Use **Ver informe de ejemplo** on any exercise card for the built-in examples. To exercise the full pipeline,
+open **Grabar serie → Hombros → Press de hombros → Abrir cámara** and check that both hands and feet are visible. A portrait camera
 can crop a landscape file. Tap **Empezar a grabar**, complete a movement and tap **Terminar serie**. Inspect the
 replay. Check the skeleton against the video at a rep marker. Camera runs save a summary
 in the virtual device's local history even when the source is an animation. Use a separate
