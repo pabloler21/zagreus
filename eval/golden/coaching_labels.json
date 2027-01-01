@@ -15,7 +15,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 8.0
+     "torso_deg": 8.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 8.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -28,7 +34,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 9.0
+     "torso_deg": 9.0,
+     "faults": {
+      "upper_arm_drift": 5.0,
+      "torso_swing": 9.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -41,7 +53,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 12.0
+     "torso_deg": 12.0,
+     "faults": {
+      "upper_arm_drift": 8.0,
+      "torso_swing": 12.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -54,7 +72,15 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 20.0
+     "torso_deg": 20.0,
+     "faults": {
+      "upper_arm_drift": 14.0,
+      "torso_swing": 20.0,
+      "short_range": 125.0
+     },
+     "flags": [
+      "torso_swing"
+     ]
     },
     {
      "rep_id": 5,
@@ -67,7 +93,15 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 24.0
+     "torso_deg": 24.0,
+     "faults": {
+      "upper_arm_drift": 19.0,
+      "torso_swing": 24.0,
+      "short_range": 125.0
+     },
+     "flags": [
+      "torso_swing"
+     ]
     },
     {
      "rep_id": 6,
@@ -80,7 +114,16 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 26.0
+     "torso_deg": 26.0,
+     "faults": {
+      "upper_arm_drift": 22.0,
+      "torso_swing": 26.0,
+      "short_range": 125.0
+     },
+     "flags": [
+      "upper_arm_drift",
+      "torso_swing"
+     ]
     }
    ],
    "patterns": [
@@ -93,6 +136,17 @@
      "side": null,
      "from": 4.5,
      "to": 20.5,
+     "unit": "deg"
+    },
+    {
+     "id": "fault_grows.torso_swing",
+     "reps": [
+      5,
+      6
+     ],
+     "side": null,
+     "from": 8.5,
+     "to": 25.0,
      "unit": "deg"
     },
     {
@@ -126,7 +180,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 2.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 2.0,
+      "incomplete_extension": 169.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -139,7 +199,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 3.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 3.0,
+      "incomplete_extension": 168.5,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -152,7 +218,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 3.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 3.0,
+      "incomplete_extension": 168.5,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -165,7 +237,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 18.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 18.0,
+      "incomplete_extension": 161.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 5,
@@ -178,7 +258,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 6,
@@ -191,7 +279,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 22.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 22.0,
+      "incomplete_extension": 159.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     }
    ],
    "patterns": [
@@ -216,6 +312,17 @@
      "side": null,
      "from": 2.5,
      "to": 21.0,
+     "unit": "deg"
+    },
+    {
+     "id": "fault_grows.incomplete_extension",
+     "reps": [
+      5,
+      6
+     ],
+     "side": null,
+     "from": 168.8,
+     "to": 159.5,
      "unit": "deg"
     },
     {
@@ -245,7 +352,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 85.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -258,7 +371,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 87.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -271,7 +390,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 92.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -284,7 +409,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 98.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 5,
@@ -297,7 +428,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 106.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 6,
@@ -310,7 +447,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 110.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -352,7 +495,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 2.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -365,7 +514,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 3.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -378,7 +533,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 5.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -391,7 +552,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 9.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 5,
@@ -404,7 +571,15 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 12.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": [
+      "bench_return_drift"
+     ]
     },
     {
      "rep_id": 6,
@@ -417,7 +592,15 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 14.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": [
+      "bench_return_drift"
+     ]
     }
    ],
    "patterns": [
@@ -478,7 +661,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -491,7 +680,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -504,7 +699,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -517,7 +718,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -550,7 +757,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -563,7 +776,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -576,7 +795,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -589,7 +814,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -635,7 +866,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -648,7 +885,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -661,7 +904,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -674,7 +923,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -704,7 +959,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 3.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -717,7 +978,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 10.0,
+      "torso_swing": 0.0,
+      "short_range": 110.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -730,7 +997,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 20.0,
+      "torso_swing": 0.0,
+      "short_range": 100.0
+     },
+     "flags": []
     }
    ],
    "patterns": []
@@ -749,7 +1022,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -762,7 +1041,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -775,7 +1060,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -788,7 +1079,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -821,7 +1118,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -834,7 +1137,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -847,7 +1156,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -860,7 +1175,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     }
    ],
    "patterns": []
@@ -879,7 +1200,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -892,7 +1219,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -905,7 +1238,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -918,7 +1257,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -951,7 +1296,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -964,7 +1315,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -977,7 +1334,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -990,7 +1353,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -1036,7 +1405,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1049,7 +1424,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1062,7 +1443,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1075,7 +1462,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -1105,7 +1498,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 2.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 2.0,
+      "incomplete_extension": 169.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1118,7 +1517,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 10.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 10.0,
+      "incomplete_extension": 165.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1131,7 +1536,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 14.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 14.0,
+      "incomplete_extension": 163.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": []
@@ -1150,7 +1561,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1163,7 +1580,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1176,7 +1599,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1189,7 +1618,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -1222,7 +1657,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1235,7 +1676,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1248,7 +1695,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1261,7 +1714,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": []
@@ -1280,7 +1739,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1293,7 +1758,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1306,7 +1777,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1319,7 +1796,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -1352,7 +1835,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1365,7 +1854,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1378,7 +1873,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1391,7 +1892,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -1437,7 +1944,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1450,7 +1963,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1463,7 +1982,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1476,7 +2001,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -1506,7 +2037,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 85.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1519,7 +2056,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 95.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1532,7 +2075,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 110.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     }
    ],
    "patterns": []
@@ -1551,7 +2100,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1564,7 +2119,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1577,7 +2138,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1590,7 +2157,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -1623,7 +2196,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1636,7 +2215,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1649,7 +2234,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1662,7 +2253,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 30.0
+     "torso_deg": 30.0,
+     "faults": {
+      "short_squat": 90.0,
+      "torso_lean": 30.0,
+      "incomplete_rise": 170.0
+     },
+     "flags": []
     }
    ],
    "patterns": []
@@ -1681,7 +2278,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1694,7 +2297,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1707,7 +2316,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1720,7 +2335,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -1753,7 +2374,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1766,7 +2393,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1779,7 +2412,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1792,7 +2431,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -1838,7 +2483,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1851,7 +2502,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1864,7 +2521,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1877,7 +2540,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -1907,7 +2576,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 2.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1920,7 +2595,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 10.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1933,7 +2614,15 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 20.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": [
+      "bench_return_drift"
+     ]
     }
    ],
    "patterns": []
@@ -1952,7 +2641,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -1965,7 +2660,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -1978,7 +2679,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -1991,7 +2698,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -2024,7 +2737,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -2037,7 +2756,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -2050,7 +2775,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -2063,7 +2794,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "bench_return_drift": 0.0,
+      "short_range": 85.0,
+      "incomplete_extension": 175.0
+     },
+     "flags": []
     }
    ],
    "patterns": []
@@ -2082,7 +2819,15 @@
      "right_deg": 150.0,
      "side_gap_deg": 20.0,
      "short_side": "right",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 2,
@@ -2095,7 +2840,15 @@
      "right_deg": 150.0,
      "side_gap_deg": 20.0,
      "short_side": "right",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 3,
@@ -2108,7 +2861,15 @@
      "right_deg": 150.0,
      "side_gap_deg": 20.0,
      "short_side": "right",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 4,
@@ -2121,7 +2882,15 @@
      "right_deg": 150.0,
      "side_gap_deg": 20.0,
      "short_side": "right",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     }
    ],
    "patterns": [
@@ -2154,7 +2923,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 2,
@@ -2167,7 +2944,15 @@
      "right_deg": 150.0,
      "side_gap_deg": 20.0,
      "short_side": "right",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 3,
@@ -2180,7 +2965,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 4,
@@ -2193,12 +2986,20 @@
      "right_deg": 150.0,
      "side_gap_deg": 20.0,
      "short_side": "right",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     }
    ],
    "patterns": [
     {
-     "id": "steady",
+     "id": "fault_always.uneven_extension",
      "reps": [
       1,
       2,
@@ -2207,8 +3008,8 @@
      ],
      "side": null,
      "from": null,
-     "to": null,
-     "unit": ""
+     "to": 20.0,
+     "unit": "deg"
     }
    ]
   },
@@ -2226,7 +3027,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 14.9
+     "torso_deg": 14.9,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 14.9,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -2239,7 +3046,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 14.9
+     "torso_deg": 14.9,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 14.9,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -2252,7 +3065,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 14.9
+     "torso_deg": 14.9,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 14.9,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -2265,10 +3084,26 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 14.9
+     "torso_deg": 14.9,
+     "faults": {
+      "upper_arm_drift": 11.9,
+      "torso_swing": 14.9,
+      "short_range": 113.1
+     },
+     "flags": []
     }
    ],
    "patterns": [
+    {
+     "id": "fault_grows.short_range",
+     "reps": [
+      4
+     ],
+     "side": null,
+     "from": 125.0,
+     "to": 113.1,
+     "unit": "deg"
+    },
     {
      "id": "lowering_brief",
      "reps": [
@@ -2311,7 +3146,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 15.0
+     "torso_deg": 15.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 15.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -2324,7 +3165,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 15.0
+     "torso_deg": 15.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 15.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -2337,7 +3184,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 15.0
+     "torso_deg": 15.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 15.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -2350,7 +3203,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 15.0
+     "torso_deg": 15.0,
+     "faults": {
+      "upper_arm_drift": 12.0,
+      "torso_swing": 15.0,
+      "short_range": 113.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -2362,6 +3221,16 @@
      "side": null,
      "from": 4.0,
      "to": 12.0,
+     "unit": "deg"
+    },
+    {
+     "id": "fault_grows.short_range",
+     "reps": [
+      4
+     ],
+     "side": null,
+     "from": 125.0,
+     "to": 113.0,
      "unit": "deg"
     },
     {
@@ -2403,7 +3272,15 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 15.1
+     "torso_deg": 15.1,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 15.1,
+      "short_range": 125.0
+     },
+     "flags": [
+      "torso_swing"
+     ]
     },
     {
      "rep_id": 2,
@@ -2416,7 +3293,15 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 15.1
+     "torso_deg": 15.1,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 15.1,
+      "short_range": 125.0
+     },
+     "flags": [
+      "torso_swing"
+     ]
     },
     {
      "rep_id": 3,
@@ -2429,7 +3314,15 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 15.1
+     "torso_deg": 15.1,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 15.1,
+      "short_range": 125.0
+     },
+     "flags": [
+      "torso_swing"
+     ]
     },
     {
      "rep_id": 4,
@@ -2442,7 +3335,15 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 15.1
+     "torso_deg": 15.1,
+     "faults": {
+      "upper_arm_drift": 12.1,
+      "torso_swing": 15.1,
+      "short_range": 112.9
+     },
+     "flags": [
+      "torso_swing"
+     ]
     }
    ],
    "patterns": [
@@ -2454,6 +3355,16 @@
      "side": null,
      "from": 4.0,
      "to": 12.1,
+     "unit": "deg"
+    },
+    {
+     "id": "fault_grows.short_range",
+     "reps": [
+      4
+     ],
+     "side": null,
+     "from": 125.0,
+     "to": 112.9,
      "unit": "deg"
     },
     {
@@ -2495,7 +3406,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -2508,7 +3425,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -2521,7 +3444,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -2534,7 +3463,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 5,
@@ -2547,7 +3482,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 6,
@@ -2560,7 +3501,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -2595,7 +3542,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -2608,7 +3561,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -2621,7 +3580,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -2634,7 +3599,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 5,
@@ -2647,7 +3618,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 6,
@@ -2660,7 +3637,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -2702,7 +3685,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -2715,7 +3704,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -2728,7 +3723,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -2741,7 +3742,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 5,
@@ -2754,7 +3761,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 6,
@@ -2767,7 +3780,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -2809,7 +3828,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -2822,7 +3847,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -2835,7 +3866,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -2848,7 +3885,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 5,
@@ -2861,7 +3904,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -2891,7 +3940,15 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 20.0
+     "torso_deg": 20.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 20.0,
+      "short_range": 125.0
+     },
+     "flags": [
+      "torso_swing"
+     ]
     }
    ],
    "patterns": []
@@ -2910,7 +3967,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -2923,7 +3986,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 3,
@@ -2936,7 +4005,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -2949,7 +4024,13 @@
      "right_deg": null,
      "side_gap_deg": null,
      "short_side": null,
-     "torso_deg": 0.0
+     "torso_deg": 0.0,
+     "faults": {
+      "upper_arm_drift": 4.0,
+      "torso_swing": 0.0,
+      "short_range": 125.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -2982,7 +4063,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 14.8,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 14.8,
+      "incomplete_extension": 162.6,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -2995,7 +4082,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 14.8,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 14.8,
+      "incomplete_extension": 162.6,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": []
@@ -3014,7 +4107,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 15.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 15.0,
+      "incomplete_extension": 162.5,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -3027,7 +4126,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 15.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 15.0,
+      "incomplete_extension": 162.5,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": []
@@ -3046,7 +4151,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 15.2,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 15.2,
+      "incomplete_extension": 162.4,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 2,
@@ -3059,7 +4172,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 15.2,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 15.2,
+      "incomplete_extension": 162.4,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     }
    ],
    "patterns": [
@@ -3090,7 +4211,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 2,
@@ -3103,7 +4232,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": []
@@ -3122,7 +4257,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 2,
@@ -3135,7 +4278,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     }
    ],
    "patterns": [
@@ -3166,7 +4317,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 2,
@@ -3179,7 +4338,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 3,
@@ -3192,7 +4359,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     }
    ],
    "patterns": [
@@ -3224,7 +4399,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -3237,7 +4418,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 3,
@@ -3250,7 +4439,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -3263,7 +4458,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 5,
@@ -3276,23 +4479,26 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
     {
-     "id": "steady",
+     "id": "fault_some.uneven_extension",
      "reps": [
-      1,
       2,
-      3,
-      4,
-      5
+      4
      ],
      "side": null,
      "from": null,
-     "to": null,
-     "unit": ""
+     "to": 20.0,
+     "unit": "deg"
     }
    ]
   },
@@ -3310,7 +4516,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -3323,7 +4535,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 3,
@@ -3336,7 +4556,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 4,
@@ -3349,7 +4575,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 5,
@@ -3362,7 +4596,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 6,
@@ -3375,7 +4617,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": [
@@ -3407,7 +4655,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     },
     {
      "rep_id": 2,
@@ -3420,7 +4674,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 3,
@@ -3433,7 +4695,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 4,
@@ -3446,7 +4716,15 @@
      "right_deg": 170.0,
      "side_gap_deg": 20.0,
      "short_side": "left",
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 20.0,
+      "incomplete_extension": 160.0,
+      "lateral_lean": 0.0
+     },
+     "flags": [
+      "uneven_extension"
+     ]
     },
     {
      "rep_id": 5,
@@ -3459,7 +4737,13 @@
      "right_deg": 170.0,
      "side_gap_deg": 0.0,
      "short_side": null,
-     "torso_deg": null
+     "torso_deg": null,
+     "faults": {
+      "uneven_extension": 0.0,
+      "incomplete_extension": 170.0,
+      "lateral_lean": 0.0
+     },
+     "flags": []
     }
    ],
    "patterns": [

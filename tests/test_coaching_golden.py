@@ -12,7 +12,6 @@ from pathlib import Path
 import pytest
 
 from analysis.config import EXERCISES, load_coaching, load_exercise
-from analysis.movement import feedback, recognize
 from analysis.pose import load_keypoints
 from tests.coaching_cases import GOLDEN, LABELS, write
 
@@ -30,18 +29,22 @@ def read(path):
 
 
 CASES = read(LABELS)["cases"]
-PLAIN = [
-    name
+PLAIN = {
+    name: case["exercise"]
     for name, case in read(GOLDEN / "labels.json")["cases"].items()
     if case["status"] == "recognized"
-]
+}
+CATALOG = GOLDEN / "catalog_labels.json"
+# Units by fault id are the same in every card.
+UNIT = {f.id: f.unit for name in EXERCISES for f in load_exercise(name).faults}
+TOLERANCE = {"ms": 67, "deg": 0.1, "ratio": 0.01}
 
 
-def run(name, out):
+def run(name, exercise, out):
     """The CLI report for one fixture."""
     from analysis.__main__ import main  # lazy: it pulls in the coaching engine
 
-    args = [name + ".mp4", "--experimental", "--keypoints"]
+    args = [name + ".mp4", "--exercise", exercise, "--experimental", "--keypoints"]
     args += [str(GOLDEN / (name + ".json")), "--out", str(out)]
     assert main(args) == 0
     return read(Path(out) / (name + ".report.json"))
@@ -49,8 +52,9 @@ def run(name, out):
 
 def reference(out):
     result = {}
-    for name in [*CASES, *PLAIN]:
-        coaching = run(name, out)["coaching"]
+    cases = {n: c["exercise"] for n, c in {**CASES, **read(CATALOG)["cases"]}.items()}
+    for name, exercise in {**cases, **PLAIN}.items():
+        coaching = run(name, exercise, out)["coaching"]
         result[name] = {key: coaching[key] for key in ("reps", "patterns")}
     return result
 
@@ -61,21 +65,31 @@ def close(actual, expected):
     unit = expected.get("unit")
     for key, value in expected.items():
         found = actual[key]
+        if key == "faults":
+            assert list(found) == list(value)
+            for id_, item in value.items():
+                near(found[id_], item, TOLERANCE[UNIT[id_]], id_)
+            continue
         if key in ("from", "to"):
-            tolerance = {"ms": 67, "deg": 0.1}.get(unit)
+            tolerance = TOLERANCE.get(unit)
         elif key.endswith(("_ms", "_deg")):
             tolerance = 67 if key.endswith("_ms") else 0.1
         else:
             tolerance = None
-        if tolerance is None or value is None:
-            assert found == value, key
-        else:
-            assert found == pytest.approx(value, abs=tolerance + 1e-9), key
+        near(found, value, tolerance, key)
+
+
+def near(found, value, tolerance, key):
+    if tolerance is None or value is None:
+        assert found == value, key
+    else:
+        assert found == pytest.approx(value, abs=tolerance + 1e-9), key
 
 
 def test_fixtures_are_reproducible(tmp_path):
     write(tmp_path)
     names = {path.stem for path in GOLDEN.glob("coach_*.json")} - {REFERENCE.stem}
+    names -= set(read(CATALOG)["cases"])  # the catalog demos have their own test
     assert names == set(CASES)
     for name in CASES:
         path = tmp_path / (name + ".json")
@@ -87,7 +101,7 @@ def test_fixtures_are_reproducible(tmp_path):
 @pytest.mark.parametrize("name", CASES)
 def test_labels(name, tmp_path):
     expected = CASES[name]
-    report = run(name, tmp_path)
+    report = run(name, expected["exercise"], tmp_path)
     assert report["status"] == "recognized"
     assert report["exercise"] == expected["exercise"]
     coaching = report["coaching"]
@@ -104,7 +118,8 @@ def test_coaching_is_opt_in(tmp_path):
 
     name = DEMOS[0]
     points = str(GOLDEN / (name + ".json"))
-    assert main([name + ".mp4", "--keypoints", points, "--out", str(tmp_path)]) == 0
+    args = [name + ".mp4", "--exercise", CASES[name]["exercise"], "--keypoints"]
+    assert main([*args, points, "--out", str(tmp_path)]) == 0
     report = read(tmp_path / (name + ".report.json"))
     assert report["reps"] and "coaching" not in report and "feedback" not in report
 
@@ -115,9 +130,12 @@ def test_engine_matches_reference(tmp_path):
 
 @pytest.mark.parametrize("name", DEMOS)
 def test_demos_keep_plain_feedback(name, tmp_path):
+    from analysis.movement import feedback, recognize
+
+    exercise = CASES[name]["exercise"]
     kp = load_keypoints(GOLDEN / (name + ".json"))
-    match, _ = recognize(kp, [load_exercise(n) for n in EXERCISES])
-    report = run(name, tmp_path)
+    (match,), _ = recognize(kp, [load_exercise(exercise)], exercise=exercise)
+    report = run(name, exercise, tmp_path)
     assert report["feedback"] == feedback(kp, match)
 
 

@@ -20,7 +20,7 @@ recognition:
   max_shoulder_width_ratio: 0.60
   trunk_deg: [25, 115]
   joint_deg:
-    hip: {rest: [50, 150]}
+    hip: {rest: [50, 150], turn: [135, 180]}
   max_ankle_travel_ratio: 0.2
 # Development hypotheses. Only the first fault scores.
 faults:

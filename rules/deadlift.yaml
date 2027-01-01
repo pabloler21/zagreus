@@ -21,7 +21,7 @@ recognition:
   trunk_deg: [0, 100]
   wrists: below
   joint_deg:
-    hip: {rest: [30, 135], turn: [125, 180]}
+    hip: {rest: [30, 120], turn: [130, 180]}
   max_ankle_travel_ratio: 0.2
 # Development hypotheses. Only the first fault scores.
 faults:
