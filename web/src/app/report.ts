@@ -167,14 +167,22 @@ export function reportView(
     ...(main ? [el("p", {}, main.detail)] : []),
     strip,
     ...(rank ? [el("div", { className: "report-rank" }, rank)] : []),
-    el(
-      "p",
-      { className: "report-score" },
-      el("span", {}, "Nota experimental"),
-      report.assessed < total &&
-        el("span", { className: "small muted" }, `${report.assessed} con nota`),
-      el("b", {}, formatScore(report.score)),
-    ),
+    ...(report.score === null
+      ? []
+      : [
+          el(
+            "p",
+            { className: "report-score" },
+            el("span", {}, "Nota experimental"),
+            report.assessed < total &&
+              el(
+                "span",
+                { className: "small muted" },
+                `${report.assessed} con nota`,
+              ),
+            el("b", {}, formatScore(report.score)),
+          ),
+        ]),
     el(
       "div",
       {},

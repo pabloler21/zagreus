@@ -8,13 +8,13 @@
   /* Eight to a row where they fit, more rows when there are more reps. */
   grid-template-columns: repeat(
     auto-fill,
-    minmax(max(48px, calc((100% - 7 * var(--space-1)) / 8)), 1fr)
+    minmax(max(var(--tap-min), calc((100% - 7 * var(--space-1)) / 8)), 1fr)
   );
   gap: var(--space-1);
 }
 .strip button {
   position: relative;
-  height: 48px;
+  height: var(--tap-min);
   padding: 0;
   border: 0;
   border-radius: var(--radius-xs);
@@ -26,6 +26,19 @@
 .strip button.is-marked {
   background: var(--signal);
   color: var(--on-signal);
+}
+.strip button:hover {
+  background: var(--signal-soft);
+  color: var(--ink);
+}
+.strip button.is-marked:hover {
+  background: var(--overlay-bone);
+  color: var(--on-signal);
+}
+.strip button:active,
+.strip button.is-marked:active {
+  background: var(--ink-muted);
+  color: var(--on-ink);
 }
 .strip button:focus-visible {
   outline: 2px solid var(--signal);
@@ -70,7 +83,7 @@
   justify-content: space-between;
   align-items: center;
   width: auto;
-  min-height: 48px;
+  min-height: var(--tap-min);
   padding: 0 var(--space-1) 0 0;
   color: var(--ink);
   font: var(--text-body);
@@ -90,6 +103,9 @@
 .report-fold[open] summary::after {
   transform: rotate(-135deg);
 }
+.report-fold summary:hover {
+  background: var(--surface);
+}
 .report-fold summary:focus-visible {
   outline: 2px solid var(--signal);
   outline-offset: -2px;
@@ -102,7 +118,7 @@
 }
 
 /* The report already ends with this notice. */
-body:has(#panel-other:not([hidden]) .report-title) .foot {
+body:has(#work:not([hidden]) #panel-other:not([hidden]) .report-title) .foot {
   justify-content: flex-end;
 
   p {
@@ -142,5 +158,6 @@ body:has(#panel-other:not([hidden]) .report-title) .foot {
     forced-color-adjust: none;
     background: CanvasText;
     color: Canvas;
+    outline-color: Highlight;
   }
 }

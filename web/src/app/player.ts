@@ -8,7 +8,7 @@ import {
   type XY,
 } from "../lib/skeleton";
 import { formatMeasure } from "../lib/format";
-import type { JointName, Landmark, Points, Report } from "../lib/types";
+import type { JointName, PoseFrame, Points, Report } from "../lib/types";
 import { $ } from "./dom";
 
 const clock = (s: number) =>
@@ -25,19 +25,18 @@ const ANGLE: Record<JointName, [number, number, number]> = {
 /** As the server writes them: comma, and no ",0". */
 const degrees = (value: number) => `${formatMeasure(value).replace(",0", "")}°`;
 
-/** The angle of that rep at its turn, and where the limit would have put it. */
+/** Where the limit would have put that rep around its turn, and its angle there. */
 function drawAngle(
   ctx: CanvasRenderingContext2D,
   style: CSSStyleDeclaration,
   report: Report,
-  landmarks: readonly Landmark[],
+  { t_ms, landmarks }: PoseFrame,
   box: Box,
-  ms: number,
 ): void {
   const { angle, joint } = report.main ?? {};
-  if (!angle || !joint) return;
+  if (!angle || !joint || !landmarks) return;
   const rep = report.reps.find(
-    (r) => angle.values[r.n] !== undefined && turnShown(ms, r.turn_ms),
+    (r) => angle.values[r.n] !== undefined && turnShown(t_ms, r.turn_ms),
   );
   if (!rep) return;
   const offset = report.side === "right" ? 1 : 0;
@@ -50,7 +49,7 @@ function drawAngle(
   const [a, b, c] = points;
   if (!a || !b || !c) return;
   // In a leg raise the legs move, not the trunk: the limit turns c.
-  const legs = report.exercise === "leg_raise" && joint === "hip";
+  const legs = report.exercise === "leg_raise";
   const end = limitPoint(joint, legs ? c : a, b, legs ? a : c, angle.limit_deg);
 
   const bone = style.getPropertyValue("--overlay-bone");
@@ -77,7 +76,9 @@ function drawAngle(
     ctx.fillStyle = bone;
     ctx.fillText(text, left + 6, top + h / 2);
   };
-  tag(degrees(angle.values[rep.n]!), b[0] + 12, b[1], 20);
+  // Measured on this frame only: a few away it is already several degrees off.
+  if (t_ms === rep.turn_ms)
+    tag(degrees(angle.values[rep.n]!), b[0] + 12, b[1], 20);
   tag(degrees(angle.limit_deg), end[0], end[1], 14);
   ctx.restore();
 }
@@ -181,17 +182,17 @@ export class Player {
     }
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const landmarks = frameAt(points.frames, ms)?.landmarks;
-    if (landmarks) {
+    const shown = frameAt(points.frames, ms);
+    if (shown?.landmarks) {
       const style = getComputedStyle(canvas);
+      // A fault that is not of a joint, as the torso's, highlights none.
+      const joint = report?.main ? report.main.joint : report?.joint;
       const box = fitBox(points.width, points.height, width, height);
-      drawSkeleton(ctx, landmarks, box, {
+      drawSkeleton(ctx, shown.landmarks, box, {
         color: style.getPropertyValue("--overlay-bone"),
-        highlight: report
-          ? { joint: report.main?.joint ?? report.joint, side: report.side }
-          : undefined,
+        highlight: joint ? { joint, side: report!.side } : undefined,
       });
-      if (report) drawAngle(ctx, style, report, landmarks, box, ms);
+      if (report) drawAngle(ctx, style, report, shown, box);
     }
     if (document.activeElement !== this.scrub || !video.paused)
       this.scrub.value = String(ms);
