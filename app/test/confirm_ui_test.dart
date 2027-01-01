@@ -11,7 +11,7 @@ import 'package:zagreus/result.dart';
 import 'package:zagreus/session.dart';
 import 'package:zagreus/style.dart';
 
-import 'bench_ui_test.dart' show screen, tap;
+import 'bench_ui_test.dart' show openCard, screen, tap, unsure;
 import 'coaching_ui_test.dart' show NoVideo;
 
 Report unscored(String status, [List<String>? candidates]) => Report.parse({
@@ -94,7 +94,7 @@ void main() {
   }
 
   Future<void> record(WidgetTester t) async {
-    await tap(t, 'Grabar serie');
+    await unsure(t);
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
   }
@@ -198,9 +198,7 @@ void main() {
   ) async {
     final analyzer = Choosing(unscored('unsupported_view'));
     await home(t, analyzer);
-    await tap(t, 'Ejercicios');
-    await tap(t, 'Espalda');
-    await tap(t, 'Dominadas');
+    await openCard(t, 'Espalda', 'Dominadas');
     await tap(t, 'Abrir cámara');
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
@@ -212,25 +210,11 @@ void main() {
     await nothingYet();
   });
 
-  testWidgets('the demo list and the question fit a small screen', (t) async {
+  testWidgets('the question fits a small screen', (t) async {
     final analyzer = Choosing(
       unscored('ambiguous', ['shoulder_press_front', 'lateral_raise']),
     );
     await home(t, analyzer, size: const Size(320, 568), scale: 2);
-    await tap(t, 'Probar sin cámara');
-    for (final id in catalog.keys) {
-      expect(find.byKey(Key('coach_$id')), findsOneWidget);
-    }
-    await t.ensureVisible(find.text('Sin persona'));
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-    await t.binding.handlePopRoute();
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(
-      find.text('Grabar serie'),
-      -150,
-      scrollable: find.byType(Scrollable).first,
-    );
     await record(t);
     expect(t.takeException(), isNull);
     await tap(t, 'Otro ejercicio');

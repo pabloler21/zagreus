@@ -17,7 +17,7 @@ class Result extends StatelessWidget {
   final Report report;
   final VoidCallback again;
   final VoidCallback? history;
-  final VoidCallback? home, catalog, editLoad;
+  final VoidCallback? home, changeExercise, editLoad;
   final String? tempo, loadLabel;
   final String path;
 
@@ -37,7 +37,7 @@ class Result extends StatelessWidget {
     this.history, {
     super.key,
     this.home,
-    this.catalog,
+    this.changeExercise,
     this.tempo,
     this.loadLabel,
     this.editLoad,
@@ -105,11 +105,6 @@ class Result extends StatelessWidget {
             report.message ?? 'Revisá el encuadre y grabá otra serie.',
             style: const TextStyle(fontSize: 17, height: 1.35, color: ink),
           ),
-          if (catalog != null)
-            TextButton(
-              onPressed: catalog,
-              child: const Text('Elegir ejercicio del catálogo'),
-            ),
         ] else ...[
           Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -282,6 +277,11 @@ class Result extends StatelessWidget {
           onPressed: again,
           child: Text(simulation ? 'Volver' : 'Grabar otra serie'),
         ),
+        if (changeExercise != null)
+          TextButton(
+            onPressed: changeExercise,
+            child: const Text('Cambiar ejercicio'),
+          ),
         if (!simulation && home != null)
           TextButton(onPressed: home, child: const Text('Volver al inicio')),
         if (history != null)

@@ -111,7 +111,7 @@ class _ProgressPageState extends State<ProgressPage> {
                     const Text('Todavía no hay series.'),
                     gap,
                     const Text(
-                      'Grabá una serie o registrala desde Ejercicios para ver el resumen acá.',
+                      'Grabá o registrá una serie para ver el resumen acá.',
                     ),
                   ],
                 ),

@@ -12,7 +12,7 @@ import 'package:zagreus/result.dart';
 import 'package:zagreus/session.dart';
 import 'package:zagreus/style.dart';
 
-import 'bench_ui_test.dart' show bench, screen, tap;
+import 'bench_ui_test.dart' show bench, screen, tap, unsure;
 import 'capture_test.dart' show FakeCamera;
 
 /// The fake coach: records requests and answers when told to.
@@ -412,7 +412,7 @@ void main() {
   testWidgets('a late answer never reaches another set', (t) async {
     await history.acceptCoach();
     await capture(t, Recorded(demos['curl_side']!));
-    await tap(t, 'Grabar serie');
+    await unsure(t);
     await record(t);
     // Without a file the report offers "Volver", which records another set.
     for (final home in [false, true]) {
@@ -423,7 +423,7 @@ void main() {
       if (home) {
         await t.tap(find.byTooltip('Volver al inicio'));
         await t.pumpAndSettle();
-        await tap(t, 'Grabar serie');
+        await unsure(t);
       } else {
         await tap(t, 'Volver');
       }
@@ -455,7 +455,7 @@ void main() {
     );
     await history.acceptCoach();
     await capture(t, Recorded(report));
-    await tap(t, 'Grabar serie');
+    await unsure(t);
     await record(t);
     await tap(t, 'Ver más');
     expect(find.text('Frente a la serie anterior'), findsOneWidget);
@@ -470,7 +470,7 @@ void main() {
 
   testWidgets('the question hides the coach until confirmed', (t) async {
     await capture(t, Recorded(demos['bench_side']!));
-    await tap(t, 'Grabar serie');
+    await unsure(t);
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
     expect(consult, findsNothing);

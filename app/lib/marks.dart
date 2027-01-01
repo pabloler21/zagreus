@@ -24,7 +24,7 @@ import 'style.dart';
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-enum Mark { camera, history, adjustments, back, next, play, down, up }
+enum Mark { camera, history, adjustments, back, next, down, up }
 
 class Glyph extends StatelessWidget {
   final Mark mark;
@@ -108,12 +108,6 @@ class _GlyphPainter extends CustomPainter {
           ..moveTo(9, 6)
           ..lineTo(15, 12)
           ..lineTo(9, 18);
-      case Mark.play:
-        path
-          ..moveTo(7, 4)
-          ..lineTo(7, 20)
-          ..lineTo(20, 12)
-          ..close();
       case Mark.down:
         path
           ..moveTo(6, 9)

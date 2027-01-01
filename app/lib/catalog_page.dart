@@ -8,38 +8,6 @@ import 'result.dart';
 import 'style.dart';
 import 'workout.dart';
 
-/// The one list of exercises. With [groups], each catalog group gets its label.
-List<Widget> exerciseTiles(
-  Iterable<Exercise> exercises, {
-  bool groups = false,
-  String Function(Exercise)? subtitle,
-  Widget? trailing,
-  void Function(Exercise)? onTap,
-}) {
-  String? group;
-  return [
-    for (final e in exercises) ...[
-      if (groups && group != e.group)
-        Padding(
-          padding: const EdgeInsets.only(top: 20, bottom: 4),
-          child: Text((group = e.group).toUpperCase(), style: mono),
-        ),
-      const Divider(height: 1),
-      ListTile(
-        key: Key('coach_${e.id}'),
-        contentPadding: EdgeInsets.zero,
-        title: Text(e.name),
-        subtitle: Text(
-          subtitle?.call(e) ?? e.view,
-          style: const TextStyle(color: muted),
-        ),
-        trailing: trailing,
-        onTap: onTap == null ? null : () => onTap(e),
-      ),
-    ],
-  ];
-}
-
 /// A picked exercise, null inside for "No sé cuál es".
 typedef Choice = ({Exercise? exercise});
 
@@ -121,7 +89,18 @@ class CatalogPage extends StatefulWidget {
 }
 
 class _CatalogPageState extends State<CatalogPage> {
-  late Future<(Map<String, Exercise>, List<String>)> content = load();
+  Future<(Map<String, Exercise>, List<String>)>? content;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A set written down on a card changes the recents: read them again whenever
+    // the list is on top. Asked first, to be told even if it starts below one.
+    final current = ModalRoute.isCurrentOf(context) ?? true;
+    if (current || content == null) {
+      content = load();
+    }
+  }
 
   Future<(Map<String, Exercise>, List<String>)> load() async {
     final catalog = await loadCatalog();
@@ -137,21 +116,13 @@ class _CatalogPageState extends State<CatalogPage> {
     return (catalog, recent);
   }
 
-  Future<void> details(Exercise exercise) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            ExercisePage(widget.history, exercise, coach: widget.coach),
-      ),
-    );
-    // A set written down on the card changes the recents.
-    if (mounted) {
-      setState(() {
-        content = load();
-      });
-    }
-  }
+  void details(Exercise exercise) => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) =>
+          ExercisePage(widget.history, exercise, coach: widget.coach),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(

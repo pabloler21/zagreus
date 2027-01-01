@@ -1,21 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'catalog.dart';
-import 'catalog_page.dart';
 import 'marks.dart';
 import 'press_guide.dart';
 import 'style.dart';
 
 class StartPage extends StatelessWidget {
-  final VoidCallback capture, demo, history, settings, catalog;
-  final String message;
+  final VoidCallback capture, history, settings;
   const StartPage({
     required this.capture,
-    required this.catalog,
-    required this.demo,
     required this.history,
     required this.settings,
-    required this.message,
     super.key,
   });
 
@@ -77,96 +71,17 @@ class StartPage extends StatelessWidget {
               style: TextStyle(fontSize: 16, height: 1.4, color: muted),
               textAlign: TextAlign.center,
             ),
-            if (message.isNotEmpty) ...[gap, Text(message)],
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: capture,
               icon: const Glyph(Mark.camera, size: 24),
               label: const Text('Grabar serie'),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: catalog,
-                    child: const Text('Ejercicios'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextButton(
-                    onPressed: demo,
-                    child: const Text(
-                      'Probar sin cámara',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            gap,
-            const Divider(height: 1),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Cómo ubicar la cámara'),
-              subtitle: const Text(
-                'Ver ejercicios y ángulos',
-                style: TextStyle(color: muted),
-              ),
-              trailing: const Glyph(Mark.next),
-              onTap: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => const FramingGuide(),
-              ),
-            ),
           ],
         ),
       ),
     );
   }
-}
-
-class FramingGuide extends StatelessWidget {
-  const FramingGuide({super.key});
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Cómo grabarte', style: heading.copyWith(fontSize: 36)),
-          gap,
-          const Text(
-            'Apoyá el celular y alejate hasta que se vean las manos y los pies durante todo el movimiento. Para press de banca, ponelo de costado a la altura del banco, con hombro, cadera, codo y muñeca en cuadro.',
-          ),
-          gap,
-          FutureBuilder(
-            future: loadCatalog(),
-            builder: (context, catalog) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: exerciseTiles(
-                catalog.data?.values ?? const [],
-                groups: true,
-              ),
-            ),
-          ),
-          const Divider(),
-          gap,
-          const Text(
-            'Una persona y un ejercicio por serie. Grabá hasta 60 segundos. El ejercicio se confirma al terminar.',
-          ),
-          gap,
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Entendido'),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 class Options extends StatelessWidget {

@@ -8,6 +8,7 @@ import 'package:zagreus/rules.dart' show exercises;
 import 'package:zagreus/session.dart';
 import 'package:zagreus/style.dart';
 
+import 'bench_ui_test.dart' show openCard, unsure;
 import 'capture_test.dart' show FakeAnalysis, FakeCamera, sample;
 
 void main() {
@@ -102,9 +103,7 @@ void main() {
     'bench guide saves manual reps and load without invoking camera or score',
     (t) async {
       await home(t);
-      await tap(t, 'Ejercicios');
-      await tap(t, 'Pecho');
-      await tap(t, 'Press de banca');
+      await openCard(t, 'Pecho', 'Press de banca');
       expect(find.text('Abrir cámara'), findsOneWidget);
       await tap(t, 'Registrar serie a mano');
       await t.enterText(find.byType(TextField).first, '0');
@@ -139,9 +138,7 @@ void main() {
     t,
   ) async {
     await home(t);
-    await tap(t, 'Ejercicios');
-    await tap(t, 'Hombros');
-    await tap(t, 'Press de hombros');
+    await openCard(t, 'Hombros', 'Press de hombros');
     await tap(t, 'Abrir cámara');
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
@@ -150,7 +147,7 @@ void main() {
     expect(find.text('NOTA / 10'), findsNothing);
     expect(await history.all(), isEmpty);
     await tap(t, 'Volver al inicio');
-    await tap(t, 'Grabar serie');
+    await unsure(t);
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
     expect(await history.all(), isEmpty);

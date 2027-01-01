@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zagreus/catalog.dart';
 import 'package:zagreus/main.dart';
 import 'package:zagreus/history.dart';
 import 'package:zagreus/style.dart';
 import 'package:zagreus/storage.dart';
 import 'package:zagreus/welcome.dart';
 
+import 'bench_ui_test.dart' show still, tap;
 import 'capture_test.dart' show FakeCamera, FakeAnalysis;
 
 class Device extends LocalHistory {
@@ -31,12 +31,8 @@ Future<void> loaded(WidgetTester tester) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  late Map<String, Exercise> catalog;
-  setUpAll(() async => catalog = await loadCatalog());
 
-  testWidgets('compact display, large text, reduced motion and guidance', (
-    tester,
-  ) async {
+  testWidgets('compact display, large text and reduced motion', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -57,18 +53,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(find.text('Cómo ubicar la cámara'), 150);
-    await tester.tap(find.text('Cómo ubicar la cámara'));
-    await tester.pumpAndSettle();
-    for (final view in catalog.values.map((e) => e.view).toSet()) {
-      expect(
-        find.text(view),
-        findsNWidgets(catalog.values.where((e) => e.view == view).length),
-      );
-    }
+    await tap(tester, 'Grabar serie');
+    expect(find.text('¿Qué vas a hacer?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byTooltip('Ajustes'), -150);
+    await tester.ensureVisible(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Ajustes'));
     await tester.pumpAndSettle();
     expect(find.text('Ajustes del coach'), findsOneWidget);
@@ -108,8 +100,11 @@ void main() {
 
       await tap('Entiendo y acepto');
       expect(device.saved, isTrue);
-      await tap('Probar sin cámara');
+      still(tester);
+      await tap('Grabar serie');
+      await tap('Brazos');
       await tap('Curl de bíceps');
+      await tap('Ver informe de ejemplo');
       await loaded(tester);
       expect(find.text('SIMULACIÓN   /   SIN GUARDAR'), findsOneWidget);
       expect(find.textContaining('6 repeticiones'), findsOneWidget);

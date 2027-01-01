@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
 import 'catalog_page.dart';
+import 'exercise_page.dart';
 import 'coaching.dart';
 import 'profile.dart';
 import 'set_editor.dart';
@@ -79,14 +80,31 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   }
 
   Exercise? expected;
-  Future<void> catalog() async {
-    final choice = await Navigator.push<Choice>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CatalogPage(history, coach: widget.coach),
-      ),
+
+  /// The list, then the camera with what was picked. [restore] brings the list
+  /// back at once, with [card] on top, when leaving the camera preview.
+  Future<void> pick({Exercise? card, bool restore = false}) async {
+    final navigator = Navigator.of(context);
+    Route<T> route<T>(WidgetBuilder builder) => restore
+        ? _Restored<T>(builder: builder)
+        : MaterialPageRoute<T>(builder: builder);
+    final picked = navigator.push(
+      route<Choice>((_) => CatalogPage(history, coach: widget.coach)),
     );
-    if (!mounted || choice == null) return;
+    if (card != null) {
+      unawaited(
+        navigator.push(
+          route<void>((_) => ExercisePage(history, card, coach: widget.coach)),
+        ),
+      );
+    }
+    final choice = await picked;
+    if (!mounted) return;
+    if (choice == null) {
+      // The history opened from an example may have edited this set.
+      if (saved case final entry?) await refreshEntry(entry.id);
+      return;
+    }
     expected = choice.exercise;
     await open();
   }
@@ -103,71 +121,6 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   Future<void>? opening;
   Map<String, Exercise> exercisesById = {};
   bool active(int id) => mounted && generation == id;
-
-  Future<void> demo() async {
-    final catalog = await loadCatalog();
-    if (!mounted) return;
-    final key = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Probá un ejemplo'),
-              subtitle: Text('Sin cámara y sin guardar en el historial.'),
-            ),
-            ...exerciseTiles(
-              catalog.values,
-              groups: true,
-              trailing: const Glyph(Mark.play),
-              onTap: (e) => Navigator.pop(context, 'coach_${e.id}'),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Sin persona'),
-              subtitle: const Text(
-                'Ver qué pasa si falta el cuerpo en cuadro',
-                style: TextStyle(color: muted),
-              ),
-              trailing: const Glyph(Mark.play),
-              onTap: () => Navigator.pop(context, 'empty'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || key == null) return;
-    try {
-      final result = await example(key);
-      if (!mounted) return;
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => Scaffold(
-            appBar: AppBar(title: const Text('Simulación')),
-            body: SafeArea(
-              child: Result(
-                result,
-                '',
-                () => Navigator.pop(context),
-                showHistory,
-                store: history,
-                coach: widget.coach,
-              ),
-            ),
-          ),
-        ),
-      );
-    } catch (_) {
-      if (mounted) setState(() => message = 'No se pudo cargar la simulación.');
-    }
-  }
 
   @override
   void initState() {
@@ -420,6 +373,8 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       return;
     }
     setState(() => stage = Stage.stopping);
+    // Confirmed: another set repeats it without asking.
+    expected = exercisesById[exercise];
     await keep(result, id);
   }
 
@@ -477,6 +432,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     }
     generation++;
     timer?.cancel();
+    final card = expected;
     setState(() => stage = Stage.leaving);
     if (analyzing || previous == Stage.confirm) {
       final analyzer = widget.analyzer;
@@ -501,6 +457,8 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     // Detach the old path immediately. File cleanup need not block navigation.
     unawaited(discard());
     if (mounted) {
+      // Back from the preview is one step: the card, or the list without one.
+      if (previous == Stage.ready) unawaited(pick(card: card, restore: true));
       setState(() {
         report = null;
         message = '';
@@ -658,7 +616,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       Stage.waiting => message,
       Stage.stopping => 'Guardando la serie…',
       Stage.starting => 'Iniciando la grabación…',
-      Stage.leaving => 'Volviendo al inicio…',
+      Stage.leaving => 'Volviendo…',
       _ => 'Preparando la cámara…',
     };
     final percent = int.tryParse(
@@ -711,7 +669,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         open,
         showHistory,
         home: leave,
-        catalog: catalog,
+        changeExercise: pick,
         tempo: saved?.tempo,
         loadLabel: saved?.loadLabel,
         editLoad: saved == null ? null : editLoad,
@@ -724,12 +682,9 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       Stage.error => problem(),
       Stage.confirm => confirmation(),
       Stage.setup => StartPage(
-        capture: open,
-        catalog: catalog,
-        demo: demo,
+        capture: pick,
         history: showHistory,
         settings: settings,
-        message: message,
       ),
       _ => progress(),
     };
@@ -743,7 +698,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
             ? null
             : AppBar(
                 leading: IconButton(
-                  tooltip: 'Volver al inicio',
+                  tooltip: stage == Stage.ready ? 'Volver' : 'Volver al inicio',
                   onPressed: leave,
                   icon: const Glyph(Mark.back),
                 ),
@@ -758,4 +713,11 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+/// Appears without a transition, so home never shows behind it.
+class _Restored<T> extends MaterialPageRoute<T> {
+  _Restored({required super.builder});
+  @override
+  Duration get transitionDuration => Duration.zero;
 }
