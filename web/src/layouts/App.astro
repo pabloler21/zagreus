@@ -9,6 +9,8 @@ interface Props {
   title: string;
 }
 const { title } = Astro.props;
+const here = (path: string) =>
+  Astro.url.pathname.startsWith(path) ? "page" : undefined;
 ---
 
 <!doctype html>
@@ -30,9 +32,22 @@ const { title } = Astro.props;
       </a>
       <span class="bar__quota" id="quota" aria-live="polite"></span>
       <nav aria-label="Cuenta">
-        <a class="ic-btn ic-btn--ghost" href="/cuenta" id="nav-account" hidden>
-          Historial y cuenta
-        </a>
+        <span id="nav-account" hidden>
+          <a
+            class="ic-btn ic-btn--ghost"
+            href="/cuenta"
+            aria-current={here("/cuenta")}
+          >
+            Historial
+          </a>
+          <a
+            class="ic-btn ic-btn--ghost"
+            href="/perfil"
+            aria-current={here("/perfil")}
+          >
+            Perfil
+          </a>
+        </span>
         <a class="ic-btn ic-btn--secondary" href="/entrar" data-login hidden>
           Entrar o crear cuenta
         </a>

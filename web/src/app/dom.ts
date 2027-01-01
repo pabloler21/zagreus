@@ -22,6 +22,9 @@ export function icon(name: string): Node {
   return $<HTMLTemplateElement>(`icon-${name}`).content.cloneNode(true);
 }
 
+export const emblem = (id: string): HTMLSpanElement =>
+  el("span", { className: "emblem" }, icon(`rank-${id}`));
+
 /** A failure: warning icon and sentence. Empty text hides it. */
 export function notice(node: HTMLElement, text: string): void {
   node.replaceChildren(...(text ? [icon("alert"), el("span", {}, text)] : []));

@@ -1,0 +1,151 @@
+---
+import App from "../layouts/App.astro";
+import Icon from "../components/Icon.astro";
+import RankTemplates from "../components/RankTemplates.astro";
+
+const measures = [
+  { id: "weight", label: "Peso (kg)", mode: "decimal" },
+  { id: "height", label: "Altura (cm)", mode: "decimal" },
+  { id: "year", label: "Año de nacimiento", mode: "numeric" },
+] as const;
+---
+
+<App title="Perfil">
+  <main class="page" id="profile" hidden>
+    <h1>Perfil</h1>
+    <div class="ranks">
+      <div class="ranks__head">
+        <div class="standing" id="overall"></div>
+        <p class="ranks__season">
+          <span id="season-name"></span>
+          <span class="small muted" id="season-end"></span>
+        </p>
+      </div>
+      <p class="notice" id="ranks-error" role="alert" hidden></p>
+      <ul class="lifts" id="lifts"></ul>
+      <ol class="ladder" id="ladder" aria-label="Los nueve rangos"></ol>
+      <details>
+        <summary>Qué es este rango</summary>
+        <div class="about small muted">
+          <p>
+            Compara tu máximo estimado con el de quienes compiten sin equipo de
+            ayuda y con control antidoping, del mismo sexo, peso corporal y
+            edad.
+          </p>
+          <p>Es una aproximación, no un nivel certificado ni un dato médico.</p>
+          <p>Los kilos son los que declarás: la cámara no los comprueba.</p>
+          <p>
+            Cuentan solo las repeticiones completas que el análisis vio, hasta
+            5.
+          </p>
+          <p>
+            Las referencias salen de los datos de{" "}
+            <a href="https://www.openpowerlifting.org">OpenPowerlifting</a>.
+          </p>
+        </div>
+      </details>
+    </div>
+
+    <form id="profile-form" novalidate>
+      <h2 class="heading">Tus datos</h2>
+      <p class="muted">
+        Son opcionales y sirven para calcular tu rango. La altura no lo cambia.
+      </p>
+      <p id="needed" role="status" hidden></p>
+      <div class="fields">
+        {measures.map(({ id, label, mode }) => (
+          <div class="ic-field">
+            <label for={id}>{label}</label>
+            <span class="ic-field__input">
+              <input
+                id={id}
+                type="text"
+                inputmode={mode}
+                autocomplete="off"
+                aria-describedby={`${id}-error`}
+              />
+            </span>
+            <p class="notice small" id={`${id}-error`} hidden />
+          </div>
+        ))}
+      </div>
+      <fieldset class="choice">
+        <legend>Comparar con</legend>
+        <label>
+          <input type="radio" name="sex" value="male" /> Hombres
+        </label>
+        <label>
+          <input type="radio" name="sex" value="female" /> Mujeres
+        </label>
+      </fieldset>
+      <p class="notice" id="profile-error" role="alert" hidden></p>
+      <div class="row">
+        <button class="ic-btn ic-btn--primary" id="save">
+          Guardar
+        </button>
+        <button class="ic-btn ic-btn--ghost" id="forget" type="button">
+          <Icon name="trash" />
+          Borrar estos datos
+        </button>
+        <span class="small muted" id="saved" role="status"></span>
+      </div>
+    </form>
+
+    <section>
+      <h2 class="heading">Cuenta</h2>
+      <p class="muted" id="who"></p>
+      <p class="notice" id="account-error" role="alert" hidden></p>
+      <div class="row">
+        <button class="ic-btn ic-btn--secondary" id="logout">
+          Cerrar sesión
+        </button>
+        <button class="ic-btn ic-btn--secondary" id="export">
+          <Icon name="download" />
+          Descargar mis datos
+        </button>
+        <button class="ic-btn ic-btn--ghost" id="remove">
+          <Icon name="trash" />
+          Borrar la cuenta
+        </button>
+      </div>
+    </section>
+  </main>
+  <main class="page page--narrow" id="signed-out" hidden>
+    <h1>Perfil</h1>
+    <p class="muted" id="signed-out-text">
+      Entrá a tu cuenta para ver tu perfil y tu rango.
+    </p>
+    <div>
+      <a class="ic-btn ic-btn--primary" href="/entrar" id="signed-out-action">
+        Entrar
+      </a>
+    </div>
+  </main>
+  <dialog id="confirm-remove" aria-labelledby="remove-title">
+    <form method="dialog">
+      <h2 class="heading" id="remove-title">
+        Borrar la cuenta
+      </h2>
+      <p class="muted">
+        Se borran tu correo, tu perfil y todo tu historial. No se puede
+        deshacer.
+      </p>
+      <div class="row">
+        <button class="ic-btn ic-btn--secondary" value="cancel" autofocus>
+          Conservarla
+        </button>
+        <button class="ic-btn ic-btn--primary" value="remove">
+          Borrar todo
+        </button>
+      </div>
+    </form>
+  </dialog>
+  <template id="icon-alert">
+    <Icon name="alert-triangle" />
+  </template>
+  <RankTemplates />
+</App>
+
+<script>
+  import "../app/profile";
+</script>

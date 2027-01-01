@@ -3,7 +3,10 @@ import type {
   Exercise,
   HistoryItem,
   Id,
+  LoadResult,
   Points,
+  Profile,
+  Ranks,
   Session,
 } from "./types.ts";
 
@@ -113,3 +116,26 @@ export const exportAccount = async (signal?: AbortSignal): Promise<Blob> =>
 
 export const deleteAccount = (signal?: AbortSignal) =>
   send("DELETE", "/api/account", undefined, signal);
+
+export const getProfile = (signal?: AbortSignal) =>
+  json<Profile>("GET", "/api/profile", undefined, signal);
+
+/** Replaces the whole profile. All null deletes it. */
+export const saveProfile = (profile: Profile, signal?: AbortSignal) =>
+  send("POST", "/api/profile", profile, signal);
+
+/** The kilos of a saved set. Null removes them. */
+export const saveLoad = (
+  id: Id,
+  load_kg: number | null,
+  signal?: AbortSignal,
+) =>
+  json<LoadResult>(
+    "POST",
+    `/api/history/${encodeURIComponent(id)}/load`,
+    { load_kg },
+    signal,
+  );
+
+export const getRanks = (signal?: AbortSignal) =>
+  json<Ranks>("GET", "/api/ranks", undefined, signal);

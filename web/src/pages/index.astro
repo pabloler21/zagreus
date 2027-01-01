@@ -1,6 +1,7 @@
 ---
 import App from "../layouts/App.astro";
 import Icon from "../components/Icon.astro";
+import RankTemplates from "../components/RankTemplates.astro";
 ---
 
 <App title="Analizar una serie">
@@ -161,9 +162,24 @@ import Icon from "../components/Icon.astro";
     </div>
   </main>
 
+  <dialog id="rank-up" aria-labelledby="rank-up-title">
+    <form method="dialog" class="rank-up">
+      <div id="rank-up-emblem"></div>
+      <p class="muted" id="rank-up-exercise"></p>
+      <h2 class="display-2" id="rank-up-title"></h2>
+      <p class="muted" id="rank-up-position"></p>
+      <p class="muted" id="rank-up-before"></p>
+      <p id="rank-up-missing"></p>
+      <button class="ic-btn ic-btn--primary" autofocus>
+        Seguir
+      </button>
+    </form>
+  </dialog>
+
   <template id="icon-alert">
     <Icon name="alert-triangle" />
   </template>
+  <RankTemplates />
 </App>
 
 <script>
