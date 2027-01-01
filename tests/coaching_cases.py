@@ -330,6 +330,7 @@ def contract_patterns(config, labels):
     found = {}  # id -> pattern
     gap = next((f for f in config.faults if f.measure == "side_gap"), None)
     if gap:
+        gaps = [r for r in labels if r["side_gap_deg"] is not None]
         sides = {
             side: [
                 r
@@ -342,7 +343,7 @@ def contract_patterns(config, labels):
             side: reps
             for side, reps in sides.items()
             if len(reps) >= rules.min_side_reps
-            and len(reps) >= rules.min_side_share * len(labels)
+            and len(reps) >= rules.min_side_share * len(gaps)
         }
         if len(sides) == 1:
             ((side, reps),) = sides.items()

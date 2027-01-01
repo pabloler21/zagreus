@@ -20,7 +20,8 @@ from tests.catalog_cases import (
 from tests.coaching_cases import GOLDEN
 from tests.test_coaching_golden import close
 
-KINDS = {"correct", "hidden", "view", "mirrored", "vertical", "demo"}
+# The demo is a file check: the four original ones live in coaching_cases.
+KINDS = {"correct", "hidden", "view", "mirrored", "vertical"}
 FAULT_KINDS = {"always", "grows", "some", "limit"}
 
 

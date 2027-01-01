@@ -148,27 +148,31 @@ FAULTS = {
     },
 }
 
-# One lost landmark in rep 2 that leaves every rep counted. "turn" hides it all
-# through the turn; "crossing" at the sample that starts the first phase. The
-# last item lists the faults that become null.
+# One landmark lost for one frame: (moment, rep, points, faults that become
+# null). "turn" and "end" are that rep's frame, "start" the recording's first,
+# "crossing" the sample that starts the first phase. Every rep still counts.
 HIDE = {
-    "curl_side": ("crossing", (15,), []),
-    "shoulder_press_front": ("crossing", (15,), []),
-    "squat_side": ("crossing", (27,), []),
-    "bench_side": ("crossing", (15,), []),
-    "incline_press": ("crossing", (15,), []),
-    "push_up": ("turn", (27,), ["hip_sag", "hip_pike"]),
-    "pull_up": ("crossing", (15,), []),
-    "row": ("turn", (27,), ["knee_drive"]),
-    "pulldown": ("crossing", (15,), []),
-    "deadlift": ("turn", (15,), ["bar_away"]),
-    "lunge": ("turn", (28,), ["shallow_lunge"]),
-    "hip_thrust": ("crossing", (25,), []),
-    "lateral_raise": ("turn", (15,), ["bent_elbows"]),
-    "triceps_pushdown": ("crossing", (15,), []),
-    "crunch": ("crossing", (25,), ["rushed"]),
-    "leg_raise": ("turn", (27,), ["bent_knees"]),
+    "curl_side": ("crossing", 2, (15,), []),
+    "shoulder_press_front": ("crossing", 2, (15,), []),
+    "squat_side": ("crossing", 2, (27,), []),
+    "bench_side": ("start", 1, (15,), ["bench_return_drift"]),
+    "incline_press": ("start", 1, (15,), ["wrist_return_drift"]),
+    "push_up": ("turn", 2, (27,), ["hip_sag", "hip_pike"]),
+    "pull_up": ("end", 5, (13,), ["incomplete_hang"]),
+    "row": ("turn", 2, (27,), ["knee_drive"]),
+    "pulldown": ("turn", 2, (15,), ["uneven_pull", "short_pull"]),
+    "deadlift": ("turn", 2, (15,), ["bar_away"]),
+    "lunge": ("turn", 2, (28,), ["shallow_lunge"]),
+    "hip_thrust": ("turn", 2, (27,), ["foot_position"]),
+    "lateral_raise": ("turn", 2, (15,), ["bent_elbows"]),
+    "triceps_pushdown": ("turn", 2, (15,), ["incomplete_extension"]),
+    "crunch": ("crossing", 2, (25,), ["rushed"]),
+    "leg_raise": ("turn", 2, (27,), ["bent_knees"]),
 }
+# Where one lost frame cannot take a single fault and keep the rep: these
+# families need the shoulders, hips and analysed limb at start, turn and end,
+# and all three faults are read there. The case loses a tempo crossing instead.
+NO_FAULT_TO_LOSE = ("curl_side", "shoulder_press_front", "squat_side")
 
 # The fault across the whole demo, and the one that grows.
 DEMOS = {
@@ -270,6 +274,29 @@ def row(v, width):
     return points
 
 
+def to_segment(p, a, b):
+    t = ((p - a) * (b - a).conjugate()).real / abs(b - a) ** 2
+    return abs(p - a - min(1, max(0, t)) * (b - a))
+
+
+def ahead_of(segments, y, distance):
+    """The frontmost point at height y that far from the nearer segment."""
+
+    def gap(x):
+        return min(to_segment(complex(x, y), a, b) for a, b in segments)
+
+    high = max(p.real for segment in segments for p in segment) + distance + 1
+    low = high
+    while gap(low) > distance and low > high - 600:  # step below 2 * distance
+        low -= 0.5
+    if gap(low) > distance:
+        raise AssertionError("the hands are off the leg's height")
+    for _ in range(50):
+        middle = (low + high) / 2
+        low, high = (low, middle) if gap(middle) > distance else (middle, high)
+    return complex(high, y)
+
+
 def deadlift(v, width):
     ankle, points = complex(0, 250), {}
     points[27] = ankle
@@ -277,12 +304,10 @@ def deadlift(v, width):
     hip = points[25] - to(v["trunk"] + v["hip"], THIGH)
     shoulder = hip + to(v["trunk"], TORSO)
     torso(points, shoulder, hip, width)
-    # The hands hang at arm's length, `bar` torsos in front of the hip-ankle line.
+    # The hands hang at arm's length, `bar` torsos in front of the leg.
     y = shoulder.imag + UPPER + FORE
-    line = ankle - hip
-    x = hip.real + (y - hip.imag) / line.imag * line.real
-    x += v["bar"] * TORSO * abs(line) / abs(line.imag)
-    points[15] = complex(x, y)
+    leg = (hip, points[25]), (points[25], ankle)
+    points[15] = ahead_of(leg, y, max(0.3, v["bar"] * TORSO))  # 0.3 px: touching
     points[13] = (shoulder + points[15]) / 2
     feet(points, ankle)
     return points
@@ -485,7 +510,9 @@ def parameters(exercise, count, faults):
                 turn[i] = rest[i] + how[2] * x
             elif kind == "range_rest":
                 rest, turn = values[how[1]]
-                rest[i] = rest[i + 1] = turn[i] + how[2] * x
+                rest[i] = turn[i] + how[2] * x
+                if i == count - 1:
+                    rest[count] = rest[i]
             elif kind == "range_turn":
                 rest, turn = values[how[1]]
                 turn[i] = rest[i] - x
@@ -570,17 +597,25 @@ def fault_value(fault, exercise, values, i, signal, lifting_ms):
     return value
 
 
-def band(samples, rest, turn, end, start_value, peak, end_value):
-    """The 10% crossings. Read with each phase's own amplitude and with the
-    rep's whole range: a case must give the same samples either way."""
-    amplitude = max(start_value, peak, end_value) - min(start_value, peak, end_value)
+def band(samples, rest, turn, end, start_value, peak, end_value, lost=False):
+    """The 10% crossings of the smoothed signal, read three ways that must give
+    the same samples: each phase's own amplitude, the rep's whole range, and the
+    smoothed extremes (below the raw ones when a turn or rest lasts one sample).
+    When a sample of the counted joint is `lost`, its raw value was never seen
+    and only the last reading exists.
+    """
 
-    def read(first, second):
-        u = [abs(s - start_value) / first for s in samples[: turn + 1]]
-        u += [abs(s - end_value) / second for s in samples[turn + 1 :]]
-        # The distance to the peak, in the same unit as the phase's band.
-        far = [abs(s - peak) / first for s in samples[: turn + 1]]
-        far += [abs(s - peak) / second for s in samples[turn + 1 :]]
+    def read(values, bands):
+        """`values` are (start, peak, end); `bands` the two phases' amplitudes."""
+        sides = (values[0], turn + 1), (values[2], len(samples) - turn - 1)
+        u = [
+            abs(s - value) / amplitude
+            for (value, count), amplitude, part in zip(
+                sides, bands, (samples[: turn + 1], samples[turn + 1 :]), strict=True
+            )
+            for s in part[:count]
+        ]
+        far = [abs(s - values[1]) / bands[n > turn] for n, s in enumerate(samples)]
         assert all(
             abs(x - 0.1) > 0.002 for n in range(rest, end) for x in (u[n], far[n])
         )
@@ -590,8 +625,22 @@ def band(samples, rest, turn, end, start_value, peak, end_value):
         d = next(n for n in range(c + 1, len(u)) if u[n] <= 0.1)
         return (a, b), (c, d)
 
-    own = read(abs(peak - start_value), abs(peak - end_value))
-    assert own == read(amplitude, amplitude), (start_value, peak, end_value)
+    def phases_of(values):
+        return read(values, (abs(values[1] - values[0]), abs(values[1] - values[2])))
+
+    top, bottom = (max, min) if peak > start_value else (min, max)
+    seen = (
+        bottom(samples[rest : turn + 1]),
+        top(samples[rest : end + 1]),
+        bottom(samples[turn : end + 1]),
+    )
+    smooth = phases_of(seen)
+    if lost:
+        return smooth
+    own = phases_of((start_value, peak, end_value))
+    values = start_value, peak, end_value
+    amplitude = max(values) - min(values)
+    assert own == read(values, (amplitude, amplitude)) == smooth, (values, own, smooth)
     return own
 
 
@@ -603,8 +652,9 @@ def smoothed(signal):
     ]
 
 
-def rep_label(exercise, values, short, i, signal, times):
-    """`times` is (lowering_ms, lifting_ms, hold_ms); `signal` the rep's samples."""
+def rep_label(exercise, values, short, i, signal, times, cut=False):
+    """`times` is (lowering_ms, lifting_ms, hold_ms); `signal` the rep's observed
+    samples. A `cut` rep has no full rest after it."""
     config = card(exercise)
     lowering, lifting, hold = times
     label = {
@@ -623,6 +673,8 @@ def rep_label(exercise, values, short, i, signal, times):
     faults = {}
     for fault in config.faults:
         value = fault_value(fault, exercise, values, i, signal, lifting)
+        if cut and fault.at == "rest_min":
+            value = None
         faults[fault.id] = None if value is None else rounded(value, fault.unit)
     if config.side == "both_mean":
         sign = 1 if config.rep_starts_at == "max" else -1
@@ -702,9 +754,9 @@ def measured(exercise, measure, points, front):
         below = h.imag > line
         return 180 - angle(s, h, a) if below == (measure == "hip_sag") else 0
     if measure == "wrist_leg":
-        h, a, w = points[23], points[27], points[15]
-        cross = ((a - h).conjugate() * (w - h)).imag
-        return abs(cross) / abs(a - h) / abs(points[11] - h)
+        h, k, a, w = (points[i] for i in (23, 25, 27, 15))
+        near = min(to_segment(w, h, k), to_segment(w, k, a))
+        return near / abs(points[11] - h)
     raise AssertionError(measure)
 
 
@@ -756,6 +808,11 @@ def generate(
     back_view=False,
     hide=None,
     standing=False,
+    stop_at_top=False,
+    cut=False,
+    one_frame=None,
+    lower=None,
+    lift=None,
     back_knee=None,
     card_name=None,
     **_,
@@ -763,6 +820,8 @@ def generate(
     """(keypoints, label) of one set drawn as `exercise`, read as `card_name`."""
     config = card(exercise)
     values, tempo = parameters(exercise, count, faults or {})
+    for spec in tempo:
+        spec.update({k: v for k, v in (("lower", lower), ("lift", lift)) if v})
     for i, knee in (back_knee or {}).items():
         values["back"][1][i] = knee
     short = short if isinstance(short, list) else [short] * count
@@ -782,6 +841,35 @@ def generate(
         track = lead + track
         bounds = [tuple(n + len(lead) for n in b) for b in bounds]
 
+    # One sample at a turn or a rest makes that frame the rep's by construction:
+    # with linear ramps whose slopes differ less than 2 to 1, the centred 200 ms
+    # mean peaks there, also when the sample is lost and interpolated linearly.
+    singles = list(one_frame or [])
+    if hide and hide[0] in ("turn", "end"):
+        singles.append((hide[0], hide[1]))
+    drop = set()
+    for moment, rep in singles:
+        p_at = 1.0 if moment == "turn" else 0.0
+        plateau = [
+            n
+            for n, (i, p, back) in enumerate(track)
+            if i == rep - 1 and p == p_at and (moment == "turn" or back)
+        ]
+        drop.update(plateau[1:])
+    kept = [n for n in range(len(track)) if n not in drop]
+    track = [track[n] for n in kept]
+    bounds = [tuple(sum(k < n for k in kept) for n in b) for b in bounds]
+    if cut:
+        # The recording stops with the last rep a fifth short of its rest.
+        _, turn, _ = bounds[-1]
+        stop = next(n for n in range(turn, len(track)) if track[n][1] < 0.2001)
+        track = track[: stop + 1]
+        bounds[-1] = (*bounds[-1][:2], stop)
+    if stop_at_top:
+        # The recording ends standing: the last rep never comes down.
+        _, turn, _ = bounds.pop()
+        track = track[: turn + 4]
+
     samples = [
         sample(exercise, values, i, p, returning, short, front)
         for i, p, returning in track
@@ -790,24 +878,54 @@ def generate(
     extra = {"tilt": 35 if exercise == "incline_press" else 5}
     drawn = [figure({**v, **extra}, width) for v in samples]
     signal = [v["signal"] for v in samples]
-    q = smoothed(signal)
-
-    crossings = []
-    for rest, turn, end in bounds:
-        ends = signal[rest], signal[turn], signal[end]
-        crossings.append(band(q, rest, turn, end, *ends))
 
     # frame index -> landmarks lost there
     lost, null_phase, null_faults = {}, {}, {}
     if hide:
-        rep, moment, points, nulls = hide
-        if moment == "turn":
-            hidden = [n for n, (i, p, _) in enumerate(track) if i == rep - 1 and p == 1]
-        else:
-            hidden = [crossings[rep - 1][0][0]]
-            null_phase[rep] = first
-        lost = dict.fromkeys(hidden, points)
+        moment, rep, points, nulls = hide
+        rest, turn, end = bounds[rep - 1]
+        frame = {"turn": turn, "end": end, "start": 0, "crossing": None}[moment]
         null_faults[rep] = nulls
+        if frame is not None:
+            lost[frame] = points
+    joint = {
+        "elbow": (11, 13, 15),
+        "knee": (23, 25, 27),
+        "hip": (11, 23, 25),
+        "armpit": (23, 11, 13),
+    }[config.joint]
+    sides = (0, 1) if config.side == "both_mean" else (0,)
+    # (side, frame) where the counted joint is not seen.
+    unseen = {
+        (side, n)
+        for n, points in lost.items()
+        for side in sides
+        if {j + side for j in joint} & set(points)
+    }
+    observed = [
+        None if any((side, n) in unseen for side in sides) else s
+        for n, s in enumerate(signal)
+    ]
+    filled = list(signal)
+    for n, s in enumerate(observed):
+        if s is None and 0 < n < len(signal) - 1:
+            filled[n] = (signal[n - 1] + signal[n + 1]) / 2
+    # A recording never opens or closes on an interpolated value.
+    first_seen = next(n for n, s in enumerate(observed) if s is not None)
+    last_seen = max(n for n, s in enumerate(observed) if s is not None)
+    q = [0] * first_seen + smoothed(filled[first_seen : last_seen + 1])
+    q += [q[-1]] * (len(signal) - len(q))
+
+    crossings = []
+    for rest, turn, end in bounds:
+        rest, end = max(rest, first_seen), min(end, last_seen)
+        ends = signal[rest], signal[turn], signal[end]
+        crossings.append(
+            band(q[: last_seen + 1], rest, turn, end, *ends, lost=bool(unseen))
+        )
+    if hide and hide[0] == "crossing":
+        lost[crossings[hide[1] - 1][0][0]] = hide[2]
+        null_phase[hide[1]] = first
 
     labels = []
     for i, ((rest, turn, end), ((a, b), (c, d))) in enumerate(
@@ -823,12 +941,18 @@ def generate(
         if i + 1 in null_phase:
             duration[null_phase[i + 1]] = hold = None
         times = duration["lowering"], duration["lifting"], hold
-        label = rep_label(exercise, values, short[i], i, signal[rest : end + 1], times)
+        seen = [s for s in observed[rest : end + 1] if s is not None]
+        cut_here = cut and i == len(bounds) - 1
+        label = rep_label(exercise, values, short[i], i, seen, times, cut_here)
         check(exercise, drawn, front[i], rest, turn, end, label)
         if null_faults.get(i + 1):
             faults_now = dict(label["faults"])
             faults_now.update(dict.fromkeys(null_faults[i + 1]))
             finish(config, label, faults_now)
+        for side, name in enumerate(("left", "right")):
+            if (side, turn) in unseen and config.side == "both_mean":
+                label[name + "_deg"] = None
+                label["side_gap_deg"] = label["short_side"] = None
         labels.append(label)
 
     frames = []
@@ -927,7 +1051,7 @@ def sometimes(exercise, id_):
     how, bad, _ = FAULTS[exercise][id_]
     if how[0] in ("rest", "rests"):
         return [None, None, bad, None, None, None], [2, 3]
-    reps = [1, 4] if how[0] == "range_rest" else [2, 4]
+    reps = [2, 4]
     return [bad if i + 1 in reps else None for i in range(5)], reps
 
 
@@ -977,8 +1101,11 @@ def exercise_specs(exercise):
                 faults={id_: value},
                 limit=value,
             )
-    moment, points, nulls = HIDE[exercise]
-    add("hidden", "hidden", hide=(2, moment, points, nulls))
+    # A one-sample turn needs other ramps to keep the samples off the 10% band.
+    one_sample = HIDE[exercise][0] == "turn"
+    lift = 867 if exercise in ("push_up", "lunge") else 800
+    timing = {"lower": 1200, "lift": lift} if one_sample else {}
+    add("hidden", "hidden", hide=HIDE[exercise], **timing)
     front = exercise in FRONT
     add("view", "view", width=0.3 if front else 0.8)
     first = card(exercise).faults[0].id
@@ -992,9 +1119,39 @@ def own_specs():
     def case(exercise, name, **spec):
         return name, {"exercise": exercise, "kind": "own", **spec}
 
-    return dict(
+    cuts = {
+        f"cat_{exercise}_cut": {
+            "exercise": exercise,
+            "kind": "own",
+            "count": 6,
+            "cut": True,
+            # 22 samples down keeps the last, cut phase clear of the 10% band.
+            "lower": 1467 if exercise == "pull_up" else None,
+        }
+        for exercise in ("squat_side", "push_up", "pull_up", "lunge", "bench_side")
+    }
+    rests = [
+        case(
+            exercise,
+            f"cat_{exercise}_lost_rest",
+            one_frame=[("end", 2)],
+            hide=("end", 2, (15,), []),
+            steady=True,
+        )
+        for exercise in ("push_up", "row", "triceps_pushdown")
+    ]
+    return cuts | dict(
         [
+            *rests,
             case("deadlift", "cat_deadlift_standing_start", standing=True),
+            # Known limit: standing at both ends, only floor-top-floor counts.
+            case(
+                "deadlift",
+                "cat_deadlift_standing_both",
+                standing=True,
+                stop_at_top=True,
+            ),
+            case("deadlift", "cat_deadlift_bar_touching", faults={"bar_away": 0}),
             # The front knee is the shallow one, on reps led by the right leg.
             case(
                 "lunge",
@@ -1009,7 +1166,9 @@ def own_specs():
                 "lunge",
                 "cat_lunge_alternating_hidden",
                 front=["left", "right", "left", "right", "left"],
-                hide=(2, "turn", (26, 28), ["shallow_lunge"]),
+                hide=("turn", 2, (26, 28), ["shallow_lunge"]),
+                lower=1200,
+                lift=867,
             ),
             case("bench_side", "cat_incline_press_flat", card_name="incline_press"),
             case("incline_press", "cat_bench_side_inclined", card_name="bench_side"),
@@ -1086,6 +1245,20 @@ def build(name):
             assert (fault.id in r["flags"]) is beyond, (name, r)
     if spec["kind"] == "hidden":
         assert "steady" not in ids, (name, ids)
+        assert len(label["reps"]) == 5, (name, label["reps"])
+        nulls = [list(r["faults"].values()).count(None) for r in label["reps"]]
+        if spec["exercise"] in NO_FAULT_TO_LOSE:
+            assert not any(nulls), (name, nulls)
+        else:
+            assert max(nulls) and all(n < 3 for n in nulls), (name, nulls)
+    if spec.get("cut"):
+        assert len(label["reps"]) == 6, name
+        assert not any(i.startswith("fault_grows") for i in ids), (name, ids)
+        for fault in card(spec["exercise"]).faults:
+            if fault.at == "rest_min":
+                assert label["reps"][-1]["faults"][fault.id] is None, name
+    if spec.get("stop_at_top"):
+        assert len(label["reps"]) == 4, name
     return kp, label
 
 
