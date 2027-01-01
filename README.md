@@ -1,8 +1,8 @@
 # Zagreus
 
-Zagreus is an experimental Flutter app that records one exercise set, counts repetitions and shows technique feedback after recording ends. The interface is in Spanish. Analysis and history run locally. You can explore five simulated examples without a camera, account or API key.
+Zagreus is an experimental Flutter app that records one exercise set, counts repetitions and shows technique feedback after recording ends. The interface is in Spanish. Analysis and history run locally. The mobile app has a simulated example of each of its 16 exercises, without a camera, account or API key.
 
-**Development status** — The shared rules have been tested on synthetic keypoints. The Flutter analysis path has also processed an animated press through MediaPipe on Windows. On an Android 16 emulator, the debug APK recorded an animated shoulder press from a virtual camera and recognized it locally. The [emulator guide](app/README.md#android-emulator) covers this test. The iOS build and physical device trials remain pending. Verify camera orientation, performance and accuracy on people before relying on these measurements. There is no production release in this repository.
+**Development status** — The shared rules have been tested on synthetic keypoints. The Flutter analysis path has also processed an animated press through MediaPipe on Windows. On an Android 16 emulator, the debug APK recorded animated clips of a shoulder press, a curl, a lateral raise and a leg raise from a virtual camera and counted them locally. The [emulator guide](app/README.md#android-emulator) covers this test. The iOS build and physical device trials remain pending. Verify camera orientation, performance and accuracy on people before relying on these measurements. There is no production release in this repository.
 
 ## Try it without filming anyone
 
@@ -28,25 +28,37 @@ The preparation command verifies the model hash and copies the YAML files and si
 With the appropriate platform toolchain installed, use `flutter doctor` and `flutter devices`, then run `flutter run -t lib/main.dart` from `app/`. For Android, use a device with Android 9 (API 28) or later and install the Android SDK with accepted licenses. iOS requires macOS, Xcode and device signing. The [mobile guide](app/README.md) lists the other development commands.
 
 1. Read the experimental feedback notice. Use **Probar sin cámara** first. Examples stay out of the history.
-2. When ready for a real trial, frame one person with the full body visible. Choose the camera view in the table. The app picks the exercise after recording. A set recorded without choosing an exercise first asks you to confirm a bench press before it shows a score or saves a summary, because the video cannot identify the variant or the equipment.
+2. When ready for a real trial, frame one person with the full body visible. Use the camera view in the table. Choose the exercise under **Ejercicios**, or record without choosing and confirm it afterwards.
 3. Open **Cómo ubicar la cámara** for framing instructions. **Grabar serie** opens the preview. Tap **Empezar a grabar** when ready, then **Terminar serie**. Recording stops automatically after 60 seconds. Keep the app in the foreground.
 4. Review the count, experimental score and technique cues. Play the video or tap a rep to jump to its turn. Use the top arrow, Android Back or **Volver al inicio** to leave the report. The video is temporary. **Historial** keeps summaries of recognized and manually logged sets.
 5. Try the flow in airplane mode and check that history survives a restart. The optional coach is under **Ajustes**. Local analysis works without it.
 
-| Exercise | Camera | Experimental measurement |
+| Exercise | Camera | Scored signal (experimental) |
 | --- | --- | --- |
-| Biceps curl | Side | Change in the visible upper arm's angle relative to the torso |
-| Shoulder press | Front | Gap between the two elbow angles at the turn |
-| Squat | Side | Visible knee angle at the bottom of the movement |
-| Bench press | Side | Change in the shoulder-to-wrist direction between the high start and high end of a rep |
+| Bench press, incline press | Side | Change in the shoulder-to-wrist direction between the start and the end of a rep |
+| Push-up | Side | Hip drop below the shoulder-to-ankle line at the bottom |
+| Pull-up | Front or back | Elbow angle at the top |
+| Bent-over row | Side | Change in torso lean during the pull |
+| Lat pulldown | Front | Gap between the two elbow angles at the bottom |
+| Squat | Side | Visible knee angle at the bottom |
+| Deadlift | Side | Extra torso lean as the lift starts |
+| Lunge | Side | Front knee angle at the bottom |
+| Hip thrust | Side | Hip angle at the top |
+| Shoulder press | Front | Gap between the two elbow angles at the top |
+| Lateral raise | Front | Gap between the two arm angles at the top |
+| Biceps curl, triceps pushdown | Side | Change in the upper arm's angle relative to the torso |
+| Crunch | Side | Range of the hip angle |
+| Leg raise | Side | Hip angle at the top |
 
-**Ejercicios** groups 16 exercises by muscle group. Only the four marked **Experimental** support camera analysis. Selecting one before recording adds a consistency check. A different detected exercise receives no score or automatic history entry. The remaining 12 have framing guides and manual logging only. Every exercise can be logged by hand. For example, select **Pecho → Press inclinado → Registrar serie manual** to record reps and optional load without a score.
+Every exercise has two more measurements that are reported and marked per rep without lowering the score, such as an incomplete extension or a torso that sways.
 
-The bench press replay draws the path of the visible wrist, with separate strokes for the descent and the ascent. It follows the wrist, not the bar. It does not measure chest contact, bar position, symmetry or distance in centimeters. A rep keeps its count and loses its score when the start or end is hidden. The bench press rule has only been tested on synthetic keypoints, never on video of a person.
+**Ejercicios** groups the 16 exercises by muscle group. Choosing one before recording tells the engine what to check: the movement and the view must still fit it, otherwise there is no score and nothing is saved. Without a choice, the app lists the exercises that fit and asks which one it was before showing a score or saving, because several look alike on video. Every exercise can also be logged by hand. For example, select **Pecho → Press inclinado → Registrar serie manual** to record reps and optional load without a score.
+
+The bench press replay draws the path of the visible wrist, with separate strokes for the descent and the ascent. It follows the wrist, not the bar. It does not measure chest contact, bar position, symmetry or distance in centimeters. A rep keeps its count and loses its score when the start or end is hidden. The bench press, incline press and hip thrust rules have only been tested on synthetic keypoints, never on a usable video.
 
 ## What the report describes
 
-Besides the scored signal, each repetition gets a lowering time, a lifting time, the pause at the turn and the range of the main joint angle. Curls and squats add the torso lean, and the shoulder press adds each elbow angle and which arm stopped shorter. The app then looks for patterns across the set: one side shorter, a deviation that grows, a range that shrinks, a torso that sways, a short lowering or lifting phase, and a tempo that changes. It writes them in **Qué pasó en la serie** with the reps and numbers involved, offline. A set of four or more reps with nothing missing, no patterns and no flagged reps is described as even, which compares its beginning with its end. That is not a statement about good technique.
+Besides the scored signal, each repetition gets a lowering time, a lifting time, the pause at the turn and the range of the main joint angle. Side views add the torso lean, and exercises that use both arms add each arm's angle and which one stopped shorter. Each exercise also gets its three measurements per rep. The app then looks for patterns across the set: a measurement past its limit in every rep or in some, one that grows, one side shorter, a deviation that grows, a range that shrinks, a torso that sways, a short lowering or lifting phase, and a tempo that changes. It writes them in **Qué pasó en la serie** with the reps and numbers involved, offline. A set of four or more reps with nothing missing, no patterns and no flagged reps is described as even, which compares its beginning with its end. That is not a statement about good technique.
 
 None of this changes the score. The limits live in [rules/coaching.yaml](rules/coaching.yaml) and are development hypotheses tested on synthetic points only. At 15 frames per second a phase time can be off by up to about 0.13 s, so patterns need larger changes over several reps. A hidden joint leaves the affected value empty instead of zero.
 

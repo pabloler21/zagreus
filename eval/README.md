@@ -8,6 +8,8 @@ The `bench_*` cases come from `tests/bench_cases.py`, a two-link arm with prescr
 
 The `coach_*` cases come from `tests/coaching_cases.py`: even, fast, drifting, three-rep, paused and partly hidden sets for each exercise, plus values below, at and above each limit in `rules/coaching.yaml`. `coaching_labels.json` is derived from the generator's parameters, never from the engine. `coach_reference.json` pins the exact Python output so the Dart port must equal it. It is not a source of labels. Rebuild it with `uv run python -m tests.test_coaching_golden --reference` after an intended change, and check the labels first.
 
+The `cat_*` cases come from `tests/catalog_cases.py` and cover the 16 exercises: an even set, each fault in the whole set, each fault that grows, values just inside each limit, hidden points, cut recordings and a wrong view. Labels in `catalog_labels.json` come from the generator's parameters, never from the engine. Known limits: a deadlift set that starts and ends standing counts one rep less, and the wrist-to-leg limit has not been checked on people.
+
 ## Optional pixel test
 
 Use a synthetic front-view shoulder press clip on local disk. The development check used the animated seated dumbbell press from [workout-free-videos](https://github.com/namnq/workout-free-videos). Keep the video and raw frame data outside version control.
