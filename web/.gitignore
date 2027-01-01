@@ -1,0 +1,13 @@
+# build output
+dist/
+# generated types
+.astro/
+
+node_modules/
+npm-debug.log*
+
+# wasm and pose model, copied by scripts/copy-mediapipe.mjs
+public/mediapipe/
+
+.env
+.env.production

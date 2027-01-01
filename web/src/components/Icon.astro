@@ -1,0 +1,15 @@
+---
+// Tabler Icons, outline (MIT, see src/icons/LICENSE).
+const files = import.meta.glob<string>("../icons/*.svg", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+interface Props {
+  name: string;
+}
+const svg = files[`../icons/${Astro.props.name}.svg`];
+if (!svg) throw new Error(`unknown icon: ${Astro.props.name}`);
+---
+
+<Fragment set:html={svg.replace("<svg", '<svg aria-hidden="true"')} />

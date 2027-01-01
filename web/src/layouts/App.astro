@@ -1,0 +1,44 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es-AR" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} · Zagreus</title>
+  </head>
+  <body class="ic-root">
+    <header class="bar">
+      <a class="bar__brand" href="/">
+        ZAGREUS
+      </a>
+      <span class="bar__quota" id="quota" aria-live="polite"></span>
+      <nav aria-label="Cuenta">
+        <a class="ic-btn ic-btn--ghost" href="/cuenta" id="nav-account" hidden>
+          Historial y cuenta
+        </a>
+        <a class="ic-btn ic-btn--ghost" href="/entrar" data-login hidden>
+          Entrar
+        </a>
+        <a class="ic-btn ic-btn--secondary" href="/entrar" data-login hidden>
+          Crear cuenta
+        </a>
+      </nav>
+    </header>
+    <slot />
+    <footer class="foot">
+      <p>Esto es feedback de técnica, no consejo médico.</p>
+      <a href="/terminos">Términos</a>
+      <a href="/privacidad">Privacidad</a>
+    </footer>
+  </body>
+</html>

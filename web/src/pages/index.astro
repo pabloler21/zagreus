@@ -1,0 +1,168 @@
+---
+import App from "../layouts/App.astro";
+import Icon from "../components/Icon.astro";
+---
+
+<App title="Analizar una serie">
+  <main class="page" id="terms" hidden>
+    <h1>Antes de empezar</h1>
+    <section>
+      <p>
+        Zagreus mira una serie de ejercicio, cuenta las repeticiones y te dice
+        qué corregir. Es una orientación técnica en etapa experimental, no un
+        consejo médico.
+      </p>
+      <p>Si algo duele, pará y consultá a un profesional.</p>
+      <p>
+        Tu video no sale de esta computadora. A nuestro servidor van solo los
+        puntos del cuerpo que se detectan en él, y no se guardan.
+      </p>
+    </section>
+    <form id="terms-form">
+      <label class="check">
+        <input type="checkbox" id="terms-check" required />
+        <span>
+          Leí y acepto los{" "}
+          <a href="/terminos" target="_blank">
+            términos de uso
+          </a>{" "}
+          y la{" "}
+          <a href="/privacidad" target="_blank">
+            política de privacidad
+          </a>
+          .
+        </span>
+      </label>
+      <p class="notice" id="terms-error" role="alert" hidden></p>
+      <div>
+        <button class="ic-btn ic-btn--primary">Continuar</button>
+      </div>
+    </form>
+  </main>
+
+  <main class="work" id="work" hidden>
+    <section class="stage" aria-label="Video">
+      <div class="frame" id="frame">
+        <video id="video" playsinline muted hidden></video>
+        <canvas id="overlay" hidden></canvas>
+        <div class="frame__empty" id="empty">
+          <h1 class="display-2">Analizá una serie</h1>
+          <div class="row">
+            <button class="ic-btn ic-btn--primary" id="use-camera">
+              <Icon name="camera" />
+              Usar la cámara
+            </button>
+            <button class="ic-btn ic-btn--secondary" id="use-file">
+              <Icon name="upload" />
+              Elegir un video
+            </button>
+          </div>
+          <p class="muted">Una sola persona, hasta 60 segundos.</p>
+        </div>
+        <div class="frame__chip" id="clock" role="timer" hidden></div>
+        <div
+          class="frame__count"
+          id="countdown"
+          aria-live="assertive"
+          hidden
+        ></div>
+      </div>
+      <input type="file" id="file" accept="video/*" hidden />
+
+      <div class="row row--end" id="live-controls" hidden>
+        <div class="row">
+          <button class="ic-btn ic-btn--primary" id="record">
+            Empezar a grabar
+          </button>
+          <button class="ic-btn ic-btn--ghost" id="close-camera">
+            Cerrar la cámara
+          </button>
+        </div>
+        <label id="camera-choice" hidden>
+          <span class="visually-hidden">Cámara</span>
+          <select class="pick" id="cameras"></select>
+        </label>
+      </div>
+      <div class="row" id="recording-controls" hidden>
+        <button class="ic-btn ic-btn--primary" id="finish">
+          Terminar y analizar
+        </button>
+        <button class="ic-btn ic-btn--ghost" id="discard">
+          Descartar
+        </button>
+      </div>
+      <div class="row" id="file-controls" hidden>
+        <button class="ic-btn ic-btn--primary" id="analyze">
+          Analizar
+        </button>
+        <button class="ic-btn ic-btn--ghost" id="other-file">
+          Elegir otro video
+        </button>
+      </div>
+
+      <div id="player" hidden>
+        <div class="row">
+          <button class="icon-btn" id="play" aria-label="Reproducir">
+            <span data-icon="play">
+              <Icon name="player-play" />
+            </span>
+            <span data-icon="pause" hidden>
+              <Icon name="player-pause" />
+            </span>
+          </button>
+          <input
+            class="scrub"
+            id="scrub"
+            type="range"
+            min="0"
+            step="10"
+            aria-label="Momento del video"
+          />
+          <span class="time" id="time"></span>
+          <button class="ic-btn ic-btn--ghost" id="slow" aria-pressed="false">
+            Cámara lenta
+          </button>
+        </div>
+        <div
+          class="timeline"
+          id="timeline"
+          role="group"
+          aria-label="Repeticiones"
+        ></div>
+      </div>
+      <p class="guide" id="guide" aria-live="polite"></p>
+    </section>
+
+    <aside class="rail" aria-label="Ejercicio y resultado">
+      <div class="panel" id="panel-exercise">
+        <h2 class="heading" id="exercise-title">
+          Ejercicio
+        </h2>
+        <fieldset
+          class="exercises"
+          id="exercises"
+          aria-labelledby="exercise-title"
+        ></fieldset>
+      </div>
+      <div class="panel" id="panel-other" tabindex="-1" hidden></div>
+    </aside>
+  </main>
+
+  <main class="page page--narrow" id="offline" hidden>
+    <h1>No pudimos conectarnos</h1>
+    <p class="muted" id="offline-text"></p>
+    <div>
+      <button class="ic-btn ic-btn--primary" id="retry">
+        Reintentar
+      </button>
+    </div>
+  </main>
+
+  <template id="icon-alert">
+    <Icon name="alert-triangle" />
+  </template>
+</App>
+
+<script>
+  import "../app/workspace";
+</script>

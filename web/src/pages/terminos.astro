@@ -1,0 +1,45 @@
+---
+// DRAFT: a lawyer reviews this text before publishing (see server/settings.py for the version).
+import App from "../layouts/App.astro";
+---
+
+<App title="Términos de uso">
+  <main class="page">
+    <h1>Términos de uso</h1>
+    <p class="muted">Versión de prueba, pendiente de revisión legal.</p>
+    <section>
+      <h2 class="heading">Qué es</h2>
+      <p>
+        Zagreus analiza el video de una serie de ejercicio y devuelve una
+        orientación técnica automática. Es una medición experimental hecha con
+        una sola cámara: puede contar mal, no ver un error o marcar uno que no
+        existe.
+      </p>
+    </section>
+    <section>
+      <h2 class="heading">Qué no es</h2>
+      <p>
+        No es un consejo médico, un diagnóstico ni un plan de entrenamiento. Si
+        algo duele, pará y consultá a un profesional.
+      </p>
+    </section>
+    <section>
+      <h2 class="heading">Tu uso</h2>
+      <ul>
+        <li>Usá videos tuyos, o de alguien que te dio permiso.</li>
+        <li>Hay un cupo de análisis, que se muestra en pantalla.</li>
+        <li>No intentes saltear los límites ni interferir con el servicio.</li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="heading">Código abierto</h2>
+      <p>
+        El código de Zagreus se publica con licencia Apache 2.0, sin garantías.
+      </p>
+    </section>
+  </main>
+</App>
+
+<script>
+  import "../app/shell";
+</script>
