@@ -50,8 +50,32 @@ function celebrate(
   $("rank-up-exercise").textContent = exercise;
   $("rank-up-title").textContent = rankLabel(after);
   $("rank-up-position").textContent = position(after);
-  $("rank-up-before").textContent = before ? `Antes: ${rankLabel(before)}` : "";
-  $("rank-up-missing").textContent = missing(after);
+  const step = (id: string, ...lines: HTMLElement[]) =>
+    el("li", {}, emblem(id), el("div", {}, ...lines));
+  const quiet = (text: string) => el("p", { className: "small muted" }, text);
+  const { next } = after;
+  // `position` counts from 1, so it is also the index of the rank above.
+  const above = next?.name === after.name ? after.id : RANK_IDS[after.position];
+  $("rank-up-steps").replaceChildren(
+    ...(before
+      ? [
+          step(
+            before.id,
+            quiet("Rango anterior"),
+            el("p", {}, rankLabel(before)),
+          ),
+        ]
+      : []),
+    ...(next
+      ? [
+          step(
+            above,
+            el("p", {}, missingLabel(after)),
+            quiet("de máximo estimado"),
+          ),
+        ]
+      : []),
+  );
   const dialog = $<HTMLDialogElement>("rank-up");
   dialog.onclose = () => back.focus();
   dialog.showModal();

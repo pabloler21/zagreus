@@ -713,23 +713,41 @@ dialog::backdrop {
 }
 .ladder li {
   display: grid;
+  grid-template-rows: 80px auto 16px;
   justify-items: center;
-  align-content: start;
-  gap: var(--space-1);
-  padding: 2px;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* A filled square for each rank reached, an empty one for those ahead. */
+.ladder li::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+}
+.ladder .is-ahead {
   color: var(--ink-muted);
 }
-.ladder .emblem {
-  width: 32px;
-  height: 32px;
+.ladder .is-ahead .emblem {
+  width: 40px;
+  height: 40px;
+  color: var(--line-strong);
 }
-/* A frame and heavier text, never colour alone. */
+.ladder .is-ahead::after {
+  border-color: var(--line-strong);
+  background: none;
+}
 .ladder [aria-current="true"] {
-  padding: 0;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
-  font-weight: 600;
+  font: var(--text-body-strong);
+}
+.ladder [aria-current="true"] .emblem {
+  width: 80px;
+  height: 80px;
+}
+.ladder [aria-current="true"]::after {
+  width: 16px;
+  height: 16px;
 }
 .about {
   display: grid;
@@ -784,18 +802,36 @@ dialog::backdrop {
   gap: var(--space-2);
   text-align: center;
 }
-.rank-up .emblem {
-  width: 144px;
-  height: 144px;
+#rank-up-emblem .emblem {
+  width: 160px;
+  height: 160px;
 }
-.rank-up p:empty {
-  display: none;
+.rank-up__steps {
+  width: 100%;
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.rank-up__steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.rank-up__steps li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.rank-up__steps .emblem {
+  width: 40px;
+  height: 40px;
 }
 .rank-up .ic-btn {
-  margin-top: var(--space-3);
+  width: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .rank-up .emblem {
+  #rank-up-emblem .emblem {
     animation: settle 400ms ease-out;
   }
 }
@@ -865,6 +901,11 @@ dialog::backdrop {
   text-underline-offset: 6px;
 }
 @media (forced-colors: active) {
+  .ladder li:not(.is-ahead)::after {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: CanvasText;
+  }
   .timeline button > span,
   .timeline .is-flagged > span,
   .timeline .is-flagged b::before,

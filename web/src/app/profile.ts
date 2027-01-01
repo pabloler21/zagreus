@@ -103,15 +103,19 @@ function paintRanks(ranks: Ranks): void {
   );
   $("lifts").replaceChildren(...lifts.map(lift));
   $("ladder").replaceChildren(
-    ...ladder.map(({ id, name }) => {
+    ...ladder.map(({ id, name }, i) => {
       const mine = id === overall?.id;
+      const ahead = i >= (overall?.position ?? 0);
       const step = el(
         "li",
-        {},
+        { className: ahead ? "is-ahead" : "" },
         emblem(id),
         el("span", {}, name),
-        mine &&
-          el("span", { className: "visually-hidden" }, "(tu rango general)"),
+        el(
+          "span",
+          { className: "visually-hidden" },
+          mine ? "tu rango general" : ahead ? "por alcanzar" : "alcanzado",
+        ),
       );
       if (mine) step.setAttribute("aria-current", "true");
       return step;

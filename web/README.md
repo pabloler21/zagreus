@@ -36,3 +36,4 @@ send the session cookie.
 | `src/pages/`, `src/layouts/` | Astro pages                                            |
 | `src/styles/`                | Layout over the shared `design/` tokens and components |
 | `src/icons/`                 | Tabler Icons, outline, MIT                             |
+| `src/ranks/`                 | The nine rank emblems, drawn for Zagreus               |
