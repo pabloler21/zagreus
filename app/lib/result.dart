@@ -24,6 +24,10 @@ class Result extends StatefulWidget {
   final String? tempo, loadLabel;
   final String path;
 
+  /// The strength rank of the saved set, for an exercise that has one. It
+  /// carries the load button.
+  final Widget? rank;
+
   /// Without a store there is no coach. [entryId] is null for a set that was
   /// not saved, which then sends neither load nor history.
   final History? store;
@@ -46,6 +50,7 @@ class Result extends StatefulWidget {
     this.entryId,
     this.coach = requestCoach,
     this.previous,
+    this.rank,
   });
 
   @override
@@ -122,7 +127,7 @@ class _ResultState extends State<Result> {
             gap,
             Text(tempo, style: const TextStyle(color: muted)),
           ],
-          if (widget.editLoad != null)
+          if (widget.editLoad != null && widget.rank == null)
             TextButton(
               onPressed: widget.editLoad,
               child: Text(widget.loadLabel!),
@@ -200,6 +205,7 @@ class _ResultState extends State<Result> {
       ],
       const SizedBox(height: 12),
       RepStrip(report, active, video && !videoFailed ? showRep : null),
+      if (widget.rank case final rank?) ...[gap, rank],
       if (report.score case final score?) ...[
         gap,
         Wrap(

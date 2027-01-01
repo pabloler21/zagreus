@@ -5,7 +5,7 @@ import 'workout.dart';
 class LocalHistory extends History {
   late final Future<Database> _db = openDatabase(
     'zagreus.db',
-    version: 4,
+    version: 5,
     onUpgrade: (db, oldVersion, newVersion) => _run(db, migration(oldVersion)),
     onCreate: (db, version) => _run(db, migration(0)),
   );
@@ -32,6 +32,10 @@ class LocalHistory extends History {
       'CREATE TABLE profile(id INTEGER PRIMARY KEY CHECK(id=1),height_cm REAL,weight_kg REAL,weighed_at TEXT,age INTEGER,sex TEXT)',
     ],
     if (from < 4) 'ALTER TABLE sets ADD COLUMN coaching TEXT',
+    if (from < 5) ...[
+      'ALTER TABLE sets ADD COLUMN strength_kg REAL',
+      'ALTER TABLE sets ADD COLUMN reference_kg REAL',
+    ],
   ];
 
   static Future<void> _run(Database db, List<String> statements) async {
@@ -71,11 +75,23 @@ class LocalHistory extends History {
             : load.perSide
             ? 1
             : 0,
+        'strength_kg': null,
+        'reference_kg': null,
       },
       where: 'id = ?',
       whereArgs: [id],
     );
     if (count != 1) throw StateError('Missing set');
+  }
+
+  @override
+  Future<void> setMark(Entry read, RankMark mark) async {
+    await (await _db).update(
+      'sets',
+      {'strength_kg': mark.strengthKg, 'reference_kg': mark.referenceKg},
+      where: 'id = ? AND strength_kg IS NULL AND load_kg = ? AND per_side = 0',
+      whereArgs: [read.id, read.load!.kg],
+    );
   }
 
   Future<int?> _preference(String key) async =>

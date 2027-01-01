@@ -2,26 +2,31 @@ import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
 import 'exercise_page.dart';
+import 'fold.dart';
 import 'main_fault.dart';
 import 'marks.dart';
 import 'offline.dart';
 import 'press_guide.dart';
 import 'profile.dart';
 import 'provider.dart';
+import 'rank.dart';
+import 'standings.dart';
+import 'strength.dart';
 import 'style.dart';
 import 'workout.dart';
 
-typedef _Last = ({Entry entry, String name, String? cue});
+typedef _Last = ({Entry entry, String name, String? cue, Placement? rank});
 
 class StartPage extends StatefulWidget {
   final History history;
-  final VoidCallback capture;
+  final VoidCallback capture, openRanks;
 
   /// Changes when a set may have been written down: home reads it again.
   final int visit;
   const StartPage(
     this.history, {
     required this.capture,
+    required this.openRanks,
     this.visit = 0,
     super.key,
   });
@@ -58,13 +63,28 @@ class _StartPageState extends State<StartPage> {
               ? null
               : (await loadCards())[entry.exercise];
           final fault = card == null ? null : mainFault(card, coaching!.reps);
-          last = (entry: entry, name: name, cue: fault?.cue);
+          last = (
+            entry: entry,
+            name: name,
+            cue: fault?.cue,
+            rank: await rankOf(entry.exercise),
+          );
         }
       }
     } catch (_) {
       // The empty home still records.
     }
     if (mounted) setState(() => read = (last,));
+  }
+
+  /// A failure only leaves home without a rank.
+  Future<Placement?> rankOf(String exercise) async {
+    try {
+      if (!(await loadStrength()).exercises.contains(exercise)) return null;
+      return (await loadStandings(widget.history)).lifts[exercise];
+    } catch (_) {
+      return null;
+    }
   }
 
   Widget get wordmark => const FittedBox(
@@ -99,7 +119,7 @@ class _StartPageState extends State<StartPage> {
 
   /// The figure takes what the text leaves; with large text the page scrolls.
   Widget lastSet(_Last last) {
-    final (:entry, :name, :cue) = last;
+    final (:entry, :name, :cue, :rank) = last;
     final reps = '${entry.reps} ${entry.reps == 1 ? "rep" : "reps"}';
     return CustomScrollView(
       slivers: [
@@ -136,7 +156,13 @@ class _StartPageState extends State<StartPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(cue ?? '$name, $reps', style: headline),
-                gap,
+                if (rank == null)
+                  gap
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: rankLink(rank, name),
+                  ),
                 record,
               ],
             ),
@@ -145,6 +171,33 @@ class _StartPageState extends State<StartPage> {
       ],
     );
   }
+
+  /// Quiet on purpose: what a rank is and how far the next one is belong to
+  /// the profile, where this leads.
+  Widget rankLink(Placement rank, String name) => TextButton(
+    onPressed: widget.openRanks,
+    style: TextButton.styleFrom(
+      foregroundColor: muted,
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(0, 48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+    ),
+    child: Row(
+      spacing: 10,
+      children: [
+        Emblem(rank.id, size: 24),
+        Expanded(
+          child: Text(
+            'Tu rango en ${name.toLowerCase()}',
+            semanticsLabel:
+                'Tu rango en ${name.toLowerCase()}: '
+                '${rankLabel(rank.name, rank.division)}',
+          ),
+        ),
+        const Glyph(Mark.next),
+      ],
+    ),
+  );
 
   Widget empty(BuildContext context) {
     final height = MediaQuery.sizeOf(context).height;
@@ -177,48 +230,165 @@ class _StartPageState extends State<StartPage> {
   }
 }
 
-class ProfileTab extends StatelessWidget {
+class ProfileTab extends StatefulWidget {
   final History history;
   const ProfileTab(this.history, {super.key});
+  @override
+  State<ProfileTab> createState() => _ProfileTabState();
+}
+
+class _ProfileTabState extends State<ProfileTab> {
+  /// Null while reading and after a failure: the tab then has no ranks.
+  (Standings, Map<String, Exercise>)? read;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    (Standings, Map<String, Exercise>)? found;
+    try {
+      found = (await loadStandings(widget.history), await loadCatalog());
+    } catch (_) {
+      // The links below still work.
+    }
+    if (mounted) setState(() => read = found);
+  }
+
+  static String needed(List<String> missing) {
+    final names = [
+      for (final id in missing)
+        const {
+          'weight': 'tu peso',
+          'age': 'tu edad',
+          'sex': 'tu sexo',
+          'table': 'la tabla con la que compararte',
+        }[id]!,
+    ];
+    final last = names.removeLast();
+    final listed = names.isEmpty ? last : '${names.join(', ')} y $last';
+    return 'El rango necesita $listed.';
+  }
+
+  List<Widget> ranks(Standings found, Map<String, Exercise> names) {
+    if (found.minor) {
+      return const [Text('Los rangos son para mayores de 18 años.')];
+    }
+    final overall = found.overall;
+    return [
+      if (overall == null) ...[
+        const Text('Sin rango general', style: title),
+      ] else
+        Row(
+          spacing: 16,
+          children: [
+            Emblem(overall.id, size: 84),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  const Text('Rango general', style: TextStyle(color: muted)),
+                  Text(
+                    rankLabel(overall.name, overall.division),
+                    style: title,
+                    // Scaled further, the longest name breaks by the emblem.
+                    textScaler: MediaQuery.textScalerOf(context)
+                        .clamp(maxScaleFactor: 1.3),
+                  ),
+                  RankBar(overall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      const SizedBox(height: 8),
+      const Text(
+        'Cada ejercicio tiene su rango, según tu mejor serie. El general es el promedio de los tres.',
+        style: TextStyle(color: muted, height: 1.4),
+      ),
+      if (found.missing.isNotEmpty) ...[gap, Text(needed(found.missing))],
+      for (final MapEntry(key: id, value: lift) in found.lifts.entries) ...[
+        const Divider(height: 32),
+        Text(names[id]?.name ?? id, style: const TextStyle(color: muted)),
+        const SizedBox(height: 8),
+        if (lift == null) const Text('Sin rango') else RankView(lift),
+      ],
+      gap,
+      Fold(
+        'Qué es este rango',
+        children: [
+          for (final text in [
+            'De menor a mayor: ${found.scale.names.join(', ')}.',
+            'Compara tu máximo estimado con el de quienes compiten sin equipo de ayuda y con control antidoping, del mismo sexo, peso corporal y edad.',
+            'Es una aproximación, no un nivel certificado ni un dato médico.',
+            'Los kilos son los que declarás: la cámara no los comprueba.',
+            'Cuentan solo las repeticiones completas que el análisis vio, hasta 5.',
+            'Las referencias salen de los datos de OpenPowerlifting, openpowerlifting.org.',
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                text,
+                style: const TextStyle(color: muted, height: 1.4),
+              ),
+            ),
+        ],
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Perfil')),
     body: SafeArea(
-      child: ListView(
+      child: SingleChildScrollView(
         padding: page,
-        children: [
-          for (final (name, subtitle, screen) in [
-            (
-              'Tus datos',
-              'Altura, peso, edad y sexo opcionales.',
-              ProfilePage(history),
-            ),
-            (
-              'Ajustes del coach',
-              'Clave, modelo y objetivo para consultar al coach.',
-              CoachSettings(history),
-            ),
-          ]) ...[
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(name),
-              subtitle: Text(subtitle, style: const TextStyle(color: muted)),
-              trailing: const Glyph(Mark.next),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => screen),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (read case (final found, final names)) ...[
+              ...ranks(found, names),
+              const Divider(height: 32),
+            ],
+            for (final (name, subtitle, screen) in [
+              (
+                'Tus datos',
+                'Altura, peso, edad y sexo opcionales.',
+                ProfilePage(widget.history),
               ),
+              (
+                'Ajustes del coach',
+                'Clave, modelo y objetivo para consultar al coach.',
+                CoachSettings(widget.history),
+              ),
+            ]) ...[
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(name),
+                subtitle: Text(subtitle, style: const TextStyle(color: muted)),
+                trailing: const Glyph(Mark.next),
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => screen),
+                  );
+                  if (mounted) await load();
+                },
+              ),
+              const Divider(),
+            ],
+            gap,
+            const Text('El análisis se hace en este celular.'),
+            gap,
+            const Text(
+              'Esto es feedback de técnica, no consejo médico.',
+              style: TextStyle(color: muted),
             ),
-            const Divider(),
           ],
-          gap,
-          const Text('El análisis se hace en este celular.'),
-          gap,
-          const Text(
-            'Esto es feedback de técnica, no consejo médico.',
-            style: TextStyle(color: muted),
-          ),
-        ],
+        ),
       ),
     ),
   );

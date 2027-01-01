@@ -11,7 +11,7 @@ It is meant for people who train without a coach next to them and want a second 
 - **Your video with the skeleton on top.** Tap a rep to jump to it.
 - **Patterns across the set**, such as a range that shrinks or a torso that starts to sway.
 - **No score when it is not sure.** If the movement does not match, or the camera is at the wrong angle, it says so.
-- **A strength rank, in the web app.** With an account, add the kilos of a squat, bench press or deadlift set and see your place on a scale of nine.
+- **A strength rank.** Add the kilos of a squat, bench press or deadlift set and see your place on a scale of nine.
 - **Your video stays with you.** It is never uploaded, in either app.
 
 | | Mobile app | Web app |
@@ -21,7 +21,7 @@ It is meant for people who train without a coach next to them and want a second 
 | Works offline | Yes, the analysis runs on the phone | No |
 | What leaves the device | Nothing, unless you turn on the optional AI coach | Body points, processed in memory and not stored, and the profile and kilos you add |
 | Manual log | Yes | No |
-| Load and profile | Yes | With an account, for the strength ranks |
+| Strength ranks | Yes, worked out on the phone | With an account, by seasons |
 | Built with | Flutter and Dart | Astro, TypeScript, FastAPI and PostgreSQL |
 | Folder | [`app/`](app/README.md) | [`web/`](web/README.md) and [`server/`](server/README.md) |
 
@@ -105,9 +105,11 @@ The bench press replay draws the path of the visible wrist, with separate stroke
 
 The browser finds the body points and the API computes the report with the same [analysis](analysis/) and [rules](rules/) as the rest of the project. To run it locally, start the API as described in [`server/`](server/README.md) and then the page as described in [`web/`](web/README.md).
 
-### Strength ranks
+## Strength ranks
 
-With an account, a person can fill in a profile (weight, height, birth year and which table to compare with, all optional) and add the kilos of a squat, bench press or deadlift set. The API estimates a one-rep max from the **complete reps the analysis saw**, counting five at most, and compares it with a reference for the same bodyweight, age and table. The result is one of nine ranks, from Hierro to Ícor, per lift and overall, and it restarts every four months.
+A person can fill in a profile (bodyweight, age and sex or which table to compare with, all optional) and add the kilos of a squat, bench press or deadlift set. The app estimates a one-rep max from the **complete reps the analysis saw**, counting five at most, and compares it with a reference for the same bodyweight, age and table. The result is one of nine ranks, from Hierro to Ícor, per lift and overall.
+
+The web app needs an account and restarts the rank every four months. The mobile app works it out on the phone, keeps the best set of all time and stores nothing elsewhere, so the two can differ. Each set keeps its estimate and its reference, so a later change of bodyweight does not move it. On the phone they are worked out with the first complete profile. Sets logged by hand or with kilos per side do not count.
 
 What a rank is not:
 
@@ -128,8 +130,8 @@ Each analyzed exercise has one scored projected signal. The rules in [rules](rul
 ## Data and optional features
 
 - The mobile entry point decodes local video frames and runs MediaPipe and the Dart rules. A temporary recording is used for replay. Cleanup is attempted on the next capture and when leaving the capture screen. An interruption can leave a cache file.
-- SQLite stores an ID, UTC timestamp, exercise, count, entry type and optional score, rep intervals, load, rep measurements and patterns. Body points are not stored. **Agregar carga** records kilograms in total or per side. **Historial** lists the sets, newest first, and can show one exercise. When timings are available, active time sums complete rep intervals and the app displays the average seconds per rep.
-- **Perfil → Tus datos** optionally stores height, weight with its last change date, age and sex locally. Clearing the profile preserves history and vice versa. These values stay out of scoring and coach requests. Calorie estimates are unavailable pending validation.
+- SQLite stores an ID, UTC timestamp, exercise, count, entry type and optional score, rep intervals, load, rep measurements, patterns and the strength estimate with its reference. Body points are not stored. **Agregar carga** records kilograms in total or per side. **Historial** lists the sets, newest first, and can show one exercise. When timings are available, active time sums complete rep intervals and the app displays the average seconds per rep.
+- **Perfil → Tus datos** optionally stores height, weight with its last change date, age and sex locally. Clearing the profile preserves history and vice versa. Weight, age and sex place the strength rank. These values, and the rank, stay out of scoring and coach requests. Calorie estimates are unavailable pending validation.
 - The local report works without a key. **Ajustes del coach** stores an optional OpenRouter key and a model of your choice in platform secure storage, plus a training goal. **Consultar al coach** sends the exercise, the rep measurements, the patterns and the goal directly to OpenRouter, after showing what is sent the first time. Load, the previous set's load and the change against it are included only with **Incluir carga y serie anterior**, off by default. Video, body points, profile, dates and set IDs are never sent.
 - Requests ask OpenRouter for providers that do not collect data, so a given model may be unavailable. The model picks up to three measured patterns and writes text with placeholders that the app fills with its own numbers, sides and reps. Responses with other figures, unknown patterns, a side written by hand or medical terms are discarded and the local report stays. The check is a set of word and format rules. It keeps measured data under the app's control, but it cannot catch every wording or judge whether the advice is good.
 

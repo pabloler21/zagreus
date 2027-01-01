@@ -27,6 +27,9 @@ def prepare():
         # The example movement is a simulated set without faults.
         moves, _ = build(f"cat_{name}_correct")
         save_keypoints(moves, directory / f"move_{name}.json")
+    shutil.copyfile("rules/strength.yaml", directory / "strength.yaml")
+    for emblem in Path("web/src/ranks").glob("*.svg"):
+        shutil.copyfile(emblem, directory / f"rank_{emblem.name}")
     load_coaching()
     shutil.copyfile(Path("rules/coaching.yaml"), directory / "coaching.yaml")
     for name in (

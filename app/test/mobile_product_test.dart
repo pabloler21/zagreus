@@ -158,7 +158,12 @@ void main() {
     await tap(t, 'Curl de bíceps');
     expect((await history.all()).single.exercise, 'curl_side');
     await tap(t, 'Agregar carga');
-    await t.enterText(find.byType(TextField), '15');
+    await t.enterText(find.byType(TextField), '1.5.2');
+    await tap(t, 'Guardar carga');
+    expect(find.textContaining('tiene que ser un número'), findsOneWidget);
+    // Pasted with the symbol of a terminal.
+    await t.enterText(find.byType(TextField), '❯ 15');
+    expect(find.text('15'), findsOneWidget);
     await tap(t, 'Guardar carga');
     expect((await history.all()).single.load, (kg: 15.0, perSide: false));
   });
@@ -173,9 +178,9 @@ void main() {
       final fields = find.byType(TextFormField);
       await t.enterText(fields.at(0), '178');
       await t.enterText(fields.at(1), '74,5');
-      await t.enterText(fields.at(2), '-1');
+      await t.enterText(fields.at(2), '0');
       await tap(t, 'Guardar perfil');
-      expect(find.text('Ingresá un valor positivo.'), findsOneWidget);
+      expect(find.text('Tiene que ser un número de 1 a 120.'), findsOneWidget);
       await t.enterText(fields.at(2), '28');
       await tap(t, 'Guardar perfil');
       final saved = await history.profile();

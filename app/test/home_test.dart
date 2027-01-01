@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zagreus/coaching.dart';
 import 'package:zagreus/history.dart';
 import 'package:zagreus/main.dart';
+import 'package:zagreus/rank.dart';
 import 'package:zagreus/style.dart';
 
 import 'bench_ui_test.dart' show screen, still, tap, unsure, until;
@@ -223,6 +224,187 @@ void main() {
     7,
     coaching: coaching({'wrist_return_drift': 30}, ['wrist_return_drift']),
   );
+
+  const full = Profile(weightKg: 80, age: 30, sex: 'male');
+
+  /// A set that counts for the rank, with [fault] flagged as the main one.
+  Entry ranked({String exercise = 'squat_side', String? fault}) => Entry(
+    DateTime.utc(2026),
+    exercise,
+    8,
+    7,
+    load: (kg: 75, perSide: false),
+    coaching: Coaching.parse({
+      'version': 2,
+      'reps': [
+        for (var i = 1; i <= 3; i++)
+          RepEvidence(
+            repId: i,
+            faults: {'other': 1.0, ?fault: 30.0},
+            flags: [if (fault != null && i == 1) fault],
+          ).toJson(),
+      ],
+      'patterns': [],
+    }),
+  );
+
+  testWidgets('home shows the rank of the exercise of the last set', (t) async {
+    await history.setProfile(full);
+    await history.save(ranked());
+    await home(t);
+    expect(find.byType(RankView), findsNothing);
+    // It leads to the ranks, and back returns to home.
+    await tap(t, 'Tu rango en sentadilla');
+    expect(find.text('Sin rango general'), findsOneWidget);
+    expect(find.byType(RankView), findsOneWidget);
+    await back(t);
+    expect(find.text('Tu rango en sentadilla'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    // Newer, without a rank.
+    await history.save(Entry(DateTime.utc(2026, 5), 'curl_side', 5, 8));
+    await home(t);
+    expect(find.textContaining('Tu rango en'), findsNothing);
+  });
+
+  // The longest squat cue, and the longest of any exercise with a rank.
+  for (final (exercise, fault) in [
+    ('squat_side', 'torso_lean'),
+    ('bench_side', 'bench_return_drift'),
+  ]) {
+    testWidgets('record stays on screen under the rank of $exercise', (
+      t,
+    ) async {
+      await history.setProfile(full);
+      await history.save(ranked(exercise: exercise, fault: fault));
+      await home(t, size: const Size(360, 640));
+      await until(t, find.text('Ejemplo del movimiento'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Tu rango en'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      expect(find.text('Grabar serie').hitTestable(), findsOneWidget);
+      expect(
+        t.getBottomLeft(find.byType(FilledButton)).dy,
+        lessThanOrEqualTo(t.getTopLeft(bar).dy),
+      );
+    });
+  }
+
+  testWidgets('home with a rank at 320 px and text at 200 %', (t) async {
+    await history.setProfile(full);
+    await history.save(ranked(exercise: 'bench_side'));
+    await home(t, size: const Size(320, 640), scale: 2);
+    await until(t, find.text('Ejemplo del movimiento'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    await t.scrollUntilVisible(
+      find.text('Grabar serie'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+  });
+
+  Future<void> profileTab(
+    WidgetTester t, {
+    Size size = const Size(390, 1600),
+    double scale = 1,
+  }) async {
+    await home(t, size: size, scale: scale);
+    await tap(t, 'Perfil');
+  }
+
+  const none = 'Sin rango general';
+
+  testWidgets('an empty profile says what the rank needs', (t) async {
+    await profileTab(t);
+    expect(find.text(none), findsOneWidget);
+    expect(
+      find.textContaining('El general es el promedio de los tres.'),
+      findsOneWidget,
+    );
+    expect(find.text('Sin rango'), findsNWidgets(3));
+    for (final name in ['Sentadilla', 'Press de banca', 'Peso muerto']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(
+      find.text('El rango necesita tu peso, tu edad y tu sexo.'),
+      findsOneWidget,
+    );
+    await tap(t, 'Qué es este rango');
+    expect(find.textContaining('openpowerlifting.org'), findsOneWidget);
+    expect(find.textContaining('De menor a mayor: '), findsOneWidget);
+    expect(find.text('Tus datos'), findsOneWidget);
+    expect(find.text('Ajustes del coach'), findsOneWidget);
+  });
+
+  testWidgets('one rank shows, and only the missing data is named', (t) async {
+    await history.setProfile(full);
+    await history.save(ranked());
+    await profileTab(t);
+    expect(find.byType(RankView), findsOneWidget);
+    expect(find.text('Sin rango'), findsNWidgets(2));
+    expect(find.text(none), findsOneWidget);
+    expect(find.textContaining('El rango necesita'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    history = History();
+    await history.setProfile(const Profile(weightKg: 80));
+    await profileTab(t);
+    expect(find.text('El rango necesita tu edad y tu sexo.'), findsOneWidget);
+  });
+
+  testWidgets('the three ranks make the overall one', (t) async {
+    await history.setProfile(full);
+    for (final id in ['squat_side', 'bench_side', 'deadlift']) {
+      await history.save(ranked(exercise: id));
+    }
+    await profileTab(t);
+    expect(find.text('Rango general'), findsOneWidget);
+    expect(find.byType(RankView), findsNWidgets(3));
+    expect(find.byType(RankBar), findsNWidgets(4));
+    expect(t.widget<Emblem>(find.byType(Emblem).first).size, 84);
+    expect(find.text(none), findsNothing);
+  });
+
+  testWidgets('under 18 there are no ranks', (t) async {
+    await history.setProfile(const Profile(weightKg: 60, age: 17, sex: 'male'));
+    await history.save(ranked());
+    await profileTab(t);
+    expect(
+      find.text('Los rangos son para mayores de 18 años.'),
+      findsOneWidget,
+    );
+    expect(find.byType(RankView), findsNothing);
+    expect(find.text('Sin rango'), findsNothing);
+    expect(find.text('Tus datos'), findsOneWidget);
+  });
+
+  testWidgets('the profile tab reads again after the data changes', (t) async {
+    await history.save(ranked());
+    await profileTab(t);
+    await tap(t, 'Tus datos');
+    await history.setProfile(full);
+    await back(t);
+    expect(find.byType(RankView), findsOneWidget);
+  });
+
+  testWidgets('a broken history leaves the profile without ranks', (t) async {
+    history = Broken();
+    await profileTab(t);
+    expect(find.text('Tus datos'), findsOneWidget);
+    expect(find.text(none), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the ranked profile fits 320 px with text at 200 %', (t) async {
+    await history.setProfile(full);
+    for (final id in ['squat_side', 'bench_side', 'deadlift']) {
+      await history.save(ranked(exercise: id));
+    }
+    await profileTab(t, size: const Size(320, 640), scale: 2);
+    expect(t.takeException(), isNull);
+    await tap(t, 'Qué es este rango');
+    await tap(t, 'Ajustes del coach');
+    expect(t.takeException(), isNull);
+  });
 
   for (final size in const [Size(360, 640), Size(412, 915)]) {
     testWidgets('record is on screen without scrolling at $size', (t) async {

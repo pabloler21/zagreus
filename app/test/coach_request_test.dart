@@ -112,7 +112,11 @@ Json answer({
 
 void main() {
   test('only the closed list of keys leaves the phone', () {
-    final previous = entry(1, load: (kg: 10, perSide: true));
+    // A rank mark is derived from the profile: none of it may leave either.
+    final previous = entry(
+      1,
+      load: (kg: 10, perSide: true),
+    ).withMark((strengthKg: 111.5, referenceKg: 222.5));
     Json build(bool share) => coachRequest(
       report(coaching()),
       goal: Goal.muscle,
@@ -189,7 +193,7 @@ void main() {
       check(data);
       expect(
         jsonEncode(data),
-        isNot(matches(RegExp('MARKER|2026|9\\.9|score'))),
+        isNot(matches(RegExp('MARKER|2026|9\\.9|score|111|222|strength'))),
       );
     }
     final closed = build(false);
@@ -619,7 +623,7 @@ void main() {
   });
 
   // The app's own statements on a real SQLite, through Python's stdlib.
-  test('v1, v2 and v3 databases migrate to v4 keeping their data', () async {
+  test('v1 to v4 databases migrate to v5 keeping their data', () async {
     const preferences =
         'CREATE TABLE preferences(key TEXT PRIMARY KEY,value INTEGER NOT NULL)';
     const sets =
@@ -651,6 +655,11 @@ void main() {
         "INSERT INTO profile VALUES(1,178,74.5,'w',28,'x')",
       ],
     };
+    old[4] = [
+      ...old[3]!,
+      'ALTER TABLE sets ADD COLUMN coaching TEXT',
+      "UPDATE sets SET coaching='${jsonEncode(coaching())}'",
+    ];
     const script = '''
 import json, sqlite3, sys
 db = sqlite3.connect(":memory:")
@@ -671,7 +680,10 @@ print(json.dumps({n: {"columns": [c[1] for c in db.execute(f"PRAGMA table_info({
     }
 
     final fresh = await run(LocalHistory.migration(0));
-    expect(fresh['sets']['columns'], contains('coaching'));
+    expect(
+      fresh['sets']['columns'],
+      containsAll(['coaching', 'strength_kg', 'reference_kg']),
+    );
     for (final MapEntry(key: version, value: seed) in old.entries) {
       final db = await run([...seed, ...LocalHistory.migration(version)]);
       expect(db.keys.toSet(), fresh.keys.toSet(), reason: 'v$version');
@@ -691,10 +703,11 @@ print(json.dumps({n: {"columns": [c[1] for c in db.execute(f"PRAGMA table_info({
         (read.date, read.exercise, read.reps, read.score),
         (DateTime.utc(2026), 'curl_side', 7, 9.0),
       );
-      expect(read.coaching, isNull);
+      expect(read.coaching, version == 4 ? isNotNull : isNull);
+      expect(read.mark, isNull);
       if (version == 1) expect(read.id, matches(RegExp(r'^[0-9a-f]{32}$')));
       if (version > 1) expect(read.id, 'i');
-      if (version == 3) {
+      if (version >= 3) {
         expect(read.load, (kg: 12.5, perSide: true));
         expect(read.manual, isTrue);
         expect(read.times, [(start: 1, turn: 2, end: 3)]);

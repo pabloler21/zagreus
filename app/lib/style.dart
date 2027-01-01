@@ -55,6 +55,8 @@ ThemeData get night => ThemeData(
   colorScheme: const ColorScheme.dark(
     primary: ink,
     onPrimary: ground,
+    secondaryContainer: ink,
+    onSecondaryContainer: ground,
     surface: surface,
     onSurface: ink,
   ),
@@ -91,6 +93,12 @@ ThemeData get night => ThemeData(
         fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
       );
     }),
+  ),
+  outlinedButtonTheme: OutlinedButtonThemeData(
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size(64, 48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+    ),
   ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(

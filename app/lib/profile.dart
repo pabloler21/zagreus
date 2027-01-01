@@ -1,7 +1,12 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'style.dart';
 import 'workout.dart';
+
+/// A pasted value can bring symbols or spaces along: only the number stays.
+final wholeOnly = [FilteringTextInputFormatter.digitsOnly],
+    decimalOnly = [FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))];
 
 double? decimalInput(String input) {
   final text = input.trim().replaceAll(',', '.');
@@ -94,7 +99,7 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (context) => AlertDialog(
         title: const Text('¿Borrar el perfil?'),
         content: const Text(
-          'Se borrarán tus datos personales de este celular. Se conservan las series del historial.',
+          'Se borrarán tus datos personales de este celular. Se conservan las series del historial y sus rangos.',
         ),
         actions: [
           TextButton(
@@ -113,18 +118,22 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget field(
     String label,
-    TextEditingController controller, {
+    TextEditingController controller,
+    (int, int) range, {
     bool integer = false,
   }) => TextFormField(
     controller: controller,
     keyboardType: TextInputType.numberWithOptions(decimal: !integer),
+    inputFormatters: integer ? wholeOnly : decimalOnly,
     decoration: InputDecoration(labelText: label),
     maxLength: integer ? 3 : 7,
     validator: (text) {
       final input = text?.trim() ?? '';
       if (input.isEmpty) return null;
       final value = integer ? int.tryParse(input) : decimalInput(input);
-      return value != null && value > 0 ? null : 'Ingresá un valor positivo.';
+      return value != null && value >= range.$1 && value <= range.$2
+          ? null
+          : 'Tiene que ser un número de ${range.$1} a ${range.$2}.';
     },
   );
 
@@ -148,19 +157,19 @@ class _ProfilePageState extends State<ProfilePage> {
                     const Text('SOLO EN ESTE CELULAR', style: mono),
                     gap,
                     const Text(
-                      'Todos los datos son opcionales. No afectan la nota ni se envían al coach.',
+                      'Todos los datos son opcionales. El peso, la edad y el sexo sirven para calcular tu rango. No afectan la nota ni se envían al coach.',
                     ),
                     gap,
-                    field('Altura (cm)', height),
-                    field('Peso corporal (kg)', weight),
+                    field('Altura (cm)', height, Profile.heights),
+                    field('Peso corporal (kg)', weight, Profile.weights),
                     if (original?.weighedAt case final date?)
                       Text(
                         'Último cambio de peso · ${date.toLocal().toString().substring(0, 10)}',
                         style: const TextStyle(color: muted),
                       ),
-                    field('Edad (años)', age, integer: true),
+                    field('Edad (años)', age, Profile.ages, integer: true),
                     DropdownButtonFormField<String>(
-                      initialValue: sex ?? '',
+                      initialValue: sex?.split('_').first ?? '',
                       decoration: const InputDecoration(labelText: 'Sexo'),
                       items: const [
                         DropdownMenuItem(value: '', child: Text('Sin indicar')),
@@ -174,8 +183,32 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         DropdownMenuItem(value: 'other', child: Text('Otro')),
                       ],
-                      onChanged: (value) => sex = value == '' ? null : value,
+                      onChanged: (value) =>
+                          setState(() => sex = value == '' ? null : value),
                     ),
+                    if (sex?.startsWith('other') ?? false)
+                      DropdownButtonFormField<String>(
+                        initialValue: sex,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: '¿Con qué tabla te comparamos?',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'other',
+                            child: Text('Sin indicar'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'other_female',
+                            child: Text('Mujeres'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'other_male',
+                            child: Text('Hombres'),
+                          ),
+                        ],
+                        onChanged: (value) => setState(() => sex = value),
+                      ),
                     gap,
                     const Text('Calorías · Sin estimación', style: mono),
                     const SizedBox(height: 6),
