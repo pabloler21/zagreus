@@ -139,12 +139,17 @@ class _StartPageState extends State<StartPage> {
                         minHeight: rank == null ? 144 : 0,
                         maxHeight: 344,
                       ),
-                      child: Movement(
-                        entry.exercise,
-                        key: ValueKey(entry.exercise),
-                        height: double.infinity,
-                        cycles: 2,
-                      ),
+                      // Large text and a rank would leave it a few pixels.
+                      child:
+                          rank != null &&
+                              MediaQuery.textScalerOf(context).scale(1) > 1.3
+                          ? null
+                          : Movement(
+                              entry.exercise,
+                              key: ValueKey(entry.exercise),
+                              height: double.infinity,
+                              cycles: 2,
+                            ),
                     ),
                   ),
                 ),

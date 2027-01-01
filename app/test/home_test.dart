@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zagreus/coaching.dart';
+import 'package:zagreus/exercise_page.dart';
 import 'package:zagreus/history.dart';
 import 'package:zagreus/main.dart';
 import 'package:zagreus/rank.dart';
@@ -287,8 +288,10 @@ void main() {
     await history.setProfile(full);
     await history.save(ranked(exercise: 'bench_side'));
     await home(t, size: const Size(320, 640), scale: 2);
-    await until(t, find.text('Ejemplo del movimiento'));
+    await until(t, find.byType(RankView));
     await t.pumpAndSettle();
+    expect(find.byType(RankView), findsOneWidget);
+    expect(find.byType(Movement), findsNothing);
     expect(t.takeException(), isNull);
     await t.scrollUntilVisible(
       find.text('Grabar serie'),
