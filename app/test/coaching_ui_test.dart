@@ -51,11 +51,16 @@ class NoVideo extends FakeCamera {
 }
 
 class Recorded implements Analyzer {
+  @override
+  Future<Report> choose(String exercise) => throw UnimplementedError();
   Recorded(this.report);
   Report report;
   @override
-  Future<Report> analyze(String path, void Function(String) progress) async =>
-      report;
+  Future<Report> analyze(
+    String path,
+    void Function(String) progress, {
+    String? exercise,
+  }) async => report;
 }
 
 /// A bench report without replay, carrying the given measurements.

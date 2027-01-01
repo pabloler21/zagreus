@@ -30,7 +30,13 @@ const Pattern before = (
 
 Json coaching({List<Json>? patterns, int version = 1}) => {
   'version': version,
-  'reps': [const RepEvidence(repId: 1, loweringMs: 800).toJson()],
+  'reps': [
+    RepEvidence(
+      repId: 1,
+      loweringMs: 800,
+      faults: version == 1 ? const {} : const {'drift': null},
+    ).toJson(),
+  ],
   'patterns':
       patterns ??
       [

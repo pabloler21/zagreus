@@ -2,6 +2,16 @@ import 'coaching.dart';
 
 typedef Json = Map<String, dynamic>;
 
+/// One measured error of the card, as the UI words it.
+typedef Fault = ({
+  String id,
+  String title,
+  String trend,
+  String phrase,
+  String cue,
+  String unit,
+});
+
 class Failure implements Exception {
   final String message;
   const Failure(this.message);
@@ -13,7 +23,7 @@ class Rep {
   final String? error, cue;
   final double? excess;
 
-  /// Full interval and evidence, only set for exercises that report them.
+  /// Full interval and evidence; elbowRom only for the lying presses.
   final int? start, end;
   final double? value, elbowRom;
   const Rep(
@@ -37,6 +47,15 @@ class Report {
   final List<Rep> reps;
   final Json raw;
   final Coaching? coaching;
+
+  /// Compatible exercises of an ambiguous set, most reps first.
+  final List<String> candidates;
+
+  /// From the card of a recognised set, empty without one. [noun] names the
+  /// first fault's value and [joint] is the one the reps are counted on.
+  final List<Fault> faults;
+  final String noun, joint, family;
+  final Map<String, String> phases;
   Report._(
     this.exercise,
     this.message,
@@ -44,6 +63,12 @@ class Report {
     this.reps,
     this.raw, {
     this.coaching,
+    this.candidates = const [],
+    this.faults = const [],
+    this.noun = '',
+    this.joint = '',
+    this.family = '',
+    this.phases = const {},
   });
 
   factory Report.parse(Json data) {
@@ -63,17 +88,62 @@ class Report {
           }.contains(data['status'])) {
         throw invalid;
       }
-      return Report._(null, data['message'] as String?, null, [], data);
+      final candidates = data['candidates'] ?? const [];
+      if (candidates is! List ||
+          candidates.any((c) => c is! String) ||
+          candidates.toSet().length != candidates.length ||
+          candidates.isNotEmpty &&
+              (data['status'] != 'ambiguous' || candidates.length < 2)) {
+        throw invalid;
+      }
+      return Report._(
+        null,
+        data['message'] as String?,
+        null,
+        [],
+        data,
+        candidates: candidates.cast<String>(),
+      );
     }
-    const metrics = {
-      'curl_side': 'upper_arm_drift',
-      'squat_side': 'short_squat',
-      'shoulder_press_front': 'uneven_extension',
-      'bench_side': 'bench_return_drift',
-    };
-    final metric = metrics[exercise];
+    String text(dynamic v) => v is String && v.isNotEmpty ? v : throw invalid;
+    final card = data['card'];
+    final faults = <Fault>[];
+    var noun = '', joint = '', family = '', direction = '';
+    var phases = const <String, String>{};
+    if (card != null) {
+      if (card is! Json || card['faults'] is! List || card['phases'] is! Map) {
+        throw invalid;
+      }
+      for (final f in card['faults']) {
+        if (f is! Map || !const {'deg', 'ms', 'ratio'}.contains(f['unit'])) {
+          throw invalid;
+        }
+        faults.add((
+          id: text(f['id']),
+          title: text(f['title']),
+          trend: text(f['trend']),
+          phrase: text(f['phrase']),
+          cue: text(f['cue']),
+          unit: f['unit'],
+        ));
+      }
+      noun = text(card['noun']);
+      joint = text(card['joint']);
+      family = text(card['family']);
+      direction = text(card['flag']);
+      phases = {
+        for (final key in ['lifting', 'lowering'])
+          key: text(card['phases'][key]),
+      };
+      if (faults.length != 3 ||
+          faults.map((f) => f.id).toSet().length != 3 ||
+          !const {'above', 'below'}.contains(direction)) {
+        throw invalid;
+      }
+    }
     final feedback = data['feedback'];
-    if (metric == null ||
+    if (exercise is! String ||
+        data['candidates'] != null ||
         data['status'] != 'recognized' ||
         reps.isEmpty ||
         feedback is! Json ||
@@ -90,13 +160,23 @@ class Report {
       return v.toDouble();
     }
 
-    final bench = exercise == 'bench_side';
-    if (bench && !const {'left', 'right'}.contains(data['side'])) throw invalid;
-    bool degrees(dynamic v) => v == null || v is num && v >= 0 && v <= 180;
+    final evidence = card != null;
+    if (evidence &&
+        !{
+          'left',
+          'right',
+          if (family != 'lying_press') 'both',
+        }.contains(data['side'])) {
+      throw invalid;
+    }
+    bool degrees(dynamic v) => v == null || v is num && v >= 0 && v <= 360;
+    // Without a card every rep still has to name the same metric.
+    String? metric = faults.firstOrNull?.id;
     var previousEnd = 0;
     final items = <Rep>[];
     for (var i = 0; i < reps.length; i++) {
       final r = reps[i], m = measurements[i];
+      metric ??= text(m['metric']);
       if (r['n'] != i + 1 ||
           m['rep_id'] != i + 1 ||
           m['metric'] != metric ||
@@ -115,9 +195,12 @@ class Report {
               m['score'] == null)) {
         throw invalid;
       }
-      if (bench) {
+      if (evidence) {
         final start = r['start_ms'], turn = r['turn_ms'], end = r['end_ms'];
         final value = m['value_deg'], limit = m['threshold_deg'];
+        final past = value is num && limit is num
+            ? (direction == 'above' ? value - limit : limit - value)
+            : null;
         if (start is! int ||
             end is! int ||
             start < previousEnd ||
@@ -128,8 +211,8 @@ class Report {
             limit is! num ||
             !limit.isFinite ||
             (m['score'] == null) != (value == null) ||
-            (f != null) != (value != null && value > limit) ||
-            f != null && !((f['excess_deg'] - (value - limit)).abs() <= 0.06)) {
+            (f != null) != (past != null && past > 0) ||
+            f != null && !((f['excess_deg'] - past!).abs() <= 0.06)) {
           throw invalid;
         }
         previousEnd = end;
@@ -142,15 +225,15 @@ class Report {
           f?['error_id'],
           f?['cue'],
           (f?['excess_deg'] as num?)?.toDouble(),
-          start: bench ? r['start_ms'] : null,
-          end: bench ? r['end_ms'] : null,
-          value: bench ? (m['value_deg'] as num?)?.toDouble() : null,
-          elbowRom: bench ? (m['elbow_rom_deg'] as num?)?.toDouble() : null,
+          start: r['start_ms'] as int?,
+          end: r['end_ms'] as int?,
+          value: (m['value_deg'] as num?)?.toDouble(),
+          elbowRom: (m['elbow_rom_deg'] as num?)?.toDouble(),
         ),
       );
     }
     final assessed = items.where((r) => r.score != null).length;
-    if (bench &&
+    if (evidence &&
         (feedback['assessed'] != assessed ||
             feedback['total'] != items.length ||
             (feedback['score'] == null) != (assessed == 0))) {
@@ -162,6 +245,23 @@ class Report {
       if (described is! Json) throw invalid;
       coaching = Coaching.parse(described);
       if (coaching.reps.length != items.length) throw invalid;
+      // Version 2 must talk about the faults of this card.
+      if (evidence && coaching.version == 2) {
+        final ids = [for (final f in faults) f.id];
+        if (coaching.reps.any(
+              (r) => r.faults.keys.join('\n') != ids.join('\n'),
+            ) ||
+            coaching.patterns.any((p) {
+              final dot = p.id.indexOf('.');
+              return dot > 0 &&
+                  faults
+                          .firstWhere((f) => f.id == p.id.substring(dot + 1))
+                          .unit !=
+                      p.unit;
+            })) {
+          throw invalid;
+        }
+      }
     }
     return Report._(
       exercise,
@@ -170,10 +270,22 @@ class Report {
       items,
       data,
       coaching: coaching,
+      faults: faults,
+      noun: noun,
+      joint: joint,
+      family: family,
+      phases: phases,
     );
   }
 }
 
 abstract interface class Analyzer {
-  Future<Report> analyze(String path, void Function(String) progress);
+  Future<Report> analyze(
+    String path,
+    void Function(String) progress, {
+    String? exercise,
+  });
+
+  /// Evaluates the last analysed set again as [exercise], without the video.
+  Future<Report> choose(String exercise);
 }

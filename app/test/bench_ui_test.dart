@@ -73,9 +73,15 @@ Json bench({List<double?> drift = const [15, 4], String side = 'left'}) {
 }
 
 class BenchAnalysis implements Analyzer {
+  @override
+  Future<Report> choose(String exercise) => throw UnimplementedError();
   bool fail = false;
   @override
-  Future<Report> analyze(String path, void Function(String) progress) async {
+  Future<Report> analyze(
+    String path,
+    void Function(String) progress, {
+    String? exercise,
+  }) async {
     if (fail) throw const Failure('Fallo simulado');
     return Report.parse(bench()..remove('replay'));
   }

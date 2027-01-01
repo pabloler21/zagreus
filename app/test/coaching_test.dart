@@ -20,7 +20,16 @@ Json rep(int n, Json values) => {
 Coaching set_(Json values, {int version = 1, List<Json>? reps}) =>
     Coaching.parse({
       'version': version,
-      'reps': reps ?? [rep(1, values), rep(2, values)],
+      'reps': [
+        for (final r in reps ?? [rep(1, values), rep(2, values)])
+          version == 1
+              ? r
+              : {
+                  ...r,
+                  'faults': {'drift': r['deviation_deg']},
+                  'flags': [],
+                },
+      ],
       'patterns': [],
     });
 
@@ -28,6 +37,7 @@ Report run(String name, {String? coaching}) => evaluate(
   jsonDecode(File('../eval/golden/$name.json').readAsStringSync()),
   [for (final e in exercises) File('../rules/$e.yaml').readAsStringSync()],
   coaching: coaching,
+  exercise: name.replaceFirst('coach_', ''),
 );
 
 Json copy(Json data) => jsonDecode(jsonEncode(data));
@@ -39,11 +49,21 @@ void main() {
     final data = report.coaching!.toJson();
     expect(data, report.raw['coaching']);
     expect(Coaching.parse(copy(data)).toJson(), data);
-    expect(report.coaching!.patterns.map((p) => p.id), [
-      'side_shorter',
-      'deviation_grows',
-      'lowering_faster',
+    expect(report.coaching!.version, 2);
+    expect(
+      report.coaching!.patterns.map((p) => p.id),
+      containsAllInOrder([
+        'side_shorter',
+        'deviation_grows',
+        'lowering_faster',
+      ]),
+    );
+    expect(report.coaching!.reps.first.faults.keys, [
+      for (final f in report.faults) f.id,
     ]);
+    expect(report.noun, 'la diferencia entre los brazos');
+    expect((report.joint, report.family), ('elbow', 'front_press'));
+    expect(report.phases, {'lifting': 'Subida', 'lowering': 'Bajada'});
   });
 
   test('coaching is optional and only for recognised sets', () {
@@ -64,7 +84,29 @@ void main() {
 
   test('reject invalid coaching', () {
     final changes = <String, void Function(dynamic)>{
-      'version': (c) => c['version'] = '1',
+      'version': (c) => c['version'] = '2',
+      'future version': (c) => c['version'] = 3,
+      'no faults': (c) => c['reps'][0].remove('faults'),
+      'v1 with faults': (c) => c['version'] = 1,
+      'foreign fault': (c) => c['reps'][0]['faults']['arched_back'] = 1,
+      'negative fault': (c) => c['reps'][0]['faults']['uneven_extension'] = -1,
+      'unknown flag': (c) => c['reps'][0]['flags'] = ['arched_back'],
+      'repeated flag': (c) =>
+          c['reps'][3]['flags'] = ['uneven_extension', 'uneven_extension'],
+      'unmeasured flag': (c) {
+        c['reps'][0]['faults']['lateral_lean'] = null;
+        c['reps'][0]['flags'] = ['lateral_lean'];
+      },
+      'fault of another card': (c) =>
+          c['patterns'][0]['id'] = 'fault_some.short_squat',
+      'compound unit': (c) => c['patterns'].add({
+        'id': 'fault_some.lateral_lean',
+        'reps': [1, 2],
+        'side': null,
+        'from': null,
+        'to': 12,
+        'unit': 'ms',
+      }),
       'extra key': (c) => c['frames'] = [],
       'extra rep key': (c) => c['reps'][0]['points'] = [],
       'missing rep key': (c) => c['reps'][0].remove('hold_ms'),
@@ -155,12 +197,41 @@ void main() {
     expect(comparePrevious(set_(changed), set_(values), rules), isNull);
   });
 
-  test('missing values and other versions are not compared', () {
+  test('compound patterns are kept as they are', () {
+    final data = copy(report.coaching!.toJson());
+    data['patterns'] = [
+      for (final (id, from) in [
+        ('fault_always.uneven_extension', null),
+        ('fault_some.incomplete_extension', null),
+        ('fault_grows.lateral_lean', 2),
+      ])
+        {
+          'id': id,
+          'reps': [1],
+          'side': null,
+          'from': from,
+          'to': 20,
+          'unit': 'deg',
+        },
+    ];
+    expect(Coaching.parse(data).toJson(), data);
+  });
+
+  test('a version 1 set is compared with a version 2 one', () {
+    final before = set_({'deviation_deg': 20.0});
+    final now = set_({'deviation_deg': 40.0}, version: 2);
+    for (final (a, b) in [(now, before), (before, now)]) {
+      expect(comparePrevious(a, b, rules)!.id, 'previous_deviation');
+    }
+    expect(before.toJson()['version'], 1);
+    expect(before.reps.first.toJson().containsKey('faults'), isFalse);
+  });
+
+  test('missing values are not compared', () {
     final before = set_({'range_deg': 100.0});
     final after = {'range_deg': 40.0};
     expect(comparePrevious(set_({}), before, rules), isNull);
     expect(comparePrevious(before, set_({}), rules), isNull);
-    expect(comparePrevious(set_(after, version: 2), before, rules), isNull);
     // A null rep does not count as zero.
     final partial = set_({}, reps: [rep(1, after), rep(2, {})]);
     expect(comparePrevious(partial, before, rules)!.to, 40);

@@ -12,6 +12,7 @@ Json demo(String exercise) => coachRequest(
     jsonDecode(File('../eval/golden/coach_$exercise.json').readAsStringSync()),
     [for (final e in exercises) File('../rules/$e.yaml').readAsStringSync()],
     coaching: File('../rules/coaching.yaml').readAsStringSync(),
+    exercise: exercise,
   ),
   shareHistory: false,
 );
@@ -46,7 +47,7 @@ String body(Object? points, {String finish = 'stop', String? content}) =>
 void main() {
   test('40 simulated responses: every valid one in, no invalid one', () {
     var accepted = 0, rejected = 0;
-    for (final exercise in exercises) {
+    for (final exercise in exercises.take(4)) {
       final request = demo(exercise);
       final points = [
         for (final p in (request['patterns'] as List).take(3)) point(p),

@@ -69,7 +69,11 @@ Json sample() => {
 class PendingAnalysis extends OnDevice {
   final pending = Completer<Report>();
   @override
-  Future<Report> analyze(String path, void Function(String) progress) {
+  Future<Report> analyze(
+    String path,
+    void Function(String) progress, {
+    String? exercise,
+  }) {
     progress('Analizando en el celular · 25%');
     return pending.future;
   }
@@ -79,10 +83,16 @@ class PendingAnalysis extends OnDevice {
 }
 
 class FakeAnalysis implements Analyzer {
+  @override
+  Future<Report> choose(String exercise) => throw UnimplementedError();
   bool fail = false;
   bool unknown = false;
   @override
-  Future<Report> analyze(String path, void Function(String) progress) async {
+  Future<Report> analyze(
+    String path,
+    void Function(String) progress, {
+    String? exercise,
+  }) async {
     progress('En espera');
     await Future<void>.delayed(const Duration(milliseconds: 20));
     if (fail) throw const Failure('Fallo simulado');

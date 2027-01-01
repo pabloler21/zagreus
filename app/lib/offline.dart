@@ -18,20 +18,57 @@ Future<String> _coachingSource() =>
 /// Coaching limits, as comparePrevious takes them.
 Future<Map> loadCoaching() async => loadYaml(await _coachingSource()) as Map;
 
-Future<Report> example(String key) async => evaluate(
-  jsonDecode(await rootBundle.loadString('assets/local/$key.json')),
-  await loadRules(),
-  coaching: await _coachingSource(),
-);
+/// A demo is evaluated as the exercise it simulates: [exercise], or the one its
+/// key starts with (`coach_<exercise>` and the older keys).
+Future<Report> example(String key, {String? exercise}) async {
+  final name = key.replaceFirst('coach_', '');
+  return evaluate(
+    jsonDecode(await rootBundle.loadString('assets/local/$key.json')),
+    await loadRules(),
+    coaching: await _coachingSource(),
+    exercise:
+        exercise ??
+        (key == 'squat_left'
+            ? 'squat_side'
+            : exercises.where(name.startsWith).firstOrNull),
+  );
+}
 
 class OnDevice implements Analyzer {
   static const channel = MethodChannel('zagreus/frames');
-  bool _cancelled = false;
-  void cancel() => _cancelled = true;
+  int _run = 0;
+
+  /// Pose points of the last finished analysis, in memory only.
+  Json? _track;
+  void cancel() {
+    _run++;
+    _track = null;
+  }
 
   @override
-  Future<Report> analyze(String path, void Function(String) progress) async {
-    _cancelled = false;
+  Future<Report> choose(String exercise) async {
+    final run = _run, track = _track;
+    if (track == null) {
+      throw const Failure(
+        'No hay una serie analizada para volver a evaluar. Grabá o elegí un video.',
+      );
+    }
+    final rules = await loadRules();
+    final coaching = await _coachingSource();
+    if (run != _run) throw const Failure('Análisis cancelado.');
+    return evaluate(track, rules, coaching: coaching, exercise: exercise);
+  }
+
+  @override
+  Future<Report> analyze(
+    String path,
+    void Function(String) progress, {
+    String? exercise,
+  }) async {
+    cancel();
+    final run = _run;
+    final Json track;
+    final Report report;
     progress('Preparando el análisis local');
     final rules = await loadRules();
     final coaching = await _coachingSource();
@@ -53,7 +90,7 @@ class OnDevice implements Analyzer {
       final frames = <Json>[];
       int? width, height;
       for (var i = 0; ; i++) {
-        if (_cancelled) throw const Failure('Análisis cancelado.');
+        if (run != _run) throw const Failure('Análisis cancelado.');
         final t = (i * 1000 / 15).round();
         if (t >= duration || t >= 60000) break;
         if (i % 15 == 0) {
@@ -90,11 +127,8 @@ class OnDevice implements Analyzer {
         });
       }
       if (width == null) throw const Failure('No pudimos leer el video.');
-      return evaluate(
-        {'width': width, 'height': height, 'frames': frames},
-        rules,
-        coaching: coaching,
-      );
+      track = {'width': width, 'height': height, 'frames': frames};
+      report = evaluate(track, rules, coaching: coaching, exercise: exercise);
     } finally {
       try {
         await channel.invokeMethod<void>('close');
@@ -102,5 +136,8 @@ class OnDevice implements Analyzer {
         await task.dispose();
       }
     }
+    // Cancelled while closing: keep no points.
+    if (run == _run) _track = track;
+    return report;
   }
 }
