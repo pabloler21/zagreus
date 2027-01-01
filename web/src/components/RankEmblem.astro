@@ -1,0 +1,18 @@
+---
+// Provisional outline: the drawings are added once they are approved.
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+---
+
+<svg
+  viewBox="0 0 96 96"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  aria-hidden="true"
+  data-rank={id}
+>
+  <path d="M16 16h64v64H16z"></path>
+</svg>

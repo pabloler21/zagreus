@@ -1,0 +1,43 @@
+# Strength ranks of the web app. The cuts are product choices, not validated levels.
+# 100 % is the median drug-tested, unequipped competitor aged 18-35 of the same sex and
+# bodyweight, times the age factor. Built by `python -m eval.strength_reference` with data
+# from the OpenPowerlifting project, https://www.openpowerlifting.org (2026-12-26 copy).
+ranks:  # lowest first; from_pct is where each one starts
+  - {id: iron, name: Hierro, from_pct: 0, divisions: false}
+  - {id: bronze, name: Bronce, from_pct: 30, divisions: true}
+  - {id: silver, name: Plata, from_pct: 40, divisions: true}
+  - {id: gold, name: Oro, from_pct: 50, divisions: true}
+  - {id: amber, name: Ámbar, from_pct: 60, divisions: true}
+  - {id: orichalcum, name: Oricalco, from_pct: 70, divisions: true}
+  - {id: adamant, name: Adamanto, from_pct: 80, divisions: false}
+  - {id: ceraunia, name: Ceraunia, from_pct: 90, divisions: false}
+  - {id: ichor, name: Ícor, from_pct: 110, divisions: false}
+max_estimate_reps: 5  # more reps count as 5: the estimate is a floor, never a guess
+season_months: 4
+# A rep with one of these faults was not complete and does not count for the rank.
+incomplete_faults:
+  squat_side: [short_squat, incomplete_rise]
+  bench_side: [short_range, incomplete_extension]
+  deadlift: [incomplete_lockout]
+reference:
+  squat_side:
+    male:
+      bodyweight_kg: {55: 130.0, 60: 147.5, 65: 165.0, 70: 170.0, 75: 180.0, 80: 190.0, 85: 195.0, 90: 205.0, 95: 210.0, 100: 217.5, 105: 227.5, 110: 227.5, 115: 232.5, 120: 242.5, 125: 242.5, 130: 242.5, 135: 250.0, 140: 252.5}
+      age: {35: 1.0, 45: 0.92, 55: 0.84, 65: 0.73, 75: 0.61}
+    female:
+      bodyweight_kg: {45: 87.5, 50: 95.0, 55: 105.0, 60: 110.0, 65: 115.0, 70: 120.0, 75: 125.0, 80: 127.5, 85: 130.0, 90: 132.5, 95: 135.0, 100: 140.0, 105: 140.0, 110: 145.0}
+      age: {35: 1.0, 45: 0.9, 55: 0.81, 65: 0.69, 75: 0.57}
+  bench_side:
+    male:
+      bodyweight_kg: {55: 87.5, 60: 97.5, 65: 107.5, 70: 110.0, 75: 117.5, 80: 125.0, 85: 127.5, 90: 135.0, 95: 140.0, 100: 142.5, 105: 147.5, 110: 150.0, 115: 152.5, 120: 160.0, 125: 160.0, 130: 160.0, 135: 162.5, 140: 165.0}
+      age: {35: 1.0, 45: 0.98, 55: 0.9, 65: 0.8, 75: 0.67}
+    female:
+      bodyweight_kg: {45: 50.0, 50: 52.5, 55: 57.5, 60: 60.0, 65: 62.5, 70: 65.0, 75: 67.5, 80: 67.5, 85: 70.0, 90: 70.0, 95: 70.0, 100: 72.5, 105: 72.5, 110: 75.0}
+      age: {35: 1.0, 45: 0.95, 55: 0.87, 65: 0.77, 75: 0.67}
+  deadlift:
+    male:
+      bodyweight_kg: {55: 165.0, 60: 180.0, 65: 197.5, 70: 200.0, 75: 212.5, 80: 222.5, 85: 227.5, 90: 235.0, 95: 240.0, 100: 245.0, 105: 250.0, 110: 250.0, 115: 255.0, 120: 260.0, 125: 260.0, 130: 260.0, 135: 260.0, 140: 262.5}
+      age: {35: 1.0, 45: 0.93, 55: 0.86, 65: 0.79, 75: 0.69}
+    female:
+      bodyweight_kg: {45: 110.0, 50: 120.0, 55: 127.5, 60: 132.5, 65: 137.5, 70: 142.5, 75: 145.0, 80: 147.5, 85: 150.0, 90: 150.0, 95: 150.0, 100: 155.0, 105: 155.0, 110: 157.5}
+      age: {35: 1.0, 45: 0.95, 55: 0.88, 65: 0.81, 75: 0.72}

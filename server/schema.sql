@@ -41,3 +41,19 @@ CREATE TABLE IF NOT EXISTS history (
     created_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (user_id, points_hash)
 );
+
+-- What the ranks need, all optional. Deleting it keeps the ranks already earned.
+CREATE TABLE IF NOT EXISTS profiles (
+    user_id bigint PRIMARY KEY REFERENCES users ON DELETE CASCADE,
+    weight_kg numeric(4,1),
+    height_cm numeric(4,1),
+    birth_year smallint,
+    sex text CHECK (sex IN ('female', 'male')),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- The declared kilos, and the estimate and reference of that moment: a later
+-- change in the profile does not move the rank of a set.
+ALTER TABLE history ADD COLUMN IF NOT EXISTS load_kg numeric(5,2);
+ALTER TABLE history ADD COLUMN IF NOT EXISTS strength_kg double precision;
+ALTER TABLE history ADD COLUMN IF NOT EXISTS reference_kg double precision;
