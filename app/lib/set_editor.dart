@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'profile.dart' show decimalInput;
+import 'profile.dart' show decimalInput, decimalOnly, wholeOnly;
 import 'workout.dart';
 import 'style.dart';
 
@@ -43,7 +43,9 @@ class _SetEditorState extends State<SetEditor> {
     }
     final kg = decimalInput(weight.text);
     if (weight.text.trim().isNotEmpty && kg == null) {
-      setState(() => error = 'Revisá la carga en kilos.');
+      setState(
+        () => error = 'La carga tiene que ser un número, por ejemplo 82,5.',
+      );
       return;
     }
     final load = kg == null ? null : (kg: kg, perSide: perSide);
@@ -96,6 +98,7 @@ class _SetEditorState extends State<SetEditor> {
               TextField(
                 controller: reps,
                 keyboardType: TextInputType.number,
+                inputFormatters: wholeOnly,
                 maxLength: 4,
                 decoration: const InputDecoration(labelText: 'Repeticiones'),
               ),
@@ -105,6 +108,7 @@ class _SetEditorState extends State<SetEditor> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
+              inputFormatters: decimalOnly,
               maxLength: 8,
               decoration: const InputDecoration(
                 labelText: 'Carga (kg)',

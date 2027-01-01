@@ -55,6 +55,8 @@ ThemeData get night => ThemeData(
   colorScheme: const ColorScheme.dark(
     primary: ink,
     onPrimary: ground,
+    secondaryContainer: ink,
+    onSecondaryContainer: ground,
     surface: surface,
     onSurface: ink,
   ),

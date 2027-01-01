@@ -1,7 +1,12 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'style.dart';
 import 'workout.dart';
+
+/// A pasted value can bring symbols or spaces along: only the number stays.
+final wholeOnly = [FilteringTextInputFormatter.digitsOnly],
+    decimalOnly = [FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))];
 
 double? decimalInput(String input) {
   final text = input.trim().replaceAll(',', '.');
@@ -119,6 +124,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }) => TextFormField(
     controller: controller,
     keyboardType: TextInputType.numberWithOptions(decimal: !integer),
+    inputFormatters: integer ? wholeOnly : decimalOnly,
     decoration: InputDecoration(labelText: label),
     maxLength: integer ? 3 : 7,
     validator: (text) {
