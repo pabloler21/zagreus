@@ -138,6 +138,7 @@ void main() {
   });
 
   testWidgets('a set that does not count says why', (t) async {
+    final handle = t.ensureSemantics();
     for (final (entry, texts) in [
       (
         set_(coaching: measured(short: true)),
@@ -154,21 +155,30 @@ void main() {
       for (final text in texts) {
         expect(find.text(text), findsOneWidget);
       }
+      if (texts.length == 2) {
+        expect(
+          t.getSemantics(find.text(texts.first)),
+          isSemantics(isLiveRegion: true),
+        );
+      }
       expect(find.byType(RankView), findsNothing);
       await t.pumpWidget(const SizedBox());
     }
+    handle.dispose();
   });
 
-  testWidgets('a sex without a table is told, never asked again', (t) async {
-    final handle = t.ensureSemantics();
+  testWidgets('other asks which table to compare with', (t) async {
     final history = History()
       ..setProfile(const Profile(weightKg: 80, age: 30, sex: 'other'));
     await history.save(set_());
     await block(t, history, set_());
-    final told = find.textContaining('Con «Otro» no hay rango');
-    expect(t.getSemantics(told), isSemantics(isLiveRegion: true));
-    expect(find.textContaining('Completá tus datos'), findsNothing);
-    handle.dispose();
+    await tap(t, 'Completá tus datos para ver tu rango');
+    await tap(t, 'Sin indicar');
+    await t.tap(find.text('Mujeres').last);
+    await t.pumpAndSettle();
+    await tap(t, 'Guardar perfil');
+    expect((await history.profile()).sex, 'other_female');
+    expect(find.byType(RankView), findsOneWidget);
   });
 
   testWidgets('without measurements, minor or failing it is the load button', (

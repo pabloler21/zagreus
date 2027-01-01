@@ -9,6 +9,9 @@ class Profile {
   final double? heightCm, weightKg;
   final DateTime? weighedAt;
   final int? age;
+
+  /// female, male or other. Who answers other may add the table to compare
+  /// with: other_female, other_male.
   final String? sex;
   const Profile({
     this.heightCm,
@@ -24,6 +27,13 @@ class Profile {
     'weighed_at': weighedAt?.toUtc().toIso8601String(),
     'age': age,
     'sex': sex,
+  };
+
+  /// The table of the rank, null until one is known.
+  String? get table => switch (sex) {
+    'female' || 'other_female' => 'female',
+    'male' || 'other_male' => 'male',
+    _ => null,
   };
 
   /// What a person can weigh and live: outside it, a typing mistake.

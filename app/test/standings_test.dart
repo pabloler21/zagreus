@@ -151,15 +151,24 @@ void main() {
     expect((await history.find('a'))!.mark, isNull);
   });
 
-  test('a sex without a table is answered, not missing', () async {
+  test('other ranks with the table the person chose', () async {
     final history = await historyOf([
       set_('a'),
     ], const Profile(weightKg: 80, age: 30, sex: 'other'));
     final found = await loadStandings(history);
-    expect(found.missing, isEmpty);
-    expect(found.noTable, isTrue);
-    expect(found.gap(set_('a')), RankGap.table);
+    expect(found.missing, ['table']);
+    expect(found.gap(set_('a')), RankGap.profile);
     expect((await history.find('a'))!.mark, isNull);
+    await history.setProfile(
+      const Profile(weightKg: 80, age: 30, sex: 'other_female'),
+    );
+    await loadStandings(history);
+    final women = await historyOf([
+      set_('a'),
+    ], const Profile(weightKg: 80, age: 30, sex: 'female'));
+    await loadStandings(women);
+    expect((await history.find('a'))!.mark, isNotNull);
+    expect((await history.find('a'))!.mark, (await women.find('a'))!.mark);
   });
 
   test('under 18 there are no ranks and nothing is stored', () async {

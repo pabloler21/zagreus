@@ -260,7 +260,12 @@ class _ProfileTabState extends State<ProfileTab> {
   static String needed(List<String> missing) {
     final names = [
       for (final id in missing)
-        const {'weight': 'tu peso', 'age': 'tu edad', 'sex': 'tu sexo'}[id]!,
+        const {
+          'weight': 'tu peso',
+          'age': 'tu edad',
+          'sex': 'tu sexo',
+          'table': 'la tabla con la que compararte',
+        }[id]!,
     ];
     final last = names.removeLast();
     final listed = names.isEmpty ? last : '${names.join(', ')} y $last';
@@ -305,12 +310,6 @@ class _ProfileTabState extends State<ProfileTab> {
         style: TextStyle(color: muted, height: 1.4),
       ),
       if (found.missing.isNotEmpty) ...[gap, Text(needed(found.missing))],
-      if (found.noTable) ...[
-        gap,
-        const Text(
-          'El rango compara con tablas de mujeres y de hombres. Con «Otro» no hay rango.',
-        ),
-      ],
       for (final MapEntry(key: id, value: lift) in found.lifts.entries) ...[
         const Divider(height: 32),
         Text(names[id]?.name ?? id, style: const TextStyle(color: muted)),

@@ -169,7 +169,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     field('Edad (años)', age, Profile.ages, integer: true),
                     DropdownButtonFormField<String>(
-                      initialValue: sex ?? '',
+                      initialValue: sex?.split('_').first ?? '',
                       decoration: const InputDecoration(labelText: 'Sexo'),
                       items: const [
                         DropdownMenuItem(value: '', child: Text('Sin indicar')),
@@ -183,8 +183,32 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         DropdownMenuItem(value: 'other', child: Text('Otro')),
                       ],
-                      onChanged: (value) => sex = value == '' ? null : value,
+                      onChanged: (value) =>
+                          setState(() => sex = value == '' ? null : value),
                     ),
+                    if (sex?.startsWith('other') ?? false)
+                      DropdownButtonFormField<String>(
+                        initialValue: sex,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: '¿Con qué tabla te comparamos?',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'other',
+                            child: Text('Sin indicar'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'other_female',
+                            child: Text('Mujeres'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'other_male',
+                            child: Text('Hombres'),
+                          ),
+                        ],
+                        onChanged: (value) => setState(() => sex = value),
+                      ),
                     gap,
                     const Text('Calorías · Sin estimación', style: mono),
                     const SizedBox(height: 6),

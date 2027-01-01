@@ -77,7 +77,6 @@ class _RankBlockState extends State<RankBlock> {
     final why = switch (gap) {
       RankGap.reps =>
         'Ninguna repetición completa: esta serie no suma para tu rango.',
-      RankGap.table => 'El rango compara con tablas de mujeres y de hombres. Con «Otro» no hay rango.',
       RankGap.perSide => 'El rango necesita los kilos en total, con la barra.',
       RankGap.tooHeavy => 'El rango toma hasta 600 kg.',
       _ => null,
