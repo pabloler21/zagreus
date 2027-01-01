@@ -9,6 +9,7 @@ import 'package:zagreus/session.dart';
 import 'package:zagreus/style.dart';
 
 import 'capture_test.dart' show FakeCamera, sample;
+import 'demo_test.dart' show loaded;
 
 /// Two reps at 0-2000 and 2000-4000 ms. Each entry of [drift] is the return
 /// drift in degrees, null when an endpoint was not observed.
@@ -214,12 +215,13 @@ void main() {
     expect(await history.all(), isEmpty);
   });
 
-  testWidgets('the bench example shows two reps and saves nothing', (t) async {
+  testWidgets('the bench example shows six reps and saves nothing', (t) async {
     await home(t);
     await tap(t, 'Probar sin cámara');
     await tap(t, 'Press de banca');
+    await loaded(t);
     expect(find.text('SIMULACIÓN   /   SIN GUARDAR'), findsOneWidget);
-    expect(find.text('2 repeticiones'), findsOneWidget);
+    expect(find.text('6 repeticiones'), findsOneWidget);
     expect(find.text('Retorno de la muñeca'), findsOneWidget);
     expect(await history.all(), isEmpty);
   });

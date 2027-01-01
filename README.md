@@ -44,14 +44,21 @@ With the appropriate platform toolchain installed, use `flutter doctor` and `flu
 
 The bench press replay draws the path of the visible wrist, with separate strokes for the descent and the ascent. It follows the wrist, not the bar. It does not measure chest contact, bar position, symmetry or distance in centimeters. A rep keeps its count and loses its score when the start or end is hidden. The bench press rule has only been tested on synthetic keypoints, never on video of a person.
 
-Each analyzed exercise measures one projected signal. The rules in [rules](rules/) define visibility, range, timing, penalties and feedback. A 10 means the measured signal stayed within the configured limit. Missing evidence, unsupported angles and mixed movements can result in no score. Camera angle, occlusion and tracking errors affect results. This is experimental exercise feedback. It is not medical advice.
+## What the report describes
+
+Besides the scored signal, each repetition gets a lowering time, a lifting time, the pause at the turn and the range of the main joint angle. Curls and squats add the torso lean, and the shoulder press adds each elbow angle and which arm stopped shorter. The app then looks for patterns across the set: one side shorter, a deviation that grows, a range that shrinks, a torso that sways, a short lowering or lifting phase, and a tempo that changes. It writes them in **Qué pasó en la serie** with the reps and numbers involved, offline. A set of four or more reps with nothing missing, no patterns and no flagged reps is described as even, which compares its beginning with its end. That is not a statement about good technique.
+
+None of this changes the score. The limits live in [rules/coaching.yaml](rules/coaching.yaml) and are development hypotheses tested on synthetic points only. At 15 frames per second a phase time can be off by up to about 0.13 s, so patterns need larger changes over several reps. A hidden joint leaves the affected value empty instead of zero.
+
+Each analyzed exercise has one scored projected signal. The rules in [rules](rules/) define visibility, range, timing, penalties and feedback. A 10 means the measured signal stayed within the configured limit. Missing evidence, unsupported angles and mixed movements can result in no score. Camera angle, occlusion and tracking errors affect results. This is experimental exercise feedback. It is not medical advice.
 
 ## Data and optional features
 
 - The mobile entry point decodes local video frames and runs MediaPipe and the Dart rules. A temporary recording is used for replay. Cleanup is attempted on the next capture and when leaving the capture screen. An interruption can leave a cache file.
-- SQLite stores an ID, UTC timestamp, exercise, count, entry type and optional score, rep intervals and load. **Agregar carga** records kilograms in total or per side. **Historial** groups sets by exercise. When timings are available, active time sums complete rep intervals and the app displays the average seconds per rep.
+- SQLite stores an ID, UTC timestamp, exercise, count, entry type and optional score, rep intervals, load, rep measurements and patterns. Body points are not stored. **Agregar carga** records kilograms in total or per side. **Historial** groups sets by exercise. When timings are available, active time sums complete rep intervals and the app displays the average seconds per rep.
 - **Ajustes → Mi perfil** optionally stores height, weight with its last change date, age and sex locally. Clearing the profile preserves history and vice versa. These values stay out of scoring and coach requests. Calorie estimates are unavailable pending validation.
-- Local tips work without a key. **Ajustes del coach** stores an optional OpenRouter key in platform secure storage. **Priorizar con OpenRouter** sends only rep numbers, error IDs and deviations directly to the provider for ranking. Invalid references are rejected. Local cues remain visible if the provider is unavailable.
+- The local report works without a key. **Ajustes del coach** stores an optional OpenRouter key and a model of your choice in platform secure storage, plus a training goal. **Consultar al coach** sends the exercise, the rep measurements, the patterns and the goal directly to OpenRouter, after showing what is sent the first time. Load, the previous set's load and the change against it are included only with **Incluir carga y serie anterior**, off by default. Video, body points, profile, dates and set IDs are never sent.
+- Requests ask OpenRouter for providers that do not collect data, so a given model may be unavailable. The model picks up to three measured patterns and writes text with placeholders that the app fills with its own numbers, sides and reps. Responses with other figures, unknown patterns, a side written by hand or medical terms are discarded and the local report stays. The check is a set of word and format rules. It keeps measured data under the app's control, but it cannot catch every wording or judge whether the advice is good.
 
 ## Reproduce the checks
 
@@ -69,7 +76,7 @@ flutter test
 
 The sample CLI command reuses synthetic landmarks. No video file is required. For your own local file, omit `--keypoints` and use its path as the first argument. The CLI can also render an overlay with `--video-out out/replay.mp4`.
 
-Python and Dart check the same [synthetic fixtures](eval/golden/labels.json) for exercise, side, turn times, per-rep flags, scores and means. These are development regression cases. Measuring precision, recall and mobile F1 requires an independent labeled set. The optional Flutter pixel test needs a local RGBA fixture. See [evaluation notes](eval/README.md).
+Python and Dart check the same [synthetic fixtures](eval/golden/labels.json) for exercise, side, turn times, per-rep flags, scores and means. The [coaching cases](eval/golden/coaching_labels.json) do the same for measurements and patterns, with labels derived from the generator and an exact Python/Dart comparison. These are development regression cases. Measuring precision, recall and mobile F1 requires an independent labeled set. The optional Flutter pixel test needs a local RGBA fixture. See [evaluation notes](eval/README.md).
 
 [Regression CI](.github/workflows/regression.yml) runs Python and Flutter checks on pull requests. The Codemagic workflow prepares an unsigned iOS build with no publishing step. Before distribution, review signing, licensing, privacy and applicable legal requirements.
 

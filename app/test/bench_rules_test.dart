@@ -92,11 +92,9 @@ void main() {
       );
     }
   });
-  test('coach and history receive no trajectory', () {
+  test('advice flags one rep and history receives no trajectory', () {
     final report = run(demo());
-    expect(observations(report), [
-      {'rep_id': 2, 'error_id': 'bench_return_drift', 'excess_deg': 10},
-    ]);
+    expect(localAdvice(report).single.number, 2);
     final saved = Entry.fromReport(report).toJson();
     expect(saved.keys, isNot(contains('replay')));
     expect(jsonEncode(saved), isNot(contains('samples')));

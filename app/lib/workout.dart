@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'coaching.dart';
 import 'session.dart';
 
 class Profile {
@@ -32,6 +33,8 @@ class Profile {
   );
 }
 
+enum Goal { strength, muscle, technique }
+
 typedef Load = ({double kg, bool perSide});
 typedef Interval = ({int start, int turn, int end});
 
@@ -44,6 +47,9 @@ class Entry {
   final bool manual;
   final Load? load;
   final List<Interval> times;
+
+  /// Rep measurements and patterns, never body points.
+  final Coaching? coaching;
   String get summary {
     final count = '$reps ${reps == 1 ? "rep" : "reps"}';
     return manual ? count : '$count  ·  ${score?.toStringAsFixed(1) ?? "—"}';
@@ -63,6 +69,7 @@ class Entry {
     this.manual = false,
     this.load,
     this.times = const [],
+    this.coaching,
   }) : id =
            id ??
            List.generate(
@@ -92,6 +99,7 @@ class Entry {
       report.reps.length,
       report.score,
       times: times,
+      coaching: report.coaching,
     );
   }
 
@@ -114,6 +122,7 @@ class Entry {
     manual: manual,
     times: times,
     load: value,
+    coaching: coaching,
   );
 
   Json toJson() => {
@@ -131,6 +140,7 @@ class Entry {
       'times': jsonEncode([
         for (final t in times) [t.start, t.turn, t.end],
       ]),
+    if (coaching != null) 'coaching': jsonEncode(coaching!.toJson()),
   };
 
   factory Entry.parse(Json data) => Entry(
@@ -151,7 +161,18 @@ class Entry {
         for (final t in jsonDecode(data['times']))
           (start: t[0] as int, turn: t[1] as int, end: t[2] as int),
     ],
+    coaching: _coaching(data['coaching']),
   );
+
+  /// An unreadable value only loses the evidence, never the history list.
+  static Coaching? _coaching(Object? stored) {
+    if (stored == null) return null;
+    try {
+      return Coaching.parse(jsonDecode(stored as String));
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 class History {
@@ -159,6 +180,33 @@ class History {
   Profile _profile = const Profile();
   Future<Profile> profile() async => _profile;
   Future<void> setProfile(Profile profile) async => _profile = profile;
+
+  Goal? _goal;
+  bool _shareHistory = false, _coachAccepted = false;
+  Future<Goal?> goal() async => _goal;
+  Future<void> setGoal(Goal? goal) async => _goal = goal;
+  Future<bool> shareHistory() async => _shareHistory;
+  Future<void> setShareHistory(bool value) async => _shareHistory = value;
+  Future<bool> coachAccepted() async => _coachAccepted;
+  Future<void> acceptCoach() async => _coachAccepted = true;
+
+  /// The latest measured set of the same exercise and version before [current].
+  Future<Entry?> previous(Entry current) async {
+    Entry? found;
+    for (final e in await all()) {
+      if (e.id != current.id &&
+          !e.manual &&
+          e.exercise == current.exercise &&
+          e.coaching != null &&
+          e.coaching!.version == current.coaching?.version &&
+          e.date.isBefore(current.date) &&
+          (found == null || e.date.isAfter(found.date))) {
+        found = e;
+      }
+    }
+    return found;
+  }
+
   Future<void> save(Entry item) async => _rows.insert(0, item);
   Future<void> setLoad(String id, Load? load) async {
     final i = _rows.indexWhere((e) => e.id == id);

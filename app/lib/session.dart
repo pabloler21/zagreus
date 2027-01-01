@@ -1,3 +1,5 @@
+import 'coaching.dart';
+
 typedef Json = Map<String, dynamic>;
 
 class Failure implements Exception {
@@ -34,7 +36,15 @@ class Report {
   final double? score;
   final List<Rep> reps;
   final Json raw;
-  Report._(this.exercise, this.message, this.score, this.reps, this.raw);
+  final Coaching? coaching;
+  Report._(
+    this.exercise,
+    this.message,
+    this.score,
+    this.reps,
+    this.raw, {
+    this.coaching,
+  });
 
   factory Report.parse(Json data) {
     const invalid = FormatException('Invalid analysis report');
@@ -44,6 +54,7 @@ class Report {
     if (exercise == null) {
       if (reps.isNotEmpty ||
           data['feedback'] != null ||
+          data['coaching'] != null ||
           !const {
             'unknown',
             'ambiguous',
@@ -145,7 +156,21 @@ class Report {
             (feedback['score'] == null) != (assessed == 0))) {
       throw invalid;
     }
-    return Report._(exercise, null, score(feedback['score']), items, data);
+    Coaching? coaching;
+    final described = data['coaching'];
+    if (described != null) {
+      if (described is! Json) throw invalid;
+      coaching = Coaching.parse(described);
+      if (coaching.reps.length != items.length) throw invalid;
+    }
+    return Report._(
+      exercise,
+      null,
+      score(feedback['score']),
+      items,
+      data,
+      coaching: coaching,
+    );
   }
 }
 

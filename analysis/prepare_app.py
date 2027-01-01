@@ -5,7 +5,7 @@ import json
 import shutil
 from pathlib import Path
 
-from analysis.config import EXERCISES, load_exercise
+from analysis.config import EXERCISES, load_coaching, load_exercise
 from analysis.pose import MODEL_PATH
 
 
@@ -23,12 +23,18 @@ def prepare():
     for name in EXERCISES:
         load_exercise(name)
         shutil.copyfile(Path("rules") / (name + ".yaml"), directory / (name + ".yaml"))
+    load_coaching()
+    shutil.copyfile(Path("rules/coaching.yaml"), directory / "coaching.yaml")
     for name in (
         "curl_side0",
         "shoulder_press_front0",
         "squat_left",
         "bench_side_demo",
         "empty",
+        "coach_curl_side",
+        "coach_shoulder_press_front",
+        "coach_squat_side",
+        "coach_bench_side",
     ):
         shutil.copyfile(fixtures / (name + ".json"), directory / (name + ".json"))
 
