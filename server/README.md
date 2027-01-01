@@ -18,6 +18,12 @@ uv run uvicorn server.app:create_app --factory --reload --port 8000
 The web is expected at `http://localhost:4321` (`PUBLIC_WEB_URL`). Without SMTP,
 the sign-in link is printed in the log. Settings are in `server/settings.py`.
 
+The Google button only shows with credentials. In the Google Cloud console create an
+OAuth client of type "Web application" with the redirect URI
+`http://localhost:8000/api/auth/google/callback`, put `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET` in `server/.env` (ignored by git) and start the API with
+`uv run --env-file server/.env uvicorn ...`.
+
 If port 5432 is taken, publish another one and set `DATABASE_URL`.
 
 ## Tests

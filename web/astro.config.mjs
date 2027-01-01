@@ -4,6 +4,7 @@ import { defineConfig } from "astro/config";
 export default defineConfig({
   output: "static",
   server: { port: 4321 },
+  devToolbar: { enabled: false },
   vite: {
     // changeOrigin stays false: the API checks the browser's Origin header.
     server: {

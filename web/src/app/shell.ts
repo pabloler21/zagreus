@@ -12,8 +12,9 @@ export function showQuota(quota: Quota | null): void {
 
 export function showSession(session: Session | null): void {
   $("nav-account").hidden = !session?.user;
+  const signingIn = location.pathname.startsWith("/entrar");
   for (const link of document.querySelectorAll<HTMLElement>("[data-login]")) {
-    link.hidden = Boolean(session?.user);
+    link.hidden = Boolean(session?.user) || signingIn;
   }
   showQuota(session?.quota ?? null);
 }
