@@ -104,22 +104,14 @@ void main() {
       await tap('Ver informe de ejemplo');
       await loaded(tester);
       expect(find.text('SIMULACIÓN   /   SIN GUARDAR'), findsOneWidget);
-      expect(find.textContaining('6 repeticiones'), findsOneWidget);
-      // The replay sits below the findings, built only once scrolled to.
-      await tester.scrollUntilVisible(
-        find.text('Rep 02'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tap('Rep 02');
-      expect(find.text('00:04'), findsWidgets);
-      await tester.ensureVisible(find.text('Reproducir'));
+      expect(find.textContaining(', 6 reps'), findsOneWidget);
+      await tap('02');
+      expect(find.text('00:02'), findsOneWidget);
+      await tester.tap(find.byTooltip('Reproducir'));
       await tester.pump();
-      await tester.tap(find.text('Reproducir'));
-      await tester.pump();
-      expect(find.text('Pausar'), findsOneWidget);
+      expect(find.byTooltip('Pausar'), findsOneWidget);
       await tester.pump(const Duration(seconds: 20));
-      expect(find.text('Reproducir'), findsOneWidget);
+      expect(find.byTooltip('Reproducir'), findsOneWidget);
       expect(await history.all(), isEmpty);
     },
   );

@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
 import 'coach.dart';
 import 'coaching.dart';
 import 'coaching_text.dart';
+import 'fold.dart';
 import 'offline.dart';
 import 'provider.dart';
+import 'rep_strip.dart';
 import 'replay.dart';
 import 'session.dart';
 import 'style.dart';
@@ -13,7 +17,7 @@ import 'workout.dart';
 
 typedef CoachRequest = Future<List<CoachPoint>> Function(Json request);
 
-class Result extends StatelessWidget {
+class Result extends StatefulWidget {
   final Report report;
   final VoidCallback again;
   final VoidCallback? changeExercise, editLoad;
@@ -45,14 +49,181 @@ class Result extends StatelessWidget {
   });
 
   @override
+  State<Result> createState() => _ResultState();
+}
+
+class _ResultState extends State<Result> {
+  // All three belong to one report and are replaced with it.
+  var replay = GlobalKey<ReplayState>();
+  late ValueNotifier<int?> active = _opening();
+  bool videoFailed = false;
+
+  Report get report => widget.report;
+
+  ValueNotifier<int?> _opening() =>
+      ValueNotifier(report.main?.worst ?? report.reps.firstOrNull?.number);
+
+  @override
+  void didUpdateWidget(Result old) {
+    super.didUpdateWidget(old);
+    if (old.report == report) return;
+    active.dispose();
+    active = _opening();
+    replay = GlobalKey<ReplayState>();
+    videoFailed = false;
+  }
+
+  @override
+  void dispose() {
+    active.dispose();
+    super.dispose();
+  }
+
+  Future<void> showRep(int n) async {
+    final video = replay.currentContext;
+    if (video == null) return;
+    unawaited(replay.currentState!.showRep(n));
+    await Scrollable.ensureVisible(
+      video,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final flags = localAdvice(report);
+    final simulation = widget.path.isEmpty;
+    // Not a lazy list: the video must survive scrolling down to the strip.
+    return SingleChildScrollView(
+      key: ObjectKey(report),
+      padding: page,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (simulation) ...[
+            const Text('SIMULACIÓN   /   SIN GUARDAR', style: mono),
+            const SizedBox(height: 12),
+          ],
+          if (report.exercise == null) ...[
+            Semantics(
+              header: true,
+              child: const Text('Serie sin identificar', style: headline),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              report.message ?? 'Revisá el encuadre y grabá otra serie.',
+              style: const TextStyle(fontSize: 17, height: 1.35, color: ink),
+            ),
+          ] else
+            ..._set(),
+          if (widget.tempo case final tempo?) ...[
+            gap,
+            Text(tempo, style: const TextStyle(color: muted)),
+          ],
+          if (widget.editLoad != null)
+            TextButton(
+              onPressed: widget.editLoad,
+              child: Text(widget.loadLabel!),
+            ),
+          if (report.exercise != null) ...[gap, ..._folds()],
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: widget.again,
+            child: Text(simulation ? 'Volver' : 'Grabar otra serie'),
+          ),
+          if (widget.changeExercise != null)
+            TextButton(
+              onPressed: widget.changeExercise,
+              child: const Text('Cambiar ejercicio'),
+            ),
+          const SizedBox(height: 12),
+          const Text(
+            'Esto es feedback de técnica, no consejo médico.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: muted, fontSize: 13),
+          ),
+          if (!simulation) ...[
+            const SizedBox(height: 4),
+            const Text(
+              'El video es temporal. El historial conserva solo el resumen.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: muted, fontSize: 12, height: 1.3),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Video, what to correct, the reps and the score.
+  List<Widget> _set() {
+    final main = report.main;
     final count = report.reps.length;
-    final simulation = path.isEmpty;
+    final assessed = report.reps.where((r) => r.score != null).length;
+    final video = report.raw['replay'] != null;
+    final marked = report.reps.where((r) => r.error != null).firstOrNull;
+    final phrase =
+        main?.phrase ??
+        (marked != null
+            ? _title(marked.error!)
+            : report.score == null
+            ? 'No hubo mediciones suficientes para calcular una nota.'
+            : 'Ninguna repetición superó el límite de esta nota.');
+    return [
+      if (video) ...[
+        Replay(
+          report,
+          widget.path,
+          key: replay,
+          active: active,
+          onFailed: () => setState(() => videoFailed = true),
+        ),
+        const SizedBox(height: 12),
+      ],
+      FutureBuilder(
+        future: loadCatalog(),
+        builder: (context, catalog) => Text(
+          [
+            ?catalog.data?[report.exercise]?.name,
+            '$count ${count == 1 ? 'rep' : 'reps'}',
+          ].join(', '),
+          style: const TextStyle(color: muted),
+        ),
+      ),
+      const SizedBox(height: 4),
+      Semantics(header: true, child: Text(phrase, style: headline)),
+      if (main != null) ...[
+        const SizedBox(height: 8),
+        Text(main.detail, style: const TextStyle(height: 1.35)),
+      ],
+      const SizedBox(height: 12),
+      RepStrip(report, active, video && !videoFailed ? showRep : null),
+      if (report.score case final score?) ...[
+        gap,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            const Text('Nota experimental'),
+            if (assessed < count) Text('$assessed con nota', style: mono),
+            Text(
+              score.toStringAsFixed(1),
+              style: heading.copyWith(fontSize: 34),
+            ),
+          ],
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _folds() {
+    final flags = localAdvice(report);
     // The lying presses score the wrist's return, with their own evidence.
     final bench = report.family == 'lying_press';
-    final assessed = report.reps.where((r) => r.score != null).length;
-    final unassessed = count - assessed;
+    final unassessed = report.reps.where((r) => r.score == null).length;
     final coaching = report.coaching;
     final first = report.faults.firstOrNull;
     // Findings about the scored fault already carry their reps and advice.
@@ -72,178 +243,44 @@ class Result extends StatelessWidget {
     final cards = flags.where((r) => !covered.contains(r.number)).toList();
     // "Steady" next to a flagged rep would read as a contradiction.
     final feedback = coaching == null
-        ? const <({String title, String body})>[]
-        : localFeedback(report, previous: previous, flagged: flags.isNotEmpty);
+        ? const <Finding>[]
+        : localFeedback(
+            report,
+            previous: widget.previous,
+            flagged: flags.isNotEmpty,
+          );
     final marked =
         flags.isNotEmpty ||
         (coaching?.reps.any((r) => r.flags.isNotEmpty) ?? false);
     // A lone "steady" is no evidence for the coach when a rep is flagged.
     final consultable =
         coaching?.patterns.any((p) => !marked || p.id != 'steady') ?? false;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-      children: [
-        if (simulation) ...[
-          const Text('SIMULACIÓN   /   SIN GUARDAR', style: mono),
-          gap,
-        ],
-        FutureBuilder(
-          future: loadCatalog(),
-          builder: (context, catalog) => Text(
-            report.exercise == null
-                ? 'Serie sin identificar'
-                : catalog.data?[report.exercise]?.name ?? '',
-            style: heading.copyWith(fontSize: 38),
-          ),
+    final cue = report.main?.cue ?? '';
+    final notes = [
+      if (cue.isNotEmpty &&
+          !cards.any((r) => r.cue == cue) &&
+          !feedback.any((f) => f.body.contains(cue)))
+        Text(cue, style: const TextStyle(height: 1.35)),
+      for (final r in cards) _card(r, bench, r == cards.first),
+      for (final f in feedback) _finding(f),
+      if (coaching != null && feedback.isEmpty && flags.isEmpty)
+        const Text(
+          'No hubo cambios para destacar con lo que se pudo medir.',
+          style: TextStyle(color: muted, height: 1.35),
         ),
-        const SizedBox(height: 12),
-        if (report.exercise == null) ...[
-          Text(
-            report.message ?? 'Revisá el encuadre y grabá otra serie.',
-            style: const TextStyle(fontSize: 17, height: 1.35, color: ink),
-          ),
-        ] else ...[
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 18,
-            runSpacing: 8,
-            children: [
-              _metric(
-                count == 1 ? '1 repetición' : '$count repeticiones',
-                'SERIE',
-              ),
-              _metric(
-                report.score?.toStringAsFixed(1) ?? '—',
-                bench ? 'RETORNO / 10' : 'NOTA / 10',
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _sectionLabel('MEDICIÓN EXPERIMENTAL'),
-          const SizedBox(height: 6),
-          Text(
-            bench
-                ? 'Retorno de la muñeca'
-                : 'Evaluamos ${report.noun.isEmpty ? 'una señal de técnica' : report.noun}.',
-            style: const TextStyle(fontSize: 15, height: 1.35, color: ink),
-          ),
-          const SizedBox(height: 8),
-          if (bench || unassessed > 0) ...[
+    ];
+    return [
+      if (notes.isNotEmpty) Fold('Todas las observaciones', children: notes),
+      Fold(
+        'Cada repetición',
+        children: [
+          if (bench && unassessed > 0) ...[
             Text(
-              '$assessed de $count ${count == 1 ? "repetición evaluada" : "repeticiones evaluadas"}',
-              style: mono,
+              '${unassessed == 1 ? "1 repetición quedó" : "$unassessed repeticiones quedaron"} sin nota porque no se ve el inicio o el final.',
+              style: const TextStyle(color: muted, height: 1.35),
             ),
-            const SizedBox(height: 8),
-            if (bench && unassessed > 0)
-              Text(
-                '${unassessed == 1 ? "1 repetición quedó" : "$unassessed repeticiones quedaron"} sin nota porque no se ve el inicio o el final.',
-                style: const TextStyle(color: muted, height: 1.35),
-              ),
+            gap,
           ],
-          if (flags.isEmpty) ...[
-            // With nothing assessed there is nothing to call correct.
-            if (!bench || assessed > 0)
-              Text(
-                report.score == null
-                    ? 'No hubo mediciones suficientes para calcular una nota.'
-                    // Patterns below may still describe changes.
-                    : coaching != null
-                    ? 'Ninguna repetición superó el límite de esta nota.'
-                    : bench
-                    ? 'No detectamos desvíos de retorno en las repeticiones evaluadas.'
-                    : 'No detectamos desvíos en las repeticiones evaluadas.',
-                style: const TextStyle(color: muted, height: 1.35),
-              ),
-          ] else ...[
-            for (final r in cards)
-              Container(
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: r == cards.first ? ink : surface,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'REP ${two(r.number)}  ·  ${bench ? _interval(r) : timestamp(r.time)}  ·  Δ ${formatDecimal(r.excess!)}°',
-                      style: mono.copyWith(
-                        color: r == cards.first ? ground : ink,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      _title(r.error!),
-                      style: TextStyle(
-                        color: r == cards.first ? ground : ink,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    if (r.cue case final cue?)
-                      Text(
-                        cue,
-                        style: TextStyle(
-                          height: 1.35,
-                          color: r == cards.first ? ground : muted,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-          if (bench)
-            const ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              childrenPadding: EdgeInsets.only(bottom: 8),
-              shape: Border(),
-              collapsedShape: Border(),
-              title: Text('Qué mide esta nota'),
-              children: [
-                Text(
-                  'Compara la dirección del hombro a la muñeca entre la posición alta del inicio y la del final, vista de costado. Sigue la muñeca, no la barra. No evalúa toda la técnica. Terminar la repetición sin extender del todo el brazo también cambia esta medición: una marca no prueba por sí sola que la muñeca se haya corrido. Los tiempos y el arco del codo no cambian la nota.',
-                  style: TextStyle(color: muted, height: 1.4),
-                ),
-              ],
-            ),
-          if (coaching != null && (feedback.isNotEmpty || flags.isEmpty)) ...[
-            const SizedBox(height: 18),
-            _sectionLabel('QUÉ PASÓ EN LA SERIE'),
-            if (feedback.isEmpty) ...[
-              const SizedBox(height: 8),
-              const Text(
-                'No hubo cambios para destacar con lo que se pudo medir.',
-                style: TextStyle(color: muted, height: 1.35),
-              ),
-            ],
-            for (final f in feedback.take(3)) _finding(f),
-            if (feedback.length > 3)
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                shape: const Border(),
-                collapsedShape: const Border(),
-                title: const Text('Ver más'),
-                children: [for (final f in feedback.skip(3)) _finding(f)],
-              ),
-          ],
-          if (store != null && consultable)
-            _Coach(
-              report,
-              store!,
-              entryId,
-              coach,
-              simulation: simulation,
-              key: ObjectKey(report),
-            ),
-          const SizedBox(height: 18),
-          if (report.raw['replay'] != null) Replay(report, path),
-          const SizedBox(height: 12),
-          _sectionLabel('DETALLE POR REPETICIÓN'),
-          const SizedBox(height: 8),
           Row(
             children: [
               const Expanded(child: Text('REP', style: mono)),
@@ -258,36 +295,65 @@ class Result extends StatelessWidget {
           ),
           for (final r in report.reps) ..._repRows(r, bench),
         ],
-        if (tempo != null) ...[
-          gap,
-          Text(tempo!, style: const TextStyle(color: muted)),
-        ],
-        if (editLoad != null)
-          TextButton(onPressed: editLoad, child: Text(loadLabel!)),
-        const SizedBox(height: 18),
-        const Text(
-          'Esto es feedback de técnica, no consejo médico.',
-          style: TextStyle(color: muted, fontSize: 13),
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          onPressed: again,
-          child: Text(simulation ? 'Volver' : 'Grabar otra serie'),
-        ),
-        if (changeExercise != null)
-          TextButton(
-            onPressed: changeExercise,
-            child: const Text('Cambiar ejercicio'),
+      ),
+      Fold(
+        'Qué mide esta nota',
+        children: [
+          Text(
+            bench
+                ? 'Compara la dirección del hombro a la muñeca entre la posición alta del inicio y la del final, vista de costado. Sigue la muñeca, no la barra. No evalúa toda la técnica. Terminar la repetición sin extender del todo el brazo también cambia esta medición: una marca no prueba por sí sola que la muñeca se haya corrido. Los tiempos y el arco del codo no cambian la nota.'
+                : 'Mide ${report.noun.isEmpty ? 'una señal de técnica' : report.noun} con una sola cámara. No evalúa toda la técnica.',
+            style: const TextStyle(color: muted, height: 1.4),
           ),
-        if (!simulation)
-          const Text(
-            'El video es temporal. El historial conserva solo el resumen.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: muted, fontSize: 12, height: 1.3),
+        ],
+      ),
+      if (widget.store != null && consultable)
+        Fold(
+          'Coach',
+          children: [
+            _Coach(
+              report,
+              widget.store!,
+              widget.entryId,
+              widget.coach,
+              simulation: widget.path.isEmpty,
+            ),
+          ],
+        ),
+    ];
+  }
+
+  Widget _card(Rep r, bool bench, bool main) => Container(
+    margin: const EdgeInsets.only(top: 8),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: main ? ink : surface,
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'REP ${two(r.number)}  ·  ${bench ? _interval(r) : timestamp(r.time)}  ·  Δ ${formatDecimal(r.excess!)}°',
+          style: mono.copyWith(color: main ? ground : ink),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          _title(r.error!),
+          style: TextStyle(
+            color: main ? ground : ink,
+            fontSize: 17,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        if (r.cue case final cue?)
+          Text(
+            cue,
+            style: TextStyle(height: 1.35, color: main ? ground : muted),
           ),
       ],
-    );
-  }
+    ),
+  );
 
   String _title(String id) =>
       report.faults.where((f) => f.id == id).firstOrNull?.title ??
@@ -345,21 +411,10 @@ class Result extends StatelessWidget {
     ];
   }
 
-  static Widget _metric(String value, String label) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(value, style: heading.copyWith(fontSize: 34)),
-      Text(label, style: mono),
-    ],
-  );
-
-  static Widget _sectionLabel(String value) =>
-      Text(value, style: mono.copyWith(color: muted));
-
   static String _interval(Rep r) =>
       '${timestamp(r.start!)}–${timestamp(r.end!)}';
 
-  static Widget _finding(({String title, String body}) f) => Padding(
+  static Widget _finding(Finding f) => Padding(
     padding: const EdgeInsets.only(top: 12),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -419,20 +474,15 @@ class _Coach extends StatefulWidget {
     this.entryId,
     this.coach, {
     required this.simulation,
-    super.key,
   });
   @override
   State<_Coach> createState() => _CoachState();
 }
 
-// Kept alive so scrolling the report never drops an answer or a pending request.
-class _CoachState extends State<_Coach> with AutomaticKeepAliveClientMixin {
+class _CoachState extends State<_Coach> {
   bool busy = false;
   List<CoachPoint>? points;
   String? error;
-
-  @override
-  bool get wantKeepAlive => true;
 
   Future<bool> accept(bool share) async =>
       await showDialog<bool>(
@@ -511,17 +561,13 @@ class _CoachState extends State<_Coach> with AutomaticKeepAliveClientMixin {
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     const body = TextStyle(color: muted, height: 1.35);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 18),
         if (points case final answer?) ...[
-          Text(
-            widget.simulation ? 'COACH   /   SIMULACIÓN' : 'COACH',
-            style: mono,
-          ),
+          if (widget.simulation)
+            const Text('COACH   /   SIMULACIÓN', style: mono),
           for (final p in answer) ...[
             const SizedBox(height: 12),
             Text(p.observation, style: const TextStyle(height: 1.35)),

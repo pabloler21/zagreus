@@ -253,9 +253,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(camera.stops, 1);
     await tap(tester, 'Curl de bíceps');
+    expect(find.text('Nota experimental'), findsOneWidget);
+    expect(find.textContaining(', 1 rep'), findsOneWidget);
+    await tap(tester, 'Todas las observaciones');
     expect(find.text('Mantené el brazo estable.'), findsOneWidget);
-    expect(find.text('MEDICIÓN EXPERIMENTAL'), findsOneWidget);
-    expect(find.textContaining('1 repetición'), findsWidgets);
+    await tap(tester, 'Cada repetición');
     final headingY = tester.getTopLeft(find.text('REP')).dy;
     expect(tester.getTopLeft(find.text('TIEMPO')).dy, headingY);
     expect(tester.getTopLeft(find.text('NOTA')).dy, headingY);
@@ -298,7 +300,7 @@ void main() {
     await tap(tester, 'Reintentar análisis');
     expect(camera.stops, 1);
     expect(find.text('Revisá el encuadre.'), findsOneWidget);
-    expect(find.text('MEDICIÓN EXPERIMENTAL'), findsNothing);
+    expect(find.text('Nota experimental'), findsNothing);
   });
   test('reject inconsistent evidence', () {
     final data = sample();
