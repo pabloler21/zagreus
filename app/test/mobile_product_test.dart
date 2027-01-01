@@ -4,6 +4,7 @@ import 'package:zagreus/catalog.dart';
 import 'package:zagreus/history.dart';
 import 'package:zagreus/main.dart';
 import 'package:zagreus/profile.dart';
+import 'package:zagreus/rules.dart' show exercises;
 import 'package:zagreus/session.dart';
 import 'package:zagreus/style.dart';
 
@@ -16,20 +17,14 @@ void main() {
     catalog = await loadCatalog();
   });
 
-  test('only exercises with a rule offer capture', () {
+  test('every catalog exercise offers capture', () {
     expect(catalog.length, inInclusiveRange(15, 20));
     expect(catalog.values.map((e) => e.group).toSet().length, 6);
     expect(
       catalog.values.where((e) => e.measurable).map((e) => e.id),
-      unorderedEquals([
-        'bench_side',
-        'curl_side',
-        'shoulder_press_front',
-        'squat_side',
-      ]),
+      unorderedEquals(exercises),
     );
     expect(catalog.length, 16);
-    expect(catalog.values.where((e) => !e.measurable).length, 12);
     for (final exercise in catalog.values) {
       expect(exercise.guide, isNotEmpty);
       expect(exercise.pattern, isNotEmpty);
@@ -151,12 +146,15 @@ void main() {
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
     expect(find.textContaining('no coincide'), findsOneWidget);
+    expect(find.textContaining('De frente. Dejá aire'), findsOneWidget);
     expect(find.text('NOTA / 10'), findsNothing);
     expect(await history.all(), isEmpty);
     await tap(t, 'Volver al inicio');
     await tap(t, 'Grabar serie');
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
+    expect(await history.all(), isEmpty);
+    await tap(t, 'Curl de bíceps');
     expect((await history.all()).single.exercise, 'curl_side');
     await tap(t, 'Agregar carga');
     await t.enterText(find.byType(TextField), '15');

@@ -1,15 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'catalog.dart';
+import 'catalog_page.dart';
 import 'marks.dart';
 import 'press_guide.dart';
 import 'style.dart';
-
-const movements = [
-  ('coach_curl_side', 'Curl de bíceps', 'De costado'),
-  ('coach_shoulder_press_front', 'Press de hombros', 'De frente'),
-  ('coach_squat_side', 'Sentadilla', 'De costado'),
-  ('coach_bench_side', 'Press de banca', 'De costado'),
-];
 
 class StartPage extends StatelessWidget {
   final VoidCallback capture, demo, history, settings, catalog;
@@ -78,7 +73,7 @@ class StartPage extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             const Text(
-              'Analizá curl, press de hombros, press de banca o sentadilla. Para otros ejercicios, usá el registro manual.',
+              'Contá las repeticiones y mirá las mediciones de cada serie. El análisis es experimental.',
               style: TextStyle(fontSize: 16, height: 1.4, color: muted),
               textAlign: TextAlign.center,
             ),
@@ -148,25 +143,20 @@ class FramingGuide extends StatelessWidget {
             'Apoyá el celular y alejate hasta que se vean las manos y los pies durante todo el movimiento. Para press de banca, ponelo de costado a la altura del banco, con hombro, cadera, codo y muñeca en cuadro.',
           ),
           gap,
-          for (final item in movements) ...[
-            const Divider(),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 12,
-                runSpacing: 4,
-                children: [
-                  Text(item.$2, style: const TextStyle(fontSize: 17)),
-                  Text(item.$3, style: const TextStyle(color: muted)),
-                ],
+          FutureBuilder(
+            future: loadCatalog(),
+            builder: (context, catalog) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: exerciseTiles(
+                catalog.data?.values ?? const [],
+                groups: true,
               ),
             ),
-          ],
+          ),
           const Divider(),
           gap,
           const Text(
-            'Una persona y un ejercicio por serie. Grabá hasta 60 segundos. El ejercicio se detecta al terminar.',
+            'Una persona y un ejercicio por serie. Grabá hasta 60 segundos. El ejercicio se confirma al terminar.',
           ),
           gap,
           FilledButton(

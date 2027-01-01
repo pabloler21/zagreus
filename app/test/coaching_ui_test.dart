@@ -52,7 +52,7 @@ class NoVideo extends FakeCamera {
 
 class Recorded implements Analyzer {
   @override
-  Future<Report> choose(String exercise) => throw UnimplementedError();
+  Future<Report> choose(String exercise) async => report;
   Recorded(this.report);
   Report report;
   @override
@@ -260,9 +260,6 @@ void main() {
   });
 
   testWidgets('after three findings the rest sit under Ver más', (t) async {
-    await show(t, demos['shoulder_press_front']!);
-    expect(find.text('Ver más'), findsNothing);
-    await t.pumpWidget(const SizedBox());
     await show(
       t,
       Report.parse(
@@ -406,9 +403,10 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  Future<void> record(WidgetTester t) async {
+  Future<void> record(WidgetTester t, [String name = 'Curl de bíceps']) async {
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
+    await tap(t, name);
   }
 
   testWidgets('a late answer never reaches another set', (t) async {
@@ -459,6 +457,7 @@ void main() {
     await capture(t, Recorded(report));
     await tap(t, 'Grabar serie');
     await record(t);
+    await tap(t, 'Ver más');
     expect(find.text('Frente a la serie anterior'), findsOneWidget);
     await t.tap(consult);
     await t.pump();
@@ -469,13 +468,15 @@ void main() {
     );
   });
 
-  testWidgets('the bench question hides the coach until confirmed', (t) async {
+  testWidgets('the question hides the coach until confirmed', (t) async {
     await capture(t, Recorded(demos['bench_side']!));
     await tap(t, 'Grabar serie');
-    await record(t);
+    await tap(t, 'Empezar a grabar');
+    await tap(t, 'Terminar serie');
     expect(consult, findsNothing);
     expect(find.text('QUÉ PASÓ EN LA SERIE'), findsNothing);
-    await tap(t, 'Es otro ejercicio');
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
     expect(consult, findsNothing);
     expect(fake.requests, isEmpty);
     expect(await history.all(), isEmpty);

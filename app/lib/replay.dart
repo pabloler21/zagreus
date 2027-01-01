@@ -28,7 +28,7 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
   bool failed = false, playing = false, reading = false;
   int seekVersion = 0;
   bool showTrail = true;
-  bool get bench => widget.report.exercise == 'bench_side';
+  bool get bench => widget.report.family == 'lying_press';
 
   /// The last rep that contains the current time, null between reps.
   Rep? get activeRep => widget.report.reps
@@ -190,11 +190,13 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
                 ),
               IgnorePointer(
                 child: CustomPaint(
-                  painter: Skeleton(
+                  // Skeleton draws the body; the measured joint goes on top.
+                  painter: Skeleton(track, ms, ''),
+                  foregroundPainter: Joint(
                     track,
                     ms,
                     widget.report.raw['side'],
-                    leg: widget.report.exercise == 'squat_side',
+                    widget.report.joint,
                   ),
                 ),
               ),
@@ -285,6 +287,56 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
       ],
     );
   }
+}
+
+/// The two segments that meet at the joint the reps are counted on.
+class Joint extends CustomPainter {
+  final PoseTrack track;
+  final int time;
+  final String side, joint;
+  const Joint(this.track, this.time, this.side, this.joint);
+
+  /// Left side; the right one is each point plus one.
+  List<(int, int)> get links => switch (joint) {
+    'knee' => const [(23, 25), (25, 27)],
+    'hip' => const [(11, 23), (23, 25)],
+    'armpit' => const [(11, 13), (11, 23)],
+    _ => const [(11, 13), (13, 15)],
+  };
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final frame = track.at(time);
+    if (frame == null) return;
+    final box = track.bounds(size);
+    final pen = Paint()
+      ..color = const Color(0xfff4f4f1)
+      ..strokeWidth = 4;
+    canvas.save();
+    canvas.clipRect(box);
+    for (final offset in [if (side != 'right') 0, if (side != 'left') 1]) {
+      for (final (a, b) in links) {
+        final start = frame[a + offset - 11], end = frame[b + offset - 11];
+        if (start == null || end == null) continue;
+        final p = track.project(start, box), q = track.project(end, box);
+        canvas.drawLine(p, q, pen);
+        for (final point in [p, q]) {
+          canvas.drawRect(
+            Rect.fromCenter(center: point, width: 8, height: 8),
+            pen,
+          );
+        }
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(Joint old) =>
+      old.track != track ||
+      old.time != time ||
+      old.side != side ||
+      old.joint != joint;
 }
 
 class _Swatch extends StatelessWidget {

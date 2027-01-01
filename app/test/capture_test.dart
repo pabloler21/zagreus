@@ -84,7 +84,7 @@ class PendingAnalysis extends OnDevice {
 
 class FakeAnalysis implements Analyzer {
   @override
-  Future<Report> choose(String exercise) => throw UnimplementedError();
+  Future<Report> choose(String exercise) async => Report.parse(sample());
   bool fail = false;
   bool unknown = false;
   @override
@@ -187,6 +187,7 @@ void main() {
       await open(tester);
       await tap(tester, 'Empezar a grabar');
       await tap(tester, 'Terminar serie');
+      await tap(tester, 'Curl de bíceps');
       expect(find.text('Informe'), findsOneWidget);
       if (action == 'back') {
         await tester.binding.handlePopRoute();
@@ -248,6 +249,7 @@ void main() {
     await tester.pump(const Duration(seconds: 60));
     await tester.pumpAndSettle();
     expect(camera.stops, 1);
+    await tap(tester, 'Curl de bíceps');
     expect(find.text('Mantené el brazo estable.'), findsOneWidget);
     expect(find.text('MEDICIÓN EXPERIMENTAL'), findsOneWidget);
     expect(find.textContaining('1 repetición'), findsWidgets);

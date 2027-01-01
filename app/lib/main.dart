@@ -102,35 +102,43 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   bool confirming = false;
   Future<void>? analysis;
   Future<void>? opening;
+  Map<String, Exercise> exercisesById = {};
   bool active(int id) => mounted && generation == id;
 
   Future<void> demo() async {
+    final catalog = await loadCatalog();
+    if (!mounted) return;
     final key = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+      useSafeArea: true,
+      builder: (context) => SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const ListTile(
+              contentPadding: EdgeInsets.zero,
               title: Text('Probá un ejemplo'),
               subtitle: Text('Sin cámara y sin guardar en el historial.'),
             ),
-            for (final row in const [
-              ...movements,
-              (
-                'empty',
-                'Sin persona',
+            ...exerciseTiles(
+              catalog.values,
+              groups: true,
+              trailing: const Glyph(Mark.play),
+              onTap: (e) => Navigator.pop(context, 'coach_${e.id}'),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Sin persona'),
+              subtitle: const Text(
                 'Ver qué pasa si falta el cuerpo en cuadro',
+                style: TextStyle(color: muted),
               ),
-            ])
-              ListTile(
-                title: Text(row.$2),
-                subtitle: Text(row.$3, style: const TextStyle(color: muted)),
-                trailing: const Glyph(Mark.play),
-                onTap: () => Navigator.pop(context, row.$1),
-              ),
+              trailing: const Glyph(Mark.play),
+              onTap: () => Navigator.pop(context, 'empty'),
+            ),
           ],
         ),
       ),
@@ -300,32 +308,33 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       message = 'Preparando la serie';
     });
     try {
+      final chosen = expected;
       final result = await widget.analyzer.analyze(path, (text) {
         if (active(id) && stage == Stage.waiting) {
           setState(() => message = text);
         }
-      });
-      if (active(id) &&
-          expected != null &&
-          result.exercise != null &&
-          result.exercise != expected!.id) {
+      }, exercise: chosen?.id);
+      if (!active(id)) return;
+      if (chosen != null && result.exercise != chosen.id) {
+        final why = result.exercise == null
+            ? result.message
+            : 'El movimiento no coincide con ${chosen.name}.';
         setState(() {
-          report = Report.parse({
-            'schema': 2,
-            'exercise': null,
-            'status': 'ambiguous',
-            'reps': [],
-            'message':
-                'El movimiento no coincide con ${expected!.name}. Revisá la vista y volvé a grabar.',
-          });
+          report = unscored(
+            '$why\n\n${chosen.name} · ${chosen.view}. ${chosen.guide}',
+          );
           stage = Stage.result;
         });
         return;
       }
-      // The video cannot tell the press variant: ask before saving or scoring.
-      if (active(id) && expected == null && result.exercise == 'bench_side') {
+      // Without a choice the video only suggests: ask before scoring or saving.
+      if (chosen == null &&
+          (result.exercise != null || result.candidates.isNotEmpty)) {
+        exercisesById = await loadCatalog();
+        if (!active(id)) return;
         setState(() {
           report = result;
+          message = '';
           stage = Stage.confirm;
         });
         return;
@@ -340,6 +349,14 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       );
     }
   }
+
+  static Report unscored(String text) => Report.parse({
+    'schema': 2,
+    'exercise': null,
+    'status': 'unknown',
+    'reps': [],
+    'message': text,
+  });
 
   Future<void> keep(Report result, int id) async {
     if (active(id) && result.exercise != null) {
@@ -380,24 +397,47 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> confirmBench() async {
+  /// A later choice, or leaving, drops the answer of an earlier one.
+  Future<void> choose(String exercise) async {
     if (stage != Stage.confirm) return;
+    final id = ++generation;
+    setState(() => message = '');
+    Report? result;
+    try {
+      result = await widget.analyzer.choose(exercise);
+    } catch (_) {
+      // Told below, like a set that does not fit.
+    }
+    if (!active(id) || stage != Stage.confirm) return;
+    if (result == null || result.exercise != exercise) {
+      setState(
+        () => message =
+            'No pudimos medir la serie como ${exercisesById[exercise]!.name}.',
+      );
+      return;
+    }
     setState(() => stage = Stage.stopping);
-    await keep(report!, generation);
+    await keep(result, id);
   }
 
-  void rejectBench() {
-    if (stage != Stage.confirm) return;
-    setState(() {
-      report = Report.parse({
-        'schema': 2,
-        'exercise': null,
-        'status': 'ambiguous',
-        'reps': [],
-        'message': 'La serie quedó sin nota. Podés registrarla a mano.',
-      });
-      stage = Stage.result;
-    });
+  Future<void> other(List<String> candidates) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: exerciseTiles(
+            exercisesById.values.where((e) => !candidates.contains(e.id)),
+            groups: true,
+            onTap: (e) => Navigator.pop(context, e.id),
+          ),
+        ),
+      ),
+    );
+    if (mounted && picked != null) await choose(picked);
   }
 
   Future<void> leave() async {
@@ -434,10 +474,11 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     generation++;
     timer?.cancel();
     setState(() => stage = Stage.leaving);
-    if (analyzing) {
+    if (analyzing || previous == Stage.confirm) {
       final analyzer = widget.analyzer;
+      // Also drops the body points kept for choosing.
       if (analyzer is OnDevice) analyzer.cancel();
-      await analysis;
+      if (analyzing) await analysis;
     }
     if (recording) {
       try {
@@ -470,13 +511,15 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   Future<void> editLoad() async {
     final entry = saved;
     if (entry == null) return;
+    final names = await loadCatalog();
+    if (!mounted) return;
     final changed = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => SetEditor(
           history,
           entry.exercise,
-          exerciseTitle(entry.exercise),
+          names[entry.exercise]?.name ?? entry.exercise,
           existing: entry,
         ),
       ),
@@ -505,26 +548,41 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     ),
   );
 
-  Widget confirmation() => ListView(
-    padding: const EdgeInsets.all(24),
-    children: [
-      Text('¿Fue press de banca plano?', style: heading.copyWith(fontSize: 36)),
-      gap,
-      const Text(
-        'El movimiento coincide con un press acostado. El video no permite distinguir la variante ni el equipo.',
-      ),
-      gap,
-      FilledButton(
-        onPressed: confirmBench,
-        child: const Text('Es press de banca plano'),
-      ),
-      gap,
-      OutlinedButton(
-        onPressed: rejectBench,
-        child: const Text('Es otro ejercicio'),
-      ),
-    ],
-  );
+  Widget confirmation() {
+    final candidates = report!.candidates.isEmpty
+        ? [report!.exercise!]
+        : report!.candidates;
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text('¿Qué ejercicio fue?', style: heading.copyWith(fontSize: 36)),
+        gap,
+        const Text('El video no siempre distingue la variante ni el equipo.'),
+        gap,
+        for (final (i, id) in candidates.indexed) ...[
+          if (i == 0)
+            FilledButton(
+              onPressed: () => choose(id),
+              child: Text(exercisesById[id]!.name, textAlign: TextAlign.center),
+            )
+          else
+            OutlinedButton(
+              onPressed: () => choose(id),
+              child: Text(exercisesById[id]!.name, textAlign: TextAlign.center),
+            ),
+          const SizedBox(height: 8),
+        ],
+        TextButton(
+          onPressed: () => other(candidates),
+          child: const Text('Otro ejercicio'),
+        ),
+        if (message.isNotEmpty) ...[
+          gap,
+          Semantics(liveRegion: true, child: Text(message)),
+        ],
+      ],
+    );
+  }
 
   Widget camera(bool recording) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -552,9 +610,8 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         Text(
           recording
               ? 'Terminá cuando completes la serie.'
-              : expected?.id == 'bench_side'
-              ? 'De costado y a la altura del banco: hombro, cadera, codo y muñeca en cuadro.'
-              : 'Alejate hasta que se vean las manos y los pies.',
+              : expected?.guide ??
+                    'Alejate hasta que se vean las manos y los pies.',
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 12),

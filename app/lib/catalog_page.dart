@@ -6,6 +6,38 @@ import 'set_editor.dart';
 import 'style.dart';
 import 'workout.dart';
 
+/// The one list of exercises. With [groups], each catalog group gets its label.
+List<Widget> exerciseTiles(
+  Iterable<Exercise> exercises, {
+  bool groups = false,
+  String Function(Exercise)? subtitle,
+  Widget? trailing,
+  void Function(Exercise)? onTap,
+}) {
+  String? group;
+  return [
+    for (final e in exercises) ...[
+      if (groups && group != e.group)
+        Padding(
+          padding: const EdgeInsets.only(top: 20, bottom: 4),
+          child: Text((group = e.group).toUpperCase(), style: mono),
+        ),
+      const Divider(height: 1),
+      ListTile(
+        key: Key('coach_${e.id}'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(e.name),
+        subtitle: Text(
+          subtitle?.call(e) ?? e.view,
+          style: const TextStyle(color: muted),
+        ),
+        trailing: trailing,
+        onTap: onTap == null ? null : () => onTap(e),
+      ),
+    ],
+  ];
+}
+
 class CatalogPage extends StatefulWidget {
   final History history;
   final bool allowCapture;
@@ -45,13 +77,11 @@ class _CatalogPageState extends State<CatalogPage> {
               const Divider(),
               gap,
               Text(
-                exercise.measurable
-                    ? 'La medición es experimental. El ejercicio se verifica al terminar la grabación.'
-                    : 'Solo guía y registro manual. Este ejercicio todavía no tiene análisis ni nota.',
+                'La medición es experimental. El ejercicio se verifica al terminar la grabación.',
                 style: const TextStyle(color: muted, height: 1.4),
               ),
               gap,
-              if (exercise.measurable && widget.allowCapture) ...[
+              if (widget.allowCapture) ...[
                 FilledButton(
                   onPressed: () => Navigator.pop(context, 'capture'),
                   child: const Text('Grabar este ejercicio'),
@@ -112,9 +142,9 @@ class _CatalogPageState extends State<CatalogPage> {
             children: [
               Text('Elegí un ejercicio', style: heading.copyWith(fontSize: 38)),
               gap,
-              Text(
-                '${items.where((e) => e.measurable).length} con análisis experimental. Los demás tienen guía y registro manual.',
-                style: const TextStyle(color: muted, height: 1.35),
+              const Text(
+                'Análisis experimental. También podés registrar series a mano.',
+                style: TextStyle(color: muted, height: 1.35),
               ),
               gap,
               Wrap(
@@ -134,19 +164,12 @@ class _CatalogPageState extends State<CatalogPage> {
                 ],
               ),
               gap,
-              for (final exercise in filtered) ...[
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(exercise.name),
-                  subtitle: Text(
-                    '${exercise.level} · ${exercise.view}',
-                    style: const TextStyle(color: muted),
-                  ),
-                  trailing: const Glyph(Mark.next),
-                  onTap: () => details(exercise),
-                ),
-              ],
+              ...exerciseTiles(
+                filtered,
+                subtitle: (e) => '${e.level} · ${e.view}',
+                trailing: const Glyph(Mark.next),
+                onTap: details,
+              ),
               const Divider(height: 1),
             ],
           );

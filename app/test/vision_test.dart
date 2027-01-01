@@ -33,7 +33,11 @@ void main() {
                 throw UnsupportedError(call.method);
             }
           });
-      final report = await OnDevice().analyze('synthetic', (_) {});
+      final report = await OnDevice().analyze(
+        'synthetic',
+        (_) {},
+        exercise: 'shoulder_press_front',
+      );
       expect(closed, isTrue);
       expect(report.exercise, 'shoulder_press_front', reason: report.message);
       expect(report.reps, isNotEmpty);
