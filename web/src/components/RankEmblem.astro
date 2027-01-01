@@ -1,0 +1,15 @@
+---
+// The nine rank emblems, drawn for Zagreus. Decorative: the name goes beside.
+const files = import.meta.glob<string>("../ranks/*.svg", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+interface Props {
+  id: string;
+}
+const svg = files[`../ranks/${Astro.props.id}.svg`];
+if (!svg) throw new Error(`unknown rank: ${Astro.props.id}`);
+---
+
+<Fragment set:html={svg.replace("<svg", '<svg aria-hidden="true"')} />

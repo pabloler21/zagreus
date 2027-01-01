@@ -11,6 +11,7 @@ It is meant for people who train without a coach next to them and want a second 
 - **Your video with the skeleton on top.** Tap a rep to jump to it.
 - **Patterns across the set**, such as a range that shrinks or a torso that starts to sway.
 - **No score when it is not sure.** If the movement does not match, or the camera is at the wrong angle, it says so.
+- **A strength rank, in the web app.** With an account, add the kilos of a squat, bench press or deadlift set and see your place on a scale of nine.
 - **Your video stays with you.** It is never uploaded, in either app.
 
 | | Mobile app | Web app |
@@ -18,8 +19,9 @@ It is meant for people who train without a coach next to them and want a second 
 | For | Filming at the gym | Trying it on a computer, with the webcam or a video |
 | Account | None | Optional. Three analyses without one, three a day with one |
 | Works offline | Yes, the analysis runs on the phone | No |
-| What leaves the device | Nothing, unless you turn on the optional AI coach | Body points, processed in memory and not stored |
-| Manual log, load and profile | Yes | No |
+| What leaves the device | Nothing, unless you turn on the optional AI coach | Body points, processed in memory and not stored, and the profile and kilos you add |
+| Manual log | Yes | No |
+| Load and profile | Yes | With an account, for the strength ranks |
 | Built with | Flutter and Dart | Astro, TypeScript, FastAPI and PostgreSQL |
 | Folder | [`app/`](app/README.md) | [`web/`](web/README.md) and [`server/`](server/README.md) |
 
@@ -102,6 +104,18 @@ The bench press replay draws the path of the visible wrist, with separate stroke
 ## Web app
 
 The browser finds the body points and the API computes the report with the same [analysis](analysis/) and [rules](rules/) as the rest of the project. To run it locally, start the API as described in [`server/`](server/README.md) and then the page as described in [`web/`](web/README.md).
+
+### Strength ranks
+
+With an account, a person can fill in a profile (weight, height, birth year and which table to compare with, all optional) and add the kilos of a squat, bench press or deadlift set. The API estimates a one-rep max from the **complete reps the analysis saw**, counting five at most, and compares it with a reference for the same bodyweight, age and table. The result is one of nine ranks, from Hierro to Ícor, per lift and overall, and it restarts every four months.
+
+What a rank is not:
+
+- **Not a validated level.** The reference is the median of drug-tested powerlifting competitors without supportive equipment, who are stronger than most people in a gym. Where each rank starts is a product choice.
+- **Not a verified lift.** The kilos are declared. The camera does not check them, and the limits that decide whether a rep was complete are hypotheses too.
+- **Not medical advice**, and not a reason to attempt a maximum or to change your bodyweight. Ranks are for adults only.
+
+The scale lives in [rules/strength.yaml](rules/strength.yaml) and is rebuilt with `python -m eval.strength_reference`. It uses data from the OpenPowerlifting project, https://www.openpowerlifting.org, which is in the public domain. Bench press ranks have only been tested with synthetic body points.
 
 ## What the report describes
 

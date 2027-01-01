@@ -41,7 +41,11 @@ def test_the_sixteen_exercises_are_the_catalog():
         Path("app/assets/catalog.yaml").read_text(encoding="utf-8")
     )
     assert set(EXERCISES) == {e for g in catalog["groups"].values() for e in g}
-    assert {p.stem for p in RULES_DIR.glob("*.yaml")} == {*EXERCISES, "coaching"}
+    assert {p.stem for p in RULES_DIR.glob("*.yaml")} == {
+        *EXERCISES,
+        "coaching",
+        "strength",
+    }
 
 
 @pytest.mark.parametrize(

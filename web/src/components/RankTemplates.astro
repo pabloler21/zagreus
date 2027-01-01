@@ -1,0 +1,11 @@
+---
+// The emblems for scripts to copy with icon("rank-<id>").
+import { RANK_IDS } from "../lib/ranks.ts";
+import RankEmblem from "./RankEmblem.astro";
+---
+
+{RANK_IDS.map((id) => (
+  <template id={`icon-rank-${id}`}>
+    <RankEmblem id={id} />
+  </template>
+))}

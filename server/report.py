@@ -13,6 +13,7 @@ from analysis.coaching import summarize
 from analysis.config import EXERCISES, ExerciseConfig, load_coaching, load_exercise
 from analysis.keypoints import Keypoints
 from analysis.movement import Match, feedback, recognize
+from server.strength import full_reps
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -180,6 +181,7 @@ def _report(match: Match, result: dict, coaching: dict) -> dict:
         ],
         "findings": findings(cfg, coaching, bool(flagged)),
         "note": BENCH_NOTE if cfg.family == "lying_press" else None,
+        "full_reps": full_reps(cfg.exercise, coaching["reps"]),
     }
 
 

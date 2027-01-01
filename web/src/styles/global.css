@@ -636,6 +636,10 @@ form {
 .sets details {
   padding-bottom: var(--space-3);
 }
+.sets .ic-btn {
+  min-height: 32px;
+  padding: 0;
+}
 dialog {
   width: min(420px, calc(100vw - 48px));
   padding: var(--space-5);
@@ -646,6 +650,196 @@ dialog {
 }
 dialog::backdrop {
   background: var(--overlay-scrim);
+}
+
+/* ---- Profile and ranks ---- */
+.emblem {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+.emblem svg {
+  width: 100%;
+  height: 100%;
+}
+.standing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.standing .emblem {
+  width: 72px;
+  height: 72px;
+}
+.ranks {
+  display: grid;
+  gap: var(--space-4);
+}
+.ranks__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+.ranks__season {
+  display: grid;
+  justify-items: end;
+}
+.lifts,
+.ladder {
+  display: grid;
+  margin: 0;
+  padding: 0 !important;
+  list-style: none;
+}
+.lifts li {
+  display: grid;
+  grid-template-columns: 40px 1.2fr 1fr 2fr;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.lifts .emblem {
+  width: 40px;
+  height: 40px;
+}
+.ladder {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: var(--space-1);
+  font: var(--text-small);
+  text-align: center;
+}
+.ladder li {
+  display: grid;
+  grid-template-rows: 80px auto 16px;
+  justify-items: center;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* A filled square for each rank reached, an empty one for those ahead. */
+.ladder li::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+}
+.ladder .is-ahead {
+  color: var(--ink-muted);
+}
+.ladder .is-ahead .emblem {
+  width: 40px;
+  height: 40px;
+  color: var(--line-strong);
+}
+.ladder .is-ahead::after {
+  border-color: var(--line-strong);
+  background: none;
+}
+.ladder [aria-current="true"] {
+  font: var(--text-body-strong);
+}
+.ladder [aria-current="true"] .emblem {
+  width: 80px;
+  height: 80px;
+}
+.ladder [aria-current="true"]::after {
+  width: 16px;
+  height: 16px;
+}
+.about {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 68ch;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+.ic-field__input:has([aria-invalid="true"]) {
+  border-width: 2px;
+  border-color: var(--ink);
+}
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choice legend {
+  padding: 0 0 var(--space-2);
+}
+.choice label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  cursor: pointer;
+}
+.rank {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.rank .ic-btn {
+  justify-self: start;
+}
+.placed {
+  display: grid;
+  gap: var(--space-2);
+}
+/* Still there for screen readers, without the gap it would add. */
+.placed:empty {
+  margin-top: calc(-1 * var(--space-4));
+}
+.rank-up {
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+#rank-up-emblem .emblem {
+  width: 160px;
+  height: 160px;
+}
+.rank-up__steps {
+  width: 100%;
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.rank-up__steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.rank-up__steps li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.rank-up__steps .emblem {
+  width: 40px;
+  height: 40px;
+}
+.rank-up .ic-btn {
+  width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #rank-up-emblem .emblem {
+    animation: settle 400ms ease-out;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
 }
 
 @media (max-width: 960px) {
@@ -675,11 +869,43 @@ dialog::backdrop {
   .bar__quota {
     display: none;
   }
+  .bar {
+    gap: var(--space-2);
+  }
+  .bar .ic-btn {
+    padding: 0 var(--space-2);
+  }
+  .ranks__season {
+    justify-items: start;
+  }
+  .lifts li {
+    grid-template-columns: 40px 1fr auto;
+  }
+  .lifts li > div {
+    grid-column: 2 / -1;
+  }
+  .ladder {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .bar .ic-btn {
   white-space: nowrap;
 }
+#nav-account {
+  display: flex;
+  gap: var(--space-2);
+}
+.bar [aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
 @media (forced-colors: active) {
+  .ladder li:not(.is-ahead)::after {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: CanvasText;
+  }
   .timeline button > span,
   .timeline .is-flagged > span,
   .timeline .is-flagged b::before,

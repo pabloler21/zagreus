@@ -3,32 +3,17 @@ import App from "../layouts/App.astro";
 import Icon from "../components/Icon.astro";
 ---
 
-<App title="Historial y cuenta">
+<App title="Historial">
   <main class="page" id="account" hidden>
-    <h1>Historial</h1>
+    <h1 id="history-title" tabindex="-1">
+      Historial
+    </h1>
     <p class="muted" id="history-empty" hidden>
       Todavía no hay series guardadas. Cada análisis que hagas con tu cuenta
       queda acá, sin el video.
     </p>
     <ul class="sets" id="history"></ul>
     <p class="notice" id="account-error" role="alert" hidden></p>
-    <section>
-      <h2 class="heading">Cuenta</h2>
-      <p class="muted" id="who"></p>
-      <div class="row">
-        <button class="ic-btn ic-btn--secondary" id="logout">
-          Cerrar sesión
-        </button>
-        <button class="ic-btn ic-btn--secondary" id="export">
-          <Icon name="download" />
-          Descargar mis datos
-        </button>
-        <button class="ic-btn ic-btn--ghost" id="remove">
-          <Icon name="trash" />
-          Borrar la cuenta
-        </button>
-      </div>
-    </section>
   </main>
   <main class="page page--narrow" id="signed-out" hidden>
     <h1>Historial</h1>
@@ -41,24 +26,6 @@ import Icon from "../components/Icon.astro";
       </a>
     </div>
   </main>
-  <dialog id="confirm-remove" aria-labelledby="remove-title">
-    <form method="dialog">
-      <h2 class="heading" id="remove-title">
-        Borrar la cuenta
-      </h2>
-      <p class="muted">
-        Se borran tu correo y todo tu historial. No se puede deshacer.
-      </p>
-      <div class="row">
-        <button class="ic-btn ic-btn--secondary" value="cancel" autofocus>
-          Conservarla
-        </button>
-        <button class="ic-btn ic-btn--primary" value="remove">
-          Borrar todo
-        </button>
-      </div>
-    </form>
-  </dialog>
   <template id="icon-alert">
     <Icon name="alert-triangle" />
   </template>

@@ -8,7 +8,7 @@ import threading
 import traceback
 import uuid
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from urllib.error import URLError
 
@@ -22,6 +22,7 @@ from starlette.exceptions import HTTPException
 
 from analysis.config import EXERCISES
 from server import auth, db, quota
+from server import strength as ranking
 from server.points import InvalidPointsError, points_hash, validate
 from server.report import analyze, exercises
 from server.settings import TERMS_VERSION, Settings
@@ -35,6 +36,8 @@ ANON_COOKIE = "zagreus_anon"
 TERMS_COOKIE = "zagreus_terms"
 OAUTH_COOKIE = "zagreus_oauth"
 PURGE_INTERVAL_S = 3600
+PROFILE = ("weight_kg", "height_cm", "birth_year", "sex")
+RANK_FIELDS = ("weight_kg", "birth_year", "sex")  # height changes no rank
 # A bare address: none of the header syntax that would make `x<ana@corp.com>`
 # send to someone else, and nothing that breaks the database.
 EMAIL = re.compile(r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+@[A-Za-z0-9.-]+\.[A-Za-z0-9-]+")
@@ -51,6 +54,11 @@ MESSAGES = {
     "token": "El enlace venció o ya se usó. Pedí uno nuevo.",
     "not_found": "No encontramos lo que pediste.",
     "server": "Algo falló de nuestro lado. Probá de nuevo.",
+    "profile": "Revisá los datos de tu perfil.",
+    "load": "Revisá los kilos: tienen que ser más de 0 y hasta 600.",
+    "rank_profile": "Completá tu perfil para ver tu rango.",
+    "rank_age": "Los rangos son para mayores de 18 años.",
+    "rank_reps": "Esta serie no tiene repeticiones completas para tu rango.",
 }
 
 
@@ -107,6 +115,64 @@ def _object(raw: bytes, code: str) -> dict:
     return data
 
 
+def _terms_to_save(user: dict) -> None:
+    if user["terms_version"] != TERMS_VERSION:
+        raise ApiError(403, "terms", "Aceptá los términos para guardar estos datos.")
+
+
+def _number(value, decimals: int, low: float, high: float, code: str) -> float:
+    """A number within the limits once rounded like its column."""
+    if type(value) in (int, float):
+        rounded = round(value, decimals)
+        if low <= rounded <= high:  # NaN and the infinities are not
+            return rounded
+    raise ApiError(400, code)
+
+
+def _profile(raw: bytes, year: int) -> dict:
+    data = _object(raw, "profile")
+    if set(data) != set(PROFILE):
+        raise ApiError(400, "profile")
+    weight, height, born, sex = (data[k] for k in PROFILE)
+    if weight is not None:
+        data["weight_kg"] = _number(weight, 1, 30, 300, "profile")
+    if height is not None:
+        data["height_cm"] = _number(height, 1, 100, 250, "profile")
+    if born is not None and not (type(born) is int and 1900 <= born <= year):
+        raise ApiError(400, "profile")
+    if sex not in (None, *ranking.SEXES):
+        raise ApiError(400, "profile")
+    return data
+
+
+def _read_profile(conn, user_id: int) -> dict:
+    row = conn.execute(
+        "SELECT weight_kg, height_cm, birth_year, sex FROM profiles WHERE user_id = %s",
+        (user_id,),
+    ).fetchone() or dict.fromkeys(PROFILE)
+    for key in ("weight_kg", "height_cm"):  # numeric comes as Decimal
+        row[key] = None if row[key] is None else float(row[key])
+    return row
+
+
+def _percent(row: dict) -> float:
+    return 100 * row["strength_kg"] / row["reference_kg"]
+
+
+def _best(rows: list[dict]) -> dict | None:
+    """The Placement of the best of some sets; those without kilos do not count."""
+    rows = [r for r in rows if r["strength_kg"] is not None]
+    if not rows:
+        return None
+    best = max(rows, key=_percent)
+    return ranking.place(_percent(best), best["strength_kg"], best["reference_kg"])
+
+
+def _in_season(rows: list[dict], moment: datetime) -> list[dict]:
+    _, start, end = ranking.season(moment)
+    return [r for r in rows if start <= r["created_at"] < end]
+
+
 SmallBody = Annotated[bytes, _body(MAX_BODY_BYTES)]
 PointsBody = Annotated[bytes, _body(MAX_POINTS_BYTES)]
 
@@ -132,6 +198,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_: FastAPI):
         db.init(s.database_url)
         exercises()  # a broken rule file or catalog fails here, not on a request
+        ranking.strength()  # and a broken scale
         purge()
         task = asyncio.create_task(purge_regularly())
         yield
@@ -350,19 +417,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     )
                 if user_id:
                     saved = {k: v for k, v in report.items() if k != "id"}
+                    # The kilos stay, unless it now reads as another exercise.
+                    kept = ", ".join(
+                        f"{c} = CASE WHEN history.report->>'exercise' ="
+                        f" excluded.report->>'exercise' THEN history.{c} END"
+                        for c in ("load_kg", "strength_kg", "reference_kg")
+                    )
                     row = conn.execute(
                         "INSERT INTO history (user_id, points_hash, report)"
                         " VALUES (%s, %s, %s) ON CONFLICT (user_id, points_hash)"
-                        " DO UPDATE SET report = excluded.report RETURNING id",
+                        f" DO UPDATE SET report = excluded.report, {kept} RETURNING id",
                         (user_id, series, Jsonb(saved)),
                     ).fetchone()
                     report["id"] = str(row["id"])
             answer["quota"] = quota.status(conn, s, user_id, anon_id, ip, now())
         return keep_anon(JSONResponse(answer), anon_id, new)
 
-    def entries(conn, user_id: int) -> list[dict]:
+    def entries(conn, user_id: int, stored: bool = False) -> list[dict]:
+        """`stored` adds what a rank keeps of each set, for the export."""
         found = conn.execute(
-            "SELECT id, created_at, report FROM history WHERE user_id = %s"
+            "SELECT id, created_at, report, load_kg, strength_kg, reference_kg"
+            " FROM history WHERE user_id = %s"
             " ORDER BY created_at DESC, id",
             (user_id,),
         )
@@ -370,7 +445,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {
                 "id": str(row["id"]),
                 "created_at": row["created_at"].astimezone(UTC).isoformat(),
+                "load_kg": None if row["load_kg"] is None else float(row["load_kg"]),
                 "report": {**row["report"], "id": str(row["id"])},
+                **(
+                    {k: row[k] for k in ("strength_kg", "reference_kg")}
+                    if stored
+                    else {}
+                ),
             }
             for row in found
         ]
@@ -380,14 +461,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with db.connect(s.database_url) as conn:
             return entries(conn, require_user(conn, request)["id"])
 
+    def entry_uuid(entry: str) -> uuid.UUID:
+        try:
+            return uuid.UUID(entry)
+        except ValueError as e:
+            raise ApiError(404, "not_found") from e
+
     @app.delete("/api/history/{entry}", status_code=204)
     def delete_entry(request: Request, entry: str):
         with db.connect(s.database_url) as conn:
             user = require_user(conn, request)
-            try:
-                entry_id = uuid.UUID(entry)
-            except ValueError as e:
-                raise ApiError(404, "not_found") from e
+            entry_id = entry_uuid(entry)
             deleted = conn.execute(
                 "DELETE FROM history WHERE id = %s AND user_id = %s",
                 (entry_id, user["id"]),
@@ -395,6 +479,129 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if not deleted.rowcount:
                 raise ApiError(404, "not_found")
         return Response(status_code=204)
+
+    @app.post("/api/history/{entry}/load")
+    def set_load(request: Request, entry: str, raw: SmallBody):
+        with db.connect(s.database_url) as conn:
+            user = require_user(conn, request)
+            entry_id = entry_uuid(entry)
+            # Locks the person's sets, so two corrections at once go one by one.
+            sets = conn.execute(
+                "SELECT id, created_at, report->>'exercise' AS exercise,"
+                " report->'full_reps' AS full_reps, strength_kg, reference_kg"
+                " FROM history WHERE user_id = %s ORDER BY id FOR UPDATE",
+                (user["id"],),
+            ).fetchall()
+            found = next((r for r in sets if r["id"] == entry_id), None)
+            if not found:
+                raise ApiError(404, "not_found")
+            data = _object(raw, "load")
+            if set(data) != {"load_kg"}:
+                raise ApiError(400, "load")
+            load_kg, strength_kg, reference_kg = data["load_kg"], None, None
+            if load_kg is not None:
+                load_kg = _number(load_kg, 2, 0.01, 600, "load")
+                _terms_to_save(user)
+                profile = _read_profile(conn, user["id"])
+                if any(profile[k] is None for k in RANK_FIELDS):
+                    raise ApiError(409, "rank_profile")
+                age = now().astimezone(quota.ARGENTINA).year - profile["birth_year"]
+                if age <= 18:
+                    raise ApiError(409, "rank_age")
+                if not found["full_reps"]:
+                    raise ApiError(409, "rank_reps")
+                strength_kg = ranking.estimate_max(load_kg, found["full_reps"])
+                reference_kg = ranking.reference(
+                    found["exercise"], profile["sex"], profile["weight_kg"], age
+                )
+            same = [r for r in sets if r["exercise"] == found["exercise"]]
+            same = _in_season(same, found["created_at"])
+            if reference_kg and found["strength_kg"] is not None:
+                # A change in the profile alone is not a climb.
+                found["reference_kg"] = reference_kg
+            before = _best(same)
+            found.update(strength_kg=strength_kg, reference_kg=reference_kg)
+            conn.execute(
+                "UPDATE history SET load_kg = %s, strength_kg = %s, reference_kg = %s"
+                " WHERE id = %s",
+                (load_kg, strength_kg, reference_kg, entry_id),
+            )
+        name, start, _ = ranking.season(found["created_at"])
+        return {
+            "season": {"name": name, "current": start == ranking.season(now())[1]},
+            "before": before,
+            "after": _best(same),
+        }
+
+    @app.get("/api/profile")
+    def profile(request: Request):
+        with db.connect(s.database_url) as conn:
+            return _read_profile(conn, require_user(conn, request)["id"])
+
+    @app.post("/api/profile", status_code=204)
+    def save_profile(request: Request, raw: SmallBody):
+        with db.connect(s.database_url) as conn:
+            user = require_user(conn, request)
+            data = _profile(raw, now().astimezone(quota.ARGENTINA).year)
+            if all(v is None for v in data.values()):
+                conn.execute("DELETE FROM profiles WHERE user_id = %s", (user["id"],))
+            else:
+                _terms_to_save(user)
+                conn.execute(
+                    "INSERT INTO profiles (user_id, weight_kg, height_cm,"
+                    " birth_year, sex) VALUES (%s, %s, %s, %s, %s)"
+                    " ON CONFLICT (user_id) DO UPDATE SET"
+                    " weight_kg = excluded.weight_kg, height_cm = excluded.height_cm,"
+                    " birth_year = excluded.birth_year, sex = excluded.sex,"
+                    " updated_at = now()",
+                    (user["id"], *(data[k] for k in PROFILE)),
+                )
+        return Response(status_code=204)
+
+    @app.get("/api/ranks")
+    def ranks(request: Request):
+        with db.connect(s.database_url) as conn:
+            user = require_user(conn, request)
+            profile = _read_profile(conn, user["id"])
+            sets = conn.execute(
+                "SELECT created_at, report->>'exercise' AS exercise, strength_kg,"
+                " reference_kg FROM history"
+                " WHERE user_id = %s AND strength_kg IS NOT NULL",
+                (user["id"],),
+            ).fetchall()
+        scale = ranking.strength()
+        today = now()
+        name, _, end = ranking.season(today)
+        born = profile["birth_year"]
+        current, lifts = [], []
+        names = {e["id"]: e["name"] for e in exercises()}
+        for exercise in scale.reference:
+            done = [r for r in sets if r["exercise"] == exercise]
+            season_sets = _in_season(done, today)
+            current += [max(map(_percent, season_sets))] if season_sets else []
+            lifts.append(
+                {
+                    "exercise": exercise,
+                    "name": names[exercise],
+                    "current": _best(season_sets),
+                    "best": _best(done),
+                }
+            )
+        complete = len(current) == len(lifts)
+        return {
+            "ladder": [{"id": r["id"], "name": r["name"]} for r in scale.ranks],
+            "season": {
+                "name": name,
+                "ends_on": (end - timedelta(days=1)).date().isoformat(),
+            },
+            "missing": [k for k in RANK_FIELDS if profile[k] is None],
+            "adult": born is not None
+            and today.astimezone(quota.ARGENTINA).year - born > 18,
+            "lifts": lifts,
+            "overall": ranking.place(sum(current) / len(current), None, None)
+            if complete
+            else None,
+        }
 
     @app.post("/api/auth/email", status_code=204)
     def email_link(request: Request, raw: SmallBody, tasks: BackgroundTasks):
@@ -489,7 +696,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "SELECT created_at FROM uses WHERE user_id = %s ORDER BY created_at",
                 (user["id"],),
             ).fetchall()
-            history = entries(conn, user["id"])
+            history = entries(conn, user["id"], stored=True)
+            profile = _read_profile(conn, user["id"])
         stamp = user["terms_at"]
         body = {
             "account": {
@@ -501,6 +709,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
             "uses": [u["created_at"].astimezone(UTC).isoformat() for u in uses],
             "history": history,
+            "profile": profile,
         }
         headers = {"Content-Disposition": 'attachment; filename="zagreus.json"'}
         return JSONResponse(body, headers=headers)
@@ -519,7 +728,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 " IN (SELECT points_hash FROM history WHERE user_id = %s))",
                 (f"a:{anon_id}", user["id"]),
             )
-            # Sessions, uses and history go with it.
+            # Sessions, uses, history and profile go with it.
             conn.execute("DELETE FROM users WHERE id = %s", (user["id"],))
         response = Response(status_code=204)
         response.delete_cookie(SESSION_COOKIE)

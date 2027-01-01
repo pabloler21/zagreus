@@ -17,6 +17,7 @@ import { VideoError } from "../lib/frames";
 import type { Analysis, Exercise, Points, Session } from "../lib/types";
 import { $, busy, button, el, icon, messageOf, notice } from "./dom";
 import { Player } from "./player";
+import { rankBlock } from "./rank";
 import { reportView } from "./report";
 import {
   cachedSession,
@@ -558,7 +559,19 @@ function showReport(): void {
       ),
     );
   }
-  railAndFocus(...reportView(report), save, another());
+  const rank =
+    session.user &&
+    rankBlock(
+      report,
+      () => set?.analysis?.report === report,
+      // Only the header and what is known: repainting would drop the message.
+      () =>
+        void loadSession().then(
+          (s) => (session = s),
+          () => {},
+        ),
+    );
+  railAndFocus(...reportView(report), save, rank ?? false, another());
 }
 
 // ---- failures ----

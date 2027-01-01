@@ -7,7 +7,7 @@ const email = $<HTMLInputElement>("email");
 
 session
   .then(({ user, google }) => {
-    if (user) return location.replace("/cuenta");
+    if (user) return location.replace("/perfil");
     $<HTMLAnchorElement>("google-link").href = googleLoginUrl();
     $("google").hidden = $("or").hidden = !google;
   })

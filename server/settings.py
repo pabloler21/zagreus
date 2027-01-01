@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 # Bump when the terms or the privacy text change: everyone accepts again.
-TERMS_VERSION = "2027-01-01"
+TERMS_VERSION = "2027-01-02"
 
 
 @dataclass

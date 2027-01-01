@@ -68,7 +68,7 @@ def test_report_shape():
     report = result["report"]
     assert set(report) == {
         "id", "exercise", "exercise_name", "noun", "score", "assessed", "total",
-        "joint", "side", "phases", "reps", "flags", "findings", "note",
+        "joint", "side", "phases", "reps", "flags", "findings", "note", "full_reps",
     }  # fmt: skip
     assert report["id"] is None and report["note"] is None
     assert set(report["reps"][0]) == {
