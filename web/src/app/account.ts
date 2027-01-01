@@ -1,4 +1,4 @@
-import { ApiError, deleteHistory, getHistory } from "../lib/api";
+import { ApiError, deleteHistory, getHistory, saveLoad } from "../lib/api";
 import { formatDate, formatScore } from "../lib/format";
 import { formatDecimal } from "../lib/ranks";
 import type { HistoryItem } from "../lib/types";
@@ -23,10 +23,27 @@ function signedOut(text?: string): void {
 }
 
 function row({ id, created_at, load_kg, report }: HistoryItem): HTMLLIElement {
-  const kilos = load_kg === null ? "" : `${formatDecimal(load_kg)} kg · `;
+  const named = `${report.exercise_name} del ${formatDate(created_at)}`;
+  const about = el("p", { className: "small muted" });
+  const paint = (kg: number | null) => {
+    const kilos = kg === null ? "" : `${formatDecimal(kg)} kg · `;
+    about.textContent = `${repsLabel(report)} · ${kilos}${formatDate(created_at)}`;
+  };
+  paint(load_kg);
+  const unload =
+    load_kg !== null &&
+    el(
+      "button",
+      {
+        type: "button",
+        className: "ic-btn ic-btn--ghost",
+        ariaLabel: `Quitar los kilos de ${named}`,
+      },
+      "Quitar los kilos",
+    );
   const remove = el("button", {
     className: "icon-btn icon-btn--quiet",
-    ariaLabel: `Borrar ${report.exercise_name} del ${formatDate(created_at)}`,
+    ariaLabel: `Borrar ${named}`,
   });
   remove.append(icon("trash"));
   const detail = [
@@ -44,17 +61,27 @@ function row({ id, created_at, load_kg, report }: HistoryItem): HTMLLIElement {
         "div",
         {},
         el("h2", { className: "title" }, report.exercise_name),
-        el(
-          "p",
-          { className: "small muted" },
-          `${repsLabel(report)} · ${kilos}${formatDate(created_at)}`,
-        ),
+        about,
+        unload,
       ),
       remove,
     ),
     detail.length > 0 &&
       el("details", {}, el("summary", {}, "Ver qué corregir"), ...detail),
   );
+  if (unload)
+    unload.onclick = () =>
+      void busy(unload, async () => {
+        try {
+          await saveLoad(id, null);
+        } catch (error) {
+          return fail(error);
+        }
+        notice($("account-error"), "");
+        paint(null);
+        unload.remove();
+        remove.focus();
+      });
   remove.onclick = () =>
     void busy(remove, async () => {
       try {

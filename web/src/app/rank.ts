@@ -8,8 +8,9 @@ import {
   rankLabel,
   rose,
 } from "../lib/ranks";
-import type { Id, Placement, Report } from "../lib/types";
+import type { Id, LoadResult, Placement, Report } from "../lib/types";
 import { $, busy, el, emblem, icon, messageOf, notice } from "./dom";
+import { signIns } from "./shell";
 
 /** One per report, so a repaint keeps what was typed and answered. */
 const blocks = new WeakMap<Report, HTMLElement>();
@@ -19,9 +20,9 @@ const position = (p: Placement) => `${p.position} de ${RANK_IDS.length}`;
 const missing = (p: Placement) =>
   missingLabel(p) && `${missingLabel(p)}, de máximo estimado`;
 
-function placement(p: Placement | null): Node[] {
+function placement({ season, after: p }: LoadResult): Node[] {
   return [
-    el("p", { className: "small muted" }, "Tu rango en la temporada"),
+    el("p", { className: "small muted" }, `Tu rango en la ${season.name}`),
     p
       ? el(
           "div",
@@ -108,6 +109,10 @@ function loadForm(
       const code = failure instanceof ApiError ? failure.code : "";
       if (failure instanceof ApiError && failure.status === 401) {
         link("Tu sesión terminó. Entrar", "/entrar");
+        // Signing in from the other tab makes the message old.
+        signIns.addEventListener("message", () => notice(error, ""), {
+          once: true,
+        });
         return ended();
       }
       if (code === "rank_profile")
@@ -117,9 +122,11 @@ function loadForm(
     }
     if (!current()) return;
     saved = load !== null;
-    result.replaceChildren(...placement(answer.after));
-    if (answer.after && rose(answer.before, answer.after))
-      celebrate(report.exercise_name, answer.before, answer.after, submit);
+    result.replaceChildren(...placement(answer));
+    // A set from a season that already ended does not celebrate.
+    const { season, before, after } = answer;
+    if (season.current && after && rose(before, after))
+      celebrate(report.exercise_name, before, after, submit);
   }
 
   const form = el(

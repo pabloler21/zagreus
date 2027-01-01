@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
+  RANK_IDS,
   formatDecimal,
   missingLabel,
   parseMeasure,
@@ -74,4 +76,13 @@ test("rose only when the rank or the division went up", () => {
 
 test("the season's last day does not move with the time zone", () => {
   assert.equal(seasonEnd("2027-04-30"), "30 de abril");
+});
+
+test("one emblem per rank of the scale, in its order", () => {
+  const url = new URL("../../../rules/strength.yaml", import.meta.url);
+  const ids = readFileSync(url, "utf8").matchAll(/\{id: (\w+), name:/g);
+  assert.deepEqual(
+    RANK_IDS,
+    [...ids].map((match) => match[1]),
+  );
 });

@@ -79,6 +79,28 @@ const measures = [
         </label>
       </fieldset>
       <p class="notice" id="profile-error" role="alert" hidden></p>
+      <div class="panel" id="profile-terms" hidden>
+        <label class="check">
+          <input
+            type="checkbox"
+            id="accept"
+            required
+            aria-describedby="accept-error"
+          />
+          <span>
+            Leí y acepto los{" "}
+            <a href="/terminos" target="_blank">
+              términos de uso
+            </a>{" "}
+            y la{" "}
+            <a href="/privacidad" target="_blank">
+              política de privacidad
+            </a>
+            .
+          </span>
+        </label>
+        <p class="notice small" id="accept-error" role="alert" hidden></p>
+      </div>
       <div class="row">
         <button class="ic-btn ic-btn--primary" id="save">
           Guardar

@@ -126,8 +126,10 @@ export interface Ranks {
   overall: Placement | null;
 }
 
-/** The lift's place in the season of that set, before and after the change. */
+/** The lift's place in the season of that set, before and after the change.
+ *  Both use the profile of now for that set, so only the kilos make a climb. */
 export interface LoadResult {
+  season: { name: string; current: boolean };
   before: Placement | null;
   after: Placement | null;
 }

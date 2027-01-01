@@ -1,5 +1,6 @@
 import {
   ApiError,
+  acceptTerms,
   deleteAccount,
   exportAccount,
   getProfile,
@@ -17,7 +18,13 @@ import {
 } from "../lib/ranks";
 import type { Profile, Ranks } from "../lib/types";
 import { $, busy, el, emblem, messageOf, notice } from "./dom";
-import { forgetSession, session, showSession, signIns } from "./shell";
+import {
+  forgetSession,
+  loadSession,
+  session,
+  showSession,
+  signIns,
+} from "./shell";
 
 function signedOut(text?: string): void {
   $("profile").hidden = true;
@@ -122,6 +129,15 @@ function paintRanks(ranks: Ranks): void {
 // ---- the person's data ----
 
 const form = $<HTMLFormElement>("profile-form");
+const accept = $<HTMLInputElement>("accept");
+/** The version to accept before saving data, when it was not yet. */
+let termsVersion = "";
+
+function askTerms(version: string): void {
+  termsVersion = version;
+  accept.checked = false;
+  $("profile-terms").hidden = false;
+}
 const NUMBERS = [
   { id: "weight", key: "weight_kg", min: 30, max: 300, whole: false },
   { id: "height", key: "height_cm", min: 100, max: 250, whole: false },
@@ -141,6 +157,8 @@ function clearMessages(): void {
     notice($(`${id}-error`), "");
   }
   notice($("profile-error"), "");
+  notice($("accept-error"), "");
+  accept.removeAttribute("aria-invalid");
   $("saved").textContent = "";
 }
 
@@ -185,13 +203,28 @@ function typed(): Profile | null {
   return wrong ? null : profile;
 }
 
-async function store(profile: Profile, done: string): Promise<void> {
+async function store(
+  profile: Profile,
+  done: string,
+  accepting: boolean,
+): Promise<void> {
   try {
+    if (accepting) {
+      await acceptTerms(termsVersion);
+      $("profile-terms").hidden = true;
+    }
     await saveProfile(profile);
+    // What the server kept: it rounds.
+    fill(await getProfile());
   } catch (error) {
+    // The terms changed since this page loaded.
+    if (error instanceof ApiError && error.code === "terms")
+      await loadSession().then(
+        (s) => askTerms(s.terms_version),
+        () => {},
+      );
     return fail(error, "profile-error");
   }
-  fill(profile);
   $("saved").textContent = done;
   try {
     notice($("ranks-error"), "");
@@ -201,20 +234,45 @@ async function store(profile: Profile, done: string): Promise<void> {
   }
 }
 
+/** Saving and deleting never run at once. */
+async function change(
+  used: HTMLButtonElement,
+  task: () => Promise<void>,
+): Promise<void> {
+  const both = [$<HTMLButtonElement>("save"), $<HTMLButtonElement>("forget")];
+  for (const node of both) node.disabled = true;
+  try {
+    await task();
+  } finally {
+    for (const node of both) node.disabled = false;
+    // A disabled button drops the focus: give it back.
+    if (document.activeElement === document.body) used.focus();
+  }
+}
+
 form.onsubmit = (event) => {
   event.preventDefault();
   clearMessages();
   const profile = typed();
-  if (profile)
-    void busy($<HTMLButtonElement>("save"), () => store(profile, "Guardado."));
+  if (!profile) return;
+  const accepting = !$("profile-terms").hidden;
+  if (accepting && !accept.checked) {
+    accept.setAttribute("aria-invalid", "true");
+    notice($("accept-error"), "Falta aceptar los términos.");
+    return accept.focus();
+  }
+  void change($<HTMLButtonElement>("save"), () =>
+    store(profile, "Guardado.", accepting),
+  );
 };
 form.oninput = () => ($("saved").textContent = "");
 $("forget").onclick = () => {
   clearMessages();
-  void busy($<HTMLButtonElement>("forget"), () =>
+  void change($<HTMLButtonElement>("forget"), () =>
     store(
       { weight_kg: null, height_cm: null, birth_year: null, sex: null },
       "Datos borrados.",
+      false,
     ),
   );
 };
@@ -257,8 +315,9 @@ dialog.onclose = () => {
 // ---- start ----
 
 async function start(): Promise<void> {
-  const { user } = await session;
+  const { user, terms_accepted, terms_version } = await session;
   if (!user) return signedOut();
+  if (!terms_accepted) askTerms(terms_version);
   const [ranks, profile] = await Promise.all([getRanks(), getProfile()]);
   $("who").textContent = user.email;
   paintRanks(ranks);
