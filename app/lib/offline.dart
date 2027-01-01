@@ -12,6 +12,17 @@ Future<List<String>> loadRules() => Future.wait([
     rootBundle.loadString('assets/local/$name.yaml'),
 ]);
 
+Map<String, Map>? _cards;
+
+/// Every card by exercise id.
+Future<Map<String, Map>> loadCards() async {
+  if (_cards case final cached?) return cached;
+  final sources = await loadRules();
+  return _cards = Map.unmodifiable({
+    for (final (i, id) in exercises.indexed) id: loadYaml(sources[i]) as Map,
+  });
+}
+
 Future<String> _coachingSource() =>
     rootBundle.loadString('assets/local/coaching.yaml');
 
