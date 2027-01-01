@@ -18,7 +18,7 @@ test("numbers", () => {
   assert.equal(formatScore(10), "10.0");
   assert.equal(formatScore(7.84), "7.8");
   assert.equal(formatScore(null), "–");
-  assert.equal(formatSeconds(1240), "1.2 s");
+  assert.equal(formatSeconds(1240), "1,2 s");
 });
 
 test("date in Spanish", () => {

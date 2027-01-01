@@ -1,4 +1,9 @@
-import { formatReps, formatScore } from "../lib/format";
+import {
+  formatMeasure,
+  formatReps,
+  formatScore,
+  formatSeconds,
+} from "../lib/format";
 import type { Report } from "../lib/types";
 import { el } from "./dom";
 
@@ -25,8 +30,8 @@ export function flagCards(flags: Report["flags"]): HTMLElement[] {
         "span",
         { className: "ic-flag__reps" },
         reps.length === 1
-          ? `Rep ${formatReps(reps)} · Δ ${excess_deg.toFixed(1)}°`
-          : `Reps ${formatReps(reps)} · Δ hasta ${excess_deg.toFixed(1)}°`,
+          ? `Rep ${formatReps(reps)} · Δ ${formatMeasure(excess_deg)}°`
+          : `Reps ${formatReps(reps)} · Δ hasta ${formatMeasure(excess_deg)}°`,
       ),
       cue && el("span", { className: "ic-flag__body" }, cue),
     ),
@@ -48,9 +53,6 @@ export function findingsList(findings: Report["findings"]): HTMLElement | null {
     ),
   );
 }
-
-const seconds = (ms: number | null) =>
-  ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`;
 
 function repsTable(report: Report): HTMLElement {
   const cells = (tag: "th" | "td", texts: string[]) =>
@@ -82,8 +84,8 @@ function repsTable(report: Report): HTMLElement {
           {},
           ...cells("td", [
             formatReps([r.n]),
-            seconds(r.lifting_ms),
-            seconds(r.lowering_ms),
+            formatSeconds(r.lifting_ms),
+            formatSeconds(r.lowering_ms),
             r.range_deg === null ? "–" : `${Math.round(r.range_deg)}°`,
             formatScore(r.score),
           ]),

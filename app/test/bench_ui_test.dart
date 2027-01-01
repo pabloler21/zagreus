@@ -266,11 +266,11 @@ void main() {
     await report(t, bench()..remove('replay'));
     // The flag card, and the line under the marked rep.
     expect(find.text('La muñeca volvió corrida'), findsNWidgets(2));
-    expect(find.textContaining('00:00–00:02  ·  Δ 5.0°'), findsOneWidget);
+    expect(find.textContaining('00:00–00:02  ·  Δ 5,0°'), findsOneWidget);
     expect(find.text('El brazo no terminó de extenderse'), findsNothing);
-    expect(find.textContaining('Retorno 15.0°'), findsOneWidget);
-    expect(find.textContaining('Arco visible del codo 80.0°'), findsWidgets);
-    expect(find.textContaining('Bajada 0.8 s · Subida 1.2 s'), findsWidgets);
+    expect(find.textContaining('Retorno 15,0°'), findsOneWidget);
+    expect(find.textContaining('Arco visible del codo 80,0°'), findsWidgets);
+    expect(find.textContaining('Bajada 0,8 s · Subida 1,2 s'), findsWidgets);
     expect(find.textContaining('no la barra'), findsNothing);
     await tap(t, 'Qué mide esta nota');
     expect(find.textContaining('no la barra'), findsOneWidget);

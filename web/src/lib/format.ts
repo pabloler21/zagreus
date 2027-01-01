@@ -7,8 +7,12 @@ export const formatReps = (ns: number[]) => ns.map(formatRep).join(" · ");
 export const formatScore = (score: number | null) =>
   score === null ? "–" : score.toFixed(1);
 
+/** Measurements use the comma of the report's texts. Only the score uses a point. */
+export const formatMeasure = (value: number) =>
+  value.toFixed(1).replace(".", ",");
+
 export const formatSeconds = (ms: number | null) =>
-  ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`;
+  ms === null ? "–" : `${formatMeasure(ms / 1000)} s`;
 
 /** "1 de enero a las 14:05" (the joiner depends on the browser), in the browser's time zone unless one is given. */
 export function formatDate(iso: string, timeZone?: string): string {
