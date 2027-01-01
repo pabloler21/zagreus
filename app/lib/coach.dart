@@ -31,12 +31,15 @@ Json coachRequest(
   }
   Json? weight(Load? value) =>
       value == null ? null : {'kg': value.kg, 'per_side': value.perSide};
+  final patterns = [...coaching.patterns, if (shareHistory) ?change];
   return {
     'exercise': report.exercise,
     'goal': goal?.name,
+    'phases': report.phases,
+    'faults': _named(report, coaching, patterns),
     'reps': [for (final r in coaching.reps) r.toJson()],
     'patterns': [
-      for (final p in [...coaching.patterns, if (shareHistory) ?change])
+      for (final p in patterns)
         {
           'id': p.id,
           'reps': p.reps,
@@ -53,13 +56,55 @@ Json coachRequest(
   };
 }
 
+/// The card faults the patterns talk about. One that no rep took past its limit
+/// is never worded as committed.
+List<Json> _named(Report report, Coaching coaching, List<Pattern> patterns) {
+  if (report.faults.isEmpty) return const [];
+  final first = report.faults.first.id;
+  // The side gap fault is the one that measures exactly the gap of every rep.
+  bool isGap(String id) =>
+      coaching.reps.any((r) => r.sideGapDeg != null) &&
+      coaching.reps.every((r) => r.faults[id] == r.sideGapDeg);
+  final ids = <String>{}, growing = <String>{};
+  for (final p in patterns) {
+    final dot = p.id.indexOf('.');
+    if (dot > 0) ids.add(p.id.substring(dot + 1));
+    if (p.id.startsWith('fault_grows.')) growing.add(p.id.substring(dot + 1));
+    if (p.id == 'deviation_grows') growing.add(first);
+    if (p.id == 'deviation_grows' || p.id == 'previous_deviation') {
+      ids.add(first);
+    }
+    if (p.id == 'side_shorter' || p.id == 'previous_side_gap') {
+      ids.addAll([
+        for (final f in report.faults)
+          if (isGap(f.id)) f.id,
+      ]);
+    }
+  }
+  return [
+    for (final f in report.faults)
+      if (ids.contains(f.id))
+        {
+          'id': f.id,
+          'title': coaching.reps.any((r) => r.flags.contains(f.id))
+              ? f.title
+              : growing.contains(f.id)
+              ? f.trend
+              : f.phrase,
+          'phrase': f.phrase,
+        },
+  ];
+}
+
 /// "4", "4 y 5", "4, 5 y 6".
 String formatReps(List<int> reps) => reps.length < 2
     ? reps.join()
     : '${reps.sublist(0, reps.length - 1).join(', ')} y ${reps.last}';
 
-/// [unit] as in a pattern: "0,8 s" for "ms", "18°" or "18,5°" for "deg".
+/// [unit] as in a pattern: "0,8 s" for "ms", "18°" or "18,5°" for "deg" and,
+/// for "ratio", "42 % del largo del torso".
 String formatAmount(num value, String unit) {
+  if (unit == 'ratio') return '${(value * 100).round()} % del largo del torso';
   final ms = unit == 'ms';
   final text = (ms ? value / 1000 : value)
       .toStringAsFixed(1)
