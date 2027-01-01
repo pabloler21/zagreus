@@ -184,7 +184,7 @@ void main() {
       expect(find.textContaining('Todavía no hay'), findsOneWidget);
     },
   );
-  for (final action in ['back', 'arrow', 'button']) {
+  for (final action in ['back', 'arrow']) {
     testWidgets('leave a report with $action and keep its summary', (
       tester,
     ) async {
@@ -195,10 +195,8 @@ void main() {
       expect(find.text('Informe'), findsOneWidget);
       if (action == 'back') {
         await tester.binding.handlePopRoute();
-      } else if (action == 'arrow') {
-        await tester.tap(find.byTooltip('Volver al inicio'));
       } else {
-        await tap(tester, 'Volver al inicio');
+        await tester.tap(find.byTooltip('Volver al inicio'));
       }
       await tester.pumpAndSettle();
       expect(find.text('Grabá tu serie'), findsOneWidget);
@@ -260,6 +258,8 @@ void main() {
     final headingY = tester.getTopLeft(find.text('REP')).dy;
     expect(tester.getTopLeft(find.text('TIEMPO')).dy, headingY);
     expect(tester.getTopLeft(find.text('NOTA')).dy, headingY);
+    await tester.tap(find.byTooltip('Volver al inicio'));
+    await tester.pumpAndSettle();
     await tap(tester, 'Historial');
     expect(find.text('1 serie'), findsOneWidget);
     expect(find.textContaining('1 rep  ·'), findsOneWidget);
