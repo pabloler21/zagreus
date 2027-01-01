@@ -57,7 +57,11 @@ def _match(
         if (
             not length
             or (p.hip[0] - p.shoulder[0]) * direction <= 0
-            or abs(p.hip[1] - p.shoulder[1]) / length > r["max_torso_tilt_ratio"]
+            or not (
+                r.get("min_torso_tilt_ratio", 0)
+                <= abs(p.hip[1] - p.shoulder[1]) / length
+                <= r["max_torso_tilt_ratio"]
+            )
             or abs(length - scale) / scale > r["max_torso_change_ratio"]
         ):
             return False, False

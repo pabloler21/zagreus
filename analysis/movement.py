@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 from statistics import median
 from typing import TYPE_CHECKING
 
 from analysis import bench
-from analysis.measures import excess, measure, rounded, value_at
+from analysis.measures import (
+    excess,
+    joint_angle,
+    measure,
+    pixel,
+    rounded,
+    torso_lean,
+    value_at,
+)
 from analysis.report import detect_cycles
 from analysis.series import ARM, LEG
 
@@ -143,12 +152,95 @@ def _squat(kp, side, reps, cfg):
     return _accept(reps, lambda rep: _squat_rep(kp, frames, rep, side, cfg))
 
 
+def _within(value: float | None, limits: tuple[float, float]) -> bool:
+    return value is not None and limits[0] <= value <= limits[1]
+
+
+def _posture_rep(kp, frames, rep, side, cfg) -> bool:
+    """Every check the card declares. A needed point that is missing fails it."""
+    r = cfg.recognition
+    minimum = cfg.min_visibility
+    times = (rep.start_ms, rep.turn_ms, rep.end_ms)
+    start, turn, end = (frames.get(t) for t in times)
+    sides = list(ARM) if side == "both" else [side]
+    if "trunk_deg" in r:
+        for points in (start, turn, end):
+            lean = torso_lean(kp, points, side, minimum)
+            if lean is None or not _within(abs(lean), r["trunk_deg"]):
+                return False
+    if "wrists" in r:
+        sign = 1 if r["wrists"] == "above" else -1  # image y grows downwards
+        for points in (start, end):
+            for s in sides:
+                shoulder, wrist = (
+                    pixel(kp, points, ARM[s][i], minimum) for i in (0, 2)
+                )
+                if not shoulder or not wrist or sign * (shoulder[1] - wrist[1]) <= 0:
+                    return False
+    for joint, moments in r.get("joint_deg", {}).items():
+        for when, limits in moments.items():
+            for points in (start, end) if when == "rest" else (turn,):
+                if not _within(joint_angle(kp, points, joint, side, minimum), limits):
+                    return False
+    if "max_ankle_travel_ratio" in r:
+        for s in sides:
+            shoulder, hip = (
+                pixel(kp, start, i, minimum) for i in (ARM[s][0], LEG[s][0])
+            )
+            ankles = [pixel(kp, p, LEG[s][2], minimum) for p in (start, turn, end)]
+            if not shoulder or not hip or not all(ankles):
+                return False
+            limit = r["max_ankle_travel_ratio"] * math.dist(shoulder, hip)
+            if not limit or max(math.dist(a, ankles[0]) for a in ankles) > limit:
+                return False
+    return True
+
+
+def _view_width(kp, points, minimum: float) -> float | None:
+    """Shoulder width over the length between the shoulder and hip centres."""
+    found = [pixel(kp, points, i, minimum) for i in (11, 12, 23, 24)]
+    if not all(found):
+        return None
+    left, right, hip_left, hip_right = found
+    torso = math.dist(
+        ((left[0] + right[0]) / 2, (left[1] + right[1]) / 2),
+        ((hip_left[0] + hip_right[0]) / 2, (hip_left[1] + hip_right[1]) / 2),
+    )
+    return math.dist(left, right) / torso if torso else None
+
+
+def _posture(kp, side, reps, cfg):
+    r = cfg.recognition
+    frames = {f.t_ms: f.landmarks for f in kp.frames}
+    widths = {
+        t: width
+        for t, points in frames.items()
+        if (width := _view_width(kp, points, cfg.min_visibility)) is not None
+    }
+
+    def check(rep: Rep) -> tuple[bool, bool]:
+        if not _posture_rep(kp, frames, rep, side, cfg):
+            return False, False
+        seen = [w for t, w in widths.items() if rep.start_ms <= t <= rep.end_ms]
+        if not seen:
+            return True, False
+        width = median(seen)
+        return True, (
+            r.get("min_shoulder_width_ratio", 0)
+            <= width
+            <= r.get("max_shoulder_width_ratio", math.inf)
+        )
+
+    return _accept(reps, check)
+
+
 # (kp, side, reps, cfg) -> (accepted reps, whether the movement was seen)
 _FAMILIES = {
     "curl": _arms,
     "front_press": _arms,
     "squat": _squat,
     "lying_press": bench.select,
+    "posture": _posture,
 }
 
 

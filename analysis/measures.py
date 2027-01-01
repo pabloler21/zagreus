@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from analysis.series import ARM, JOINTS, LEG, angle_deg
@@ -88,7 +89,7 @@ def _centre(kp: Keypoints, points, indices: list[int], minimum: float) -> Pixel 
     )
 
 
-def _torso_lean(kp: Keypoints, points, side: str, minimum: float) -> float | None:
+def torso_lean(kp: Keypoints, points, side: str, minimum: float) -> float | None:
     """Signed lean of one side's torso, or of the two centres for `both`."""
     sides = list(ARM) if side == "both" else [side]
     return lean(
@@ -108,6 +109,52 @@ def _side_gap(kp, points, cfg: ExerciseConfig, side: str) -> float | None:
     return None if left is None or right is None else abs(left - right)
 
 
+def _front_knee(kp, points, cfg: ExerciseConfig, side: str) -> float | None:
+    """Knee of the leg whose ankle is further forward, where the toes point."""
+    minimum = cfg.min_visibility
+    direction = 0
+    for heel, toe in ((29, 31), (30, 32)):
+        a, b = (pixel(kp, points, i, minimum) for i in (heel, toe))
+        if a and b:
+            direction += b[0] - a[0]
+    left, right = (pixel(kp, points, LEG[s][2], minimum) for s in ARM)
+    if not direction or not left or not right or left[0] == right[0]:
+        return None
+    front = "left" if (left[0] - right[0]) * direction > 0 else "right"
+    return joint_angle(kp, points, "knee", front, minimum)
+
+
+def _hip_line(sign: int):
+    """How far the hip bends out of the shoulder-ankle line, below (1) or above."""
+
+    def read(kp, points, cfg: ExerciseConfig, side: str) -> float | None:
+        s, h, a = (
+            pixel(kp, points, i, cfg.min_visibility)
+            for i in (ARM[side][0], LEG[side][0], LEG[side][2])
+        )
+        if not s or not h or not a or s[0] == a[0]:
+            return None
+        angle = angle_deg(s, h, a)
+        if angle is None:
+            return None
+        line_y = s[1] + (h[0] - s[0]) / (a[0] - s[0]) * (a[1] - s[1])
+        return 180 - angle if sign * (h[1] - line_y) > 0 else 0
+
+    return read
+
+
+def _wrist_leg(kp, points, cfg: ExerciseConfig, side: str) -> float | None:
+    """Distance from the wrist to the hip-ankle line, over the torso length."""
+    s, w, h, a = (
+        pixel(kp, points, i, cfg.min_visibility)
+        for i in (ARM[side][0], ARM[side][2], LEG[side][0], LEG[side][2])
+    )
+    if not s or not w or not h or not a or a == h or s == h:
+        return None
+    cross = (a[0] - h[0]) * (w[1] - h[1]) - (a[1] - h[1]) * (w[0] - h[0])
+    return abs(cross) / math.dist(h, a) / math.dist(h, s)
+
+
 def _joint(joint: str):
     return lambda kp, points, cfg, side: joint_angle(
         kp, points, joint, side, cfg.min_visibility
@@ -118,19 +165,38 @@ def _joint(joint: str):
 _FRAME = {
     **{joint: _joint(joint) for joint in JOINTS},
     "trunk": lambda kp, points, cfg, side: _absolute(
-        _torso_lean(kp, points, side, cfg.min_visibility)
+        torso_lean(kp, points, side, cfg.min_visibility)
     ),
     "lateral": lambda kp, points, cfg, side: _absolute(
-        _torso_lean(kp, points, "both", cfg.min_visibility)
+        torso_lean(kp, points, "both", cfg.min_visibility)
     ),
     "side_gap": _side_gap,
+    "front_knee": _front_knee,
+    "hip_sag": _hip_line(1),
+    "hip_pike": _hip_line(-1),
+    "wrist_leg": _wrist_leg,
 }
 # `change` compares signed values where the sign matters.
 _SIGNED = {
-    "trunk": lambda kp, points, cfg, side: _torso_lean(
+    "trunk": lambda kp, points, cfg, side: torso_lean(
         kp, points, side, cfg.min_visibility
     ),
 }
+
+
+def _hip_height(kp, frames, cfg: ExerciseConfig, side: str, rep: Rep):
+    """How far the hip moved up or down by the turn, over the torso at the start."""
+    shoulder, hip, turn = (
+        pixel(kp, frames.get(t), i, cfg.min_visibility)
+        for t, i in (
+            (rep.start_ms, ARM[side][0]),
+            (rep.start_ms, LEG[side][0]),
+            (rep.turn_ms, LEG[side][0]),
+        )
+    )
+    if not shoulder or not hip or not turn or shoulder == hip:
+        return None
+    return abs(turn[1] - hip[1]) / math.dist(shoulder, hip)
 
 
 def value_at(
@@ -142,6 +208,8 @@ def value_at(
         return _wrist_return(observations(kp, match.side, cfg.min_visibility), rep, cfg)
 
     frames = {f.t_ms: f.landmarks for f in kp.frames}
+    if measure_name == "hip_height":  # its only moment is `change`
+        return _hip_height(kp, frames, cfg, match.side, rep)
     read = _FRAME[measure_name]
     if at == "change":
         read = _SIGNED.get(measure_name, read)
@@ -158,6 +226,21 @@ def value_at(
             if rep.start_ms <= t <= rep.end_ms and (v := value(t)) is not None
         ]
         return max(seen) - min(seen) if len(seen) >= 2 else None
+    if at in ("first_max", "first_rise"):
+        seen = [
+            (t, v)
+            for t in frames
+            if rep.start_ms <= t <= rep.turn_ms and (v := value(t)) is not None
+        ]
+        if (
+            not seen
+            or seen[0][0] != rep.start_ms
+            or seen[-1][0] != rep.turn_ms
+            or any(b[0] - a[0] > cfg.max_gap_ms for a, b in pairwise(seen))
+        ):
+            return None
+        highest = max(v for _, v in seen)
+        return highest if at == "first_max" else highest - seen[0][1]
     if at == "change":
         a, b = value(rep.start_ms), value(rep.turn_ms)
         return None if a is None or b is None else abs(b - a)
@@ -167,7 +250,7 @@ def value_at(
 
 
 def measure(kp: Keypoints, match: Match, fault: Fault, rep: Rep) -> float | None:
-    """The value a fault is judged on, unrounded."""
+    """The value a fault is judged on, unrounded. `lifting_ms` is coaching's."""
     return value_at(kp, match, fault.measure, fault.at, rep)
 
 

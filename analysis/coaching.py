@@ -103,7 +103,11 @@ def _measure_reps(
 
         values = {cfg.faults[0].id: scored["value_deg"]}
         for fault in cfg.faults[1:]:
-            values[fault.id] = rounded(measure(kp, match, fault, rep), fault.unit)
+            values[fault.id] = (
+                item["lifting_ms"]  # a phase, already measured above
+                if fault.measure == "lifting_ms"
+                else rounded(measure(kp, match, fault, rep), fault.unit)
+            )
         item["torso_deg"] = next(
             (
                 values[f.id]

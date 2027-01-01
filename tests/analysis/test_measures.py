@@ -5,9 +5,10 @@ from dataclasses import replace
 
 import pytest
 
-from analysis.config import load_exercise
+from analysis.coaching import summarize
+from analysis.config import EXERCISES, load_coaching, load_exercise
 from analysis.measures import excess, rounded, value_at
-from analysis.movement import Match
+from analysis.movement import Match, feedback, recognize
 from analysis.pose import Frame, Keypoints, Landmark
 from analysis.reps import Rep
 
@@ -35,21 +36,21 @@ def _body(*, torso=0, upper=180, fore=180, thigh=180, shin=180):
     return points
 
 
-def _kp(*bodies, mirror=False, hidden=()):
-    """One frame per body at 0, 100, 200 ms. `hidden` is (frame, landmark)."""
+def _kp(*bodies, mirror=False, hidden=(), times=None):
+    """One frame per body, 100 ms apart. `hidden` is (frame, landmark)."""
     frames = []
     for n, body in enumerate(bodies):
         points = [Landmark(0, 0, 0, 0)] * 33
         for i, (x, y) in body.items():
             seen = 0 if (n, i) in hidden else 1
             points[i] = Landmark((W - x if mirror else x) / W, y / H, 0, seen)
-        frames.append(Frame(n * 100, points))
-    return Keypoints("v.mp4", W, H, 100 * len(bodies), frames)
+        frames.append(Frame(times[n] if times else n * 100, points))
+    return Keypoints("v.mp4", W, H, frames[-1].t_ms, frames)
 
 
-def _value(kp, name, at="turn", side="left", exercise="curl_side"):
-    match = Match(load_exercise(exercise), side, [REP])
-    return value_at(kp, match, name, at, REP)
+def _value(kp, name, at="turn", side="left", exercise="curl_side", rep=REP):
+    match = Match(load_exercise(exercise), side, [rep])
+    return value_at(kp, match, name, at, rep)
 
 
 @pytest.mark.parametrize("mirror", [False, True])
@@ -162,3 +163,155 @@ def test_rounding_and_excess():
     assert (excess(25, above), excess(20, above), excess(85, below)) == (5, 0, 5)
     outside = replace(above, flag="outside", limit=(10, 20))
     assert [excess(v, outside) for v in (7, 10, 15, 20, 24)] == [3, 0, 0, 0, 4]
+
+
+def _legs(front=0, knee=(90, 120)):
+    """A lunge facing +x: leg `front` is forward, feet point the way they face."""
+    points = _body()
+    for side in (0, 1):
+        x = 300 if side == front else 120
+        ankle = x, 700
+        shin_top = ankle[0], ankle[1] - 100
+        angle = knee[0] if side == front else knee[1]
+        points[27 + side], points[25 + side] = ankle, shin_top
+        points[23 + side] = _step(shin_top, 180 + angle, 100)
+        points[29 + side] = x - 10, 720
+        points[31 + side] = x + 40, 720
+    return points
+
+
+def _front(kp, **kwargs):
+    return _value(kp, "front_knee", exercise="lunge", **kwargs)
+
+
+@pytest.mark.parametrize("mirror", [False, True])
+@pytest.mark.parametrize("front", [0, 1])
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_front_knee_follows_the_front_leg(front, side, mirror):
+    kp = _kp(*[_legs(front)] * 3, mirror=mirror)
+    assert _front(kp, side=side) == pytest.approx(90)
+
+
+def test_front_knee_with_alternating_legs():
+    kp = _kp(_legs(0), _legs(0, (70, 120)), _legs(1, (100, 120)))
+    assert _front(kp) == pytest.approx(70)
+    assert _front(kp, rep=Rep(2, 100, 200, 200, 0, 0)) == pytest.approx(100)
+
+
+@pytest.mark.parametrize("hidden", [23, 25, 27, 28])
+def test_front_knee_never_falls_back_to_the_back_leg(hidden):
+    assert _front(_kp(*[_legs(0)] * 3, hidden={(1, hidden)})) is None
+
+
+def test_front_knee_needs_one_whole_foot_and_a_direction():
+    body = _legs(1)
+    assert _front(_kp(*[body] * 3, hidden={(1, 31)})) == pytest.approx(90)
+    assert _front(_kp(*[body] * 3, hidden={(1, 31), (1, 30)})) is None
+    # Feet with no direction, and level ankles.
+    apart = {**body, 31: body[29], 32: body[30]}
+    assert _front(_kp(*[apart] * 3)) is None
+    level = {**body, 27: (body[28][0], 700)}
+    assert _front(_kp(*[level] * 3)) is None
+
+
+def _plank(hip_dy, ankle_x=500):
+    return {11: (100, 300), 23: (300, 300 + hip_dy), 27: (ankle_x, 300)}
+
+
+@pytest.mark.parametrize("mirror", [False, True])
+def test_hip_sag_and_pike(mirror):
+    bend = 2 * math.degrees(math.atan2(40, 200))
+    for dy, sag, pike in ((40, bend, 0), (-40, 0, bend), (0, 0, 0)):
+        kp = _kp(*[_plank(dy)] * 3, mirror=mirror)
+        assert _value(kp, "hip_sag") == pytest.approx(sag, abs=1e-6)
+        assert _value(kp, "hip_pike") == pytest.approx(pike, abs=1e-6)
+
+
+def test_hip_line_needs_a_horizontal_extent():
+    kp = _kp(*[_plank(40, ankle_x=100)] * 3)
+    assert _value(kp, "hip_sag") is _value(kp, "hip_pike") is None
+    kp = _kp(*[_plank(40)] * 3, hidden={(1, 27)})
+    assert _value(kp, "hip_sag") is _value(kp, "hip_pike") is None
+
+
+@pytest.mark.parametrize("mirror", [False, True])
+@pytest.mark.parametrize("wrist_y", [500, 700])  # the line does not end at the ankle
+def test_wrist_leg(mirror, wrist_y):
+    body = {11: (200, 240), 23: (200, 400), 27: (200, 600), 15: (240, wrist_y)}
+    kp = _kp(body, body, body, mirror=mirror)
+    assert _value(kp, "wrist_leg") == pytest.approx(0.25)
+    for hidden in (11, 23, 27, 15):
+        assert _value(_kp(body, body, body, hidden={(1, hidden)}), "wrist_leg") is None
+    flat = {**body, 27: body[23]}
+    assert _value(_kp(flat, flat, flat), "wrist_leg") is None
+
+
+def test_hip_height_over_the_torso_at_the_start():
+    start = {11: (200, 340), 23: (200, 500)}
+    turn = {11: (200, 400), 23: (300, 468)}  # a shorter torso at the turn
+    kp = _kp(start, turn, start)
+    assert _value(kp, "hip_height", "change") == pytest.approx(0.2)
+    for hidden in ((0, 11), (0, 23), (1, 23)):
+        kp = _kp(start, turn, start, hidden={hidden})
+        assert _value(kp, "hip_height", "change") is None
+
+
+LONG = Rep(1, 0, 300, 400, 0, 0)
+
+
+def _leans(*degrees, **kwargs):
+    return _kp(*[_body(torso=d) for d in degrees], **kwargs)
+
+
+def _first(kp, at):
+    return _value(kp, "trunk", at, rep=LONG)
+
+
+def test_first_max_and_rise_stop_at_the_turn():
+    kp = _leans(10, 20, 50, 30, 80)
+    assert _first(kp, "first_max") == pytest.approx(50)
+    assert _first(kp, "first_rise") == pytest.approx(40)
+
+
+@pytest.mark.parametrize("frame", [0, 3])
+def test_first_max_needs_start_and_turn(frame):
+    kp = _leans(10, 20, 50, 30, 80, hidden={(frame, 11)})
+    assert _first(kp, "first_max") is _first(kp, "first_rise") is None
+
+
+def test_first_max_does_not_cross_a_long_gap():
+    limit = load_exercise("curl_side").max_gap_ms
+    rep = Rep(1, 0, limit + 100, limit + 200, 0, 0)
+    times = [0, 100, limit + 100, limit + 200]
+    kp = _leans(10, 20, 30, 10, times=times)
+    assert _value(kp, "trunk", "first_max", rep=rep) == pytest.approx(30)
+    kp = _leans(10, 20, 30, 10, times=times, hidden={(1, 11)})
+    assert _value(kp, "trunk", "first_max", rep=rep) is None
+    assert _value(kp, "trunk", "first_rise", rep=rep) is None
+
+
+def test_lifting_ms_is_the_measured_phase():
+    cfg = replace(load_exercise("crunch"), smooth_window_ms=1)
+    # Hip angle 90 -> 60 -> 90, sampled every 100 ms.
+    angles = [0, 0, 0, 5, 15, 25, 30, 30, 25, 15, 5, 0, 0]
+    kp = _leans(*[90 + a * -1 for a in angles])
+    rep = Rep(1, 0, 600, 1200, 60, 90)
+    match = Match(cfg, "left", [rep])
+    out = summarize(kp, match, feedback(kp, match), load_coaching())["reps"][0]
+    assert out["lifting_ms"] is not None
+    assert out["faults"]["rushed"] == out["lifting_ms"]
+    kp = _leans(*[90 - a for a in angles], hidden={(i, 11) for i in range(6)})
+    out = summarize(kp, match, feedback(kp, match), load_coaching())["reps"][0]
+    assert out["lifting_ms"] is None and out["faults"]["rushed"] is None
+
+
+@pytest.mark.parametrize("name", EXERCISES)
+def test_every_card_measures_and_describes_a_rep(name):
+    cfg = load_exercise(name)
+    body = _legs()
+    kp = _kp(body, body, body)
+    side = "both" if cfg.side == "both_mean" else "left"
+    match = Match(cfg, side, [REP])
+    out = summarize(kp, match, feedback(kp, match), load_coaching())
+    assert list(out["reps"][0]["faults"]) == [f.id for f in cfg.faults]
+    recognize(kp, [cfg], exercise=name)
