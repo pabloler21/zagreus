@@ -46,6 +46,10 @@ test("quota sentence", () => {
   );
   const resets_at = "2027-01-02T03:00:00Z";
   assert.match(
+    quotaSentence({ ...quota, remaining: 0, resets_at }),
+    /^Tu conexión llegó al límite de hoy\./,
+  );
+  assert.match(
     quotaSentence({ remaining: 0, limit: 3, resets_at, kind: "account" }, zone),
     /^Usaste los 3 análisis de hoy\. Se renuevan el 2 de enero(,| a las) 00:00\.$/,
   );

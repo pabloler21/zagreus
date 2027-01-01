@@ -19,12 +19,32 @@ export function showSession(session: Session | null): void {
   showQuota(session?.quota ?? null);
 }
 
+/** What this tab last knew, to paint a page at once while the API answers.
+ *  Without the address: only whether there is an account. */
+const CACHE = "zagreus-session";
+
+export function cachedSession(): Session | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(CACHE) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+export function forgetSession(): void {
+  sessionStorage.removeItem(CACHE);
+}
+
 export async function loadSession(): Promise<Session> {
   const session = await getSession();
+  const user = session.user && { email: "" };
+  sessionStorage.setItem(CACHE, JSON.stringify({ ...session, user }));
   showSession(session);
   return session;
 }
 
 // Every page paints its header. Pages that need the session handle the failure.
+const cached = cachedSession();
+if (cached) showSession(cached);
 export const session = loadSession();
 session.catch(() => showSession(null));

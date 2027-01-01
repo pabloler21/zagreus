@@ -1,5 +1,9 @@
 ---
 import "../styles/global.css";
+import brandFont from "../../../design/fonts/CoelacanthDisplay-Bold.woff2?url";
+import displayFont from "../../../design/fonts/CoelacanthDisplay-Semibold.woff2?url";
+import textFont from "../../../design/fonts/InstrumentSans-Regular.woff2?url";
+import buttonFont from "../../../design/fonts/DMMono-Medium.woff2?url";
 
 interface Props {
   title: string;
@@ -14,6 +18,9 @@ const { title } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.png" type="image/png" />
+    {[brandFont, displayFont, textFont, buttonFont].map((href) => (
+      <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />
+    ))}
     <title>{title} · Zagreus</title>
   </head>
   <body class="ic-root">

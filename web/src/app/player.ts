@@ -30,7 +30,8 @@ export class Player {
   }
 
   open(points: Points, report: Report | null): void {
-    const same = this.points === points;
+    // The question about the exercise shows the same points, still without reps.
+    const same = this.points === points && this.report !== null;
     this.points = points;
     this.report = report;
     this.scrub.max = String(points.duration_ms);
@@ -127,8 +128,9 @@ export class Player {
     }
     if (document.activeElement !== this.scrub || !video.paused)
       this.scrub.value = String(ms);
-    $("time").textContent =
-      `${clock(video.currentTime)} / ${clock(points.duration_ms / 1000)}`;
+    const time = `${clock(video.currentTime)} / ${clock(points.duration_ms / 1000)}`;
+    $("time").textContent = time;
+    if (this.scrub.ariaValueText !== time) this.scrub.ariaValueText = time;
     this.head.style.left = `${Math.min(100, (ms / points.duration_ms) * 100)}%`;
     const reps = this.report?.reps ?? [];
     const now = reps.findIndex((r) => ms >= r.start_ms - 1 && ms < r.end_ms);

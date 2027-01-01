@@ -31,6 +31,8 @@ export function quotaSentence(
     const verb = remaining === 1 ? "Te queda" : "Te quedan";
     return `${verb} ${remaining} de ${limit} análisis ${period}.`;
   }
+  if (kind === "anonymous" && resets_at)
+    return "Tu conexión llegó al límite de hoy. Entrá con tu cuenta para seguir.";
   const used = `Usaste los ${limit} análisis ${kind === "account" ? "de hoy" : "de prueba"}.`;
   if (kind === "anonymous") return `${used} Creá una cuenta para seguir.`;
   return resets_at

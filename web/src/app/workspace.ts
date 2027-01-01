@@ -14,14 +14,15 @@ import {
   type Recording,
 } from "../lib/camera";
 import { VideoError } from "../lib/frames";
-import type { Analysis, Exercise, Points, Quota, Session } from "../lib/types";
+import type { Analysis, Exercise, Points, Session } from "../lib/types";
 import { $, busy, button, el, icon, messageOf, notice } from "./dom";
 import { Player } from "./player";
 import { reportView } from "./report";
 import {
+  cachedSession,
   loadSession,
   session as firstSession,
-  showQuota,
+  showSession,
   signIns,
 } from "./shell";
 
@@ -33,6 +34,7 @@ const other = $("panel-other");
 const player = new Player(video);
 
 let session: Session;
+let sessionEnded = false;
 let exercises: Exercise[] = [];
 let chosen: string | null = null;
 let view: View = "setup";
@@ -48,6 +50,8 @@ let ticking: ReturnType<typeof setInterval> | undefined;
 let set: {
   blob: Blob;
   url: string;
+  /** From the camera: it exists nowhere else. */
+  filmed: boolean;
   points?: Points;
   /** What was last asked about these points, once the user answered a question. */
   exercise?: string | null;
@@ -68,12 +72,14 @@ function show(next: View): void {
   $("recording-controls").hidden = !is("countdown", "recording");
   $<HTMLButtonElement>("finish").disabled = is("countdown");
   $("file-controls").hidden = !is("file");
+  $("film-again").hidden = !set?.filmed;
+  $<HTMLButtonElement>("analyze").disabled = false;
   $("guide").hidden = !is("setup", "live", "file");
   // While filming or measuring, the exercise stays as it was chosen.
   const choosing = is("setup", "live", "file");
   $("panel-exercise").hidden = !choosing;
   other.hidden = choosing;
-  if (is("setup", "working")) player.close();
+  if (is("setup", "file", "working")) player.close();
   if (is("countdown", "recording")) {
     rail(
       el(
@@ -84,6 +90,13 @@ function show(next: View): void {
       el("p", { className: "muted" }, guideText()),
     );
   }
+}
+
+/** Back to the first screen, without what was on it. */
+function restart(): void {
+  dropSet();
+  show("setup");
+  $("use-camera").focus({ preventScroll: true });
 }
 
 /** Replaces the rail's content. Focus follows when the user has to read it. */
@@ -151,11 +164,6 @@ function paintExercises(): void {
 
 // ---- quota ----
 
-function setQuota(quota: Quota): void {
-  session = { ...session, quota };
-  showQuota(quota);
-}
-
 /** True when there is a use left. Otherwise explains it, before filming anything.
  *  Asks again each time: another tab may have used it, or a new day started. */
 async function hasQuota(): Promise<boolean> {
@@ -167,7 +175,7 @@ async function hasQuota(): Promise<boolean> {
 }
 
 function showNoQuota(): void {
-  const { limit, kind } = session.quota;
+  const { limit, kind, resets_at } = session.quota;
   if (kind === "account") {
     railAndFocus(
       el("h2", { className: "heading" }, `Usaste tus ${limit} análisis de hoy`),
@@ -187,7 +195,10 @@ function showNoQuota(): void {
       el(
         "h2",
         { className: "heading" },
-        `Usaste tus ${limit} análisis sin cuenta`,
+        // With a reset time it is the network's limit, not this person's.
+        resets_at
+          ? "Tu conexión llegó al límite de hoy"
+          : `Usaste tus ${limit} análisis sin cuenta`,
       ),
       el(
         "p",
@@ -206,6 +217,7 @@ function showNoQuota(): void {
 // ---- camera ----
 
 async function startCamera(deviceId?: string): Promise<void> {
+  const previous = camera?.stream.getVideoTracks()[0]?.getSettings().deviceId;
   stopCamera();
   const turn = cameraTurn;
   const record = $<HTMLButtonElement>("record");
@@ -240,6 +252,8 @@ async function startCamera(deviceId?: string): Promise<void> {
     record.focus();
   } catch (error) {
     if (turn !== cameraTurn) return;
+    // The one just chosen does not open: keep the one that was working.
+    if (previous && previous !== deviceId) return startCamera(previous);
     stopCamera();
     showProblem(error);
   }
@@ -268,6 +282,7 @@ function countDown(): void {
   const paint = () => ($("countdown").textContent = String(left));
   paint();
   show("countdown");
+  $("discard").focus();
   ticking = setInterval(() => {
     if (--left > 0) return paint();
     clearInterval(ticking);
@@ -320,15 +335,15 @@ function recorded(blob: Blob, current: number): void {
   clearInterval(ticking);
   recording = null;
   stopCamera();
-  openSet(blob);
+  openSet(blob, true);
   void measure();
 }
 
 // ---- file ----
 
-function openSet(blob: Blob): void {
+function openSet(blob: Blob, filmed = false): void {
   dropSet();
-  set = { blob, url: URL.createObjectURL(blob) };
+  set = { blob, filmed, url: URL.createObjectURL(blob) };
   video.srcObject = null;
   video.src = set.url;
 }
@@ -357,6 +372,8 @@ async function openFile(file: File | undefined): Promise<void> {
   if (!file) return;
   stopCamera();
   const turn = cameraTurn;
+  // Until the new one is in place, this would analyse the old one. show() enables it.
+  $<HTMLButtonElement>("analyze").disabled = true;
   try {
     if (!(await hasQuota()) || turn !== cameraTurn) return;
   } catch (error) {
@@ -400,6 +417,7 @@ async function measure(): Promise<void> {
       abort.abort();
       show("file");
       video.controls = true;
+      $("analyze").focus();
     }),
   );
   try {
@@ -434,7 +452,11 @@ async function ask(
   const analysis = await createAnalysis(points, exercise, signal);
   if (!set || set.points !== points) return;
   set.analysis = analysis;
-  setQuota(analysis.quota);
+  // The session ended meanwhile and this counted as a visitor's.
+  sessionEnded = session.user !== null && analysis.quota.kind === "anonymous";
+  if (sessionEnded) session = { ...session, user: null };
+  session = { ...session, quota: analysis.quota };
+  showSession(session);
   show("done");
   player.open(points, analysis.report);
   if (analysis.report) showReport();
@@ -457,10 +479,7 @@ async function askAgain(exercise: string | null): Promise<void> {
 }
 
 const another = (kind: "primary" | "secondary" = "secondary") =>
-  button("Analizar otra serie", kind, () => {
-    dropSet();
-    show("setup");
-  });
+  button("Analizar otra serie", kind, restart);
 
 function showCandidates(analysis: Analysis): void {
   railAndFocus(
@@ -475,10 +494,7 @@ function showCandidates(analysis: Analysis): void {
     ...analysis.candidates.map((c) =>
       button(c.name, "secondary", () => void askAgain(c.id)),
     ),
-    button("Ninguno de estos", "ghost", () => {
-      dropSet();
-      show("setup");
-    }),
+    button("Ninguno de estos", "ghost", restart),
   );
 }
 
@@ -506,6 +522,8 @@ function showReport(): void {
           try {
             await ask(set!.points!, report.exercise);
           } catch (error) {
+            if (error instanceof ApiError && error.code === "terms")
+              return showFailure(error);
             notice(note, messageOf(error));
           }
         }),
@@ -525,7 +543,9 @@ function showReport(): void {
       el(
         "p",
         { className: "small muted" },
-        "Este informe se pierde al cerrar la página.",
+        sessionEnded
+          ? "Tu sesión terminó y este informe no se guardó."
+          : "Este informe se pierde al cerrar la página.",
       ),
       el(
         "a",
@@ -534,7 +554,7 @@ function showReport(): void {
           href: "/entrar",
           target: "_blank",
         },
-        "Crear cuenta y guardarlo",
+        sessionEnded ? "Entrar y guardarlo" : "Crear cuenta y guardarlo",
       ),
     );
   }
@@ -550,10 +570,7 @@ function showProblem(error: unknown): void {
   railAndFocus(
     el("h2", { className: "heading" }, "No pudimos usar el video"),
     text,
-    button("Volver a empezar", "secondary", () => {
-      dropSet();
-      show("setup");
-    }),
+    button("Volver a empezar", "secondary", restart),
   );
 }
 
@@ -564,11 +581,13 @@ function showFailure(error: unknown): void {
   const text = el("p", { className: "notice" });
   text.append(icon("alert"), el("span", {}, messageOf(error)));
   show("done");
-  if (error instanceof VideoError) {
+  video.controls = $("player").hidden === true; // the player has its own
+  if (error instanceof VideoError && error.code !== "read_failed") {
     return railAndFocus(
       el("h2", { className: "heading" }, "No pudimos usar ese video"),
       text,
       button("Elegir otro video", "primary", () => void chooseFile()),
+      another(),
     );
   }
   if (error instanceof ApiError && error.code === "quota") {
@@ -616,13 +635,16 @@ $("cameras").onchange = (e) =>
   void startCamera((e.target as HTMLSelectElement).value);
 $("close-camera").onclick = () => {
   stopCamera();
-  show("setup");
+  restart();
 };
+$("film-again").onclick = () =>
+  void busy($<HTMLButtonElement>("film-again"), () => startCamera());
 $("record").onclick = countDown;
 $("finish").onclick = finish;
 $("discard").onclick = () => {
   cancelRecording();
   show("live");
+  $("record").focus();
 };
 $("use-file").onclick = () => void chooseFile();
 $("other-file").onclick = () => void chooseFile();
@@ -648,17 +670,38 @@ frame.ondrop = (event) => {
 };
 
 signIns.onmessage = async () => {
+  const before = session?.user?.email;
   session = await loadSession();
+  if (session.user?.email === before) return;
+  sessionEnded = false;
   if (view === "done" && set?.analysis?.report) showReport();
   else if (view === "setup") show("setup");
 };
 
+/** Whether leaving now loses work that exists only on this page. */
+function unsaved(): boolean {
+  if (view === "recording" || view === "working") return true;
+  if (!set) return false;
+  const { filmed, analysis } = set;
+  if (analysis?.report) return analysis.report.id === null;
+  return filmed && (!analysis || analysis.candidates.length > 0);
+}
+
 addEventListener("beforeunload", (event) => {
-  const unsaved = view === "done" && set?.analysis?.report?.id === null;
-  if (view === "recording" || view === "working" || unsaved) {
-    event.preventDefault();
-  }
+  if (unsaved()) event.preventDefault();
 });
+
+// Already on this page: start again in place, without the blink of a reload.
+// With something to lose it stays a normal link, so the browser asks first.
+document.querySelector<HTMLAnchorElement>(".bar__brand")!.onclick = (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if ($("work").hidden || unsaved()) return;
+  event.preventDefault();
+  cancelRecording();
+  stopCamera();
+  restart();
+  scrollTo(0, 0);
+};
 
 $("terms-form").onsubmit = (event) => {
   event.preventDefault();
@@ -685,19 +728,38 @@ function enter(): void {
   show("file");
 }
 
+const CATALOG = "zagreus-exercises";
+
+/** Paints with what this tab already knew. True when it was enough. */
+function bootFromCache(): boolean {
+  const known = cachedSession();
+  const catalog = sessionStorage.getItem(CATALOG);
+  if (!known?.terms_accepted || !catalog) return false;
+  session = known;
+  exercises = JSON.parse(catalog);
+  paintExercises();
+  enter();
+  return true;
+}
+
 async function boot(first?: Promise<Session>): Promise<void> {
+  const painted = first !== undefined && bootFromCache();
   try {
     [session, exercises] = await Promise.all([
       first ?? loadSession(),
       getExercises(),
     ]);
+    sessionStorage.setItem(CATALOG, JSON.stringify(exercises));
   } catch (error) {
+    // Whatever was started meanwhile explains its own failures.
+    if (painted && view !== "setup") return;
     $("work").hidden = $("terms").hidden = true;
     $("offline-text").textContent = messageOf(error);
     $("offline").hidden = false;
     return;
   }
   if (session.user) signIns.postMessage("in"); // Google lands here after signing in
+  if (painted && session.terms_accepted) return;
   paintExercises();
   enter();
 }

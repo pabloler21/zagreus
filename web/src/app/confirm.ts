@@ -45,4 +45,5 @@ enter.onclick = () =>
       `${user ? `Es la cuenta de ${user.email}. ` : ""}Las series que analices quedan en su historial.`;
     enter.hidden = true;
     $("next").hidden = false;
+    $("next").focus();
   });

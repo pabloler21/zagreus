@@ -10,15 +10,22 @@ import { formatDate, formatScore } from "../lib/format";
 import type { HistoryItem } from "../lib/types";
 import { $, busy, el, icon, messageOf, notice } from "./dom";
 import { findingsList, flagCards, repsLabel } from "./report";
-import { session } from "./shell";
+import { forgetSession, session, signIns } from "./shell";
 
 const list = $("history");
-const fail = (error: unknown) => notice($("account-error"), messageOf(error));
+function fail(error: unknown): void {
+  notice($("account-error"), messageOf(error));
+  $("account-error").scrollIntoView({ block: "center" }); // under a long history
+}
 
 function signedOut(text?: string): void {
   $("account").hidden = true;
   $("signed-out").hidden = false;
-  if (text) $("signed-out-text").textContent = text;
+  if (!text) return;
+  $("signed-out-text").textContent = text;
+  const again = $<HTMLAnchorElement>("signed-out-action");
+  again.href = "/cuenta";
+  again.textContent = "Reintentar";
 }
 
 function row({ id, created_at, report }: HistoryItem): HTMLLIElement {
@@ -58,9 +65,13 @@ function row({ id, created_at, report }: HistoryItem): HTMLLIElement {
       try {
         await deleteHistory(id);
       } catch (error) {
-        return fail(error);
+        // Already deleted in another tab: the result is the one asked for.
+        if (!(error instanceof ApiError && error.status === 404))
+          return fail(error);
       }
+      const next = item.nextElementSibling ?? item.previousElementSibling;
       item.remove();
+      (next?.querySelector("button") ?? $("logout")).focus();
       $("history-empty").hidden = list.childElementCount > 0;
     });
   return item;
@@ -91,6 +102,8 @@ const leave = (node: HTMLButtonElement, task: () => Promise<void>) =>
     } catch (error) {
       return fail(error);
     }
+    forgetSession();
+    signIns.postMessage("out");
     location.assign("/");
   });
 

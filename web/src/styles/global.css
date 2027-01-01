@@ -129,6 +129,7 @@ button:disabled {
   padding: 0 var(--space-4);
 }
 .foot {
+  grid-row: 3; /* stays at the bottom while the page has nothing to show */
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
@@ -153,6 +154,9 @@ button:disabled {
   margin: 0 auto;
 }
 .stage {
+  position: sticky;
+  top: 0;
+  align-self: start;
   display: grid;
   align-content: start;
   gap: var(--space-4);
@@ -366,6 +370,10 @@ button:disabled {
 .icon-btn:hover {
   background: var(--surface-raised);
 }
+#slow[aria-pressed="true"] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
 .icon-btn--quiet {
   border-color: transparent;
   color: var(--ink-muted);
@@ -386,6 +394,10 @@ button:disabled {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
+}
+#panel-other,
+#sent {
+  outline-offset: 8px;
 }
 .panel > .ic-btn--ghost {
   justify-self: start;
@@ -565,7 +577,7 @@ details summary:hover {
   gap: var(--space-3);
   max-width: 68ch;
 }
-.page ul {
+.page ul:not(.findings) {
   margin: 0;
   padding-left: 20px;
 }
@@ -652,11 +664,35 @@ dialog::backdrop {
   .rail {
     padding-inline: var(--space-4);
   }
-  .bar__quota {
-    display: none;
+  .stage {
+    position: static;
   }
   .frame__count {
     font-size: 140px;
+  }
+}
+@media (max-width: 640px) {
+  .bar__quota {
+    display: none;
+  }
+}
+.bar .ic-btn {
+  white-space: nowrap;
+}
+@media (forced-colors: active) {
+  .timeline button > span,
+  .timeline .is-flagged > span,
+  .timeline .is-flagged b::before,
+  .timeline__head,
+  .meter span {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .timeline button[aria-current="true"] > span,
+  .exercises input:checked {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    outline-color: Highlight;
   }
 }
 @media (prefers-reduced-motion: reduce) {
