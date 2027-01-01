@@ -191,7 +191,7 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
               IgnorePointer(
                 child: CustomPaint(
                   // Skeleton draws the body; the measured joint goes on top.
-                  painter: Skeleton(track, ms, ''),
+                  painter: Skeleton(track, ms),
                   foregroundPainter: Joint(
                     track,
                     ms,

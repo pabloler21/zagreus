@@ -61,7 +61,7 @@ class _CatalogPageState extends State<CatalogPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                '${exercise.group}   /   ${exercise.level}'.toUpperCase(),
+                '${exercise.group}   /   Experimental'.toUpperCase(),
                 style: mono,
               ),
               gap,
@@ -166,7 +166,7 @@ class _CatalogPageState extends State<CatalogPage> {
               gap,
               ...exerciseTiles(
                 filtered,
-                subtitle: (e) => '${e.level} · ${e.view}',
+                subtitle: (e) => 'Experimental · ${e.view}',
                 trailing: const Glyph(Mark.next),
                 onTap: details,
               ),

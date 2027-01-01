@@ -137,13 +137,13 @@ class Result extends StatelessWidget {
             style: const TextStyle(fontSize: 15, height: 1.35, color: ink),
           ),
           const SizedBox(height: 8),
-          if (bench) ...[
+          if (bench || unassessed > 0) ...[
             Text(
               '$assessed de $count ${count == 1 ? "repetición evaluada" : "repeticiones evaluadas"}',
               style: mono,
             ),
             const SizedBox(height: 8),
-            if (unassessed > 0)
+            if (bench && unassessed > 0)
               Text(
                 '${unassessed == 1 ? "1 repetición quedó" : "$unassessed repeticiones quedaron"} sin nota porque no se ve el inicio o el final.',
                 style: const TextStyle(color: muted, height: 1.35),

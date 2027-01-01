@@ -235,4 +235,15 @@ void main() {
       expect(list.last.body, isNot(contains(f.cue)));
     }
   });
+
+  test('a shorter range is told once', () async {
+    final demo = await example('coach_crunch');
+    final told = localFeedback(
+      withPatterns(demo, [
+        pattern('range_shorter', from: 30, to: 20),
+        pattern('deviation_grows', from: 30, to: 20),
+      ]),
+    );
+    expect(told.map((f) => f.title), ['El recorrido se acortó']);
+  });
 }

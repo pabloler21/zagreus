@@ -428,6 +428,14 @@ void main() {
       'Tu tecnica es correcta.',
       'La técnica se ve muy buena.',
       'Impecable técnica.',
+      'Probá cuidar la espalda baja para prevenir molestias.',
+      'Así protegés la zona lumbar y evitás un tirón muscular.',
+      'Bajá el riesgo de una contractura.',
+      'Consultá a un kinesiólogo.',
+      'La forma es correcta, seguí así.',
+      'La ejecución fue muy buena.',
+      'Lo hiciste perfecto.',
+      'Hiciste bien el movimiento.',
       '{reps} segundos.',
       '{reps} kilos.',
       '{hasta} kilos.',
@@ -584,14 +592,14 @@ void main() {
     final history = History();
     final current = entry(10, id: 'now', described: coaching());
     for (final e in [
-      entry(5, id: 'wanted', described: coaching()),
+      // Sets measured by an older version still compare.
+      entry(5, id: 'wanted', described: coaching(version: 2)),
       entry(3, id: 'older', described: coaching()),
       current,
       entry(11, id: 'newer', described: coaching()),
       entry(9, id: 'manual', manual: true, described: coaching()),
       entry(9, id: 'other', exercise: 'squat_side', described: coaching()),
       entry(9, id: 'unmeasured'),
-      entry(9, id: 'version', described: coaching(version: 2)),
     ]) {
       await history.save(e);
     }

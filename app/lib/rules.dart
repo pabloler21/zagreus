@@ -249,7 +249,7 @@ Report evaluate(
       'unsupported_view' when exercise != null => 'La cámara no quedó en el ángulo que necesita este ejercicio. Cambiá la posición y volvé a grabar.',
       'unsupported_view' => 'La cámara no quedó en un ángulo que podamos analizar. Elegí el ejercicio, revisá su vista y volvé a grabar.',
       _ when exercise != null => 'No encontramos repeticiones completas de este ejercicio. Mostrá el cuerpo entero durante toda la serie y volvé a grabar.',
-      _ => 'No pudimos identificar la serie. Puede ser un ejercicio sin análisis o una repetición incompleta. Elegí una guía o volvé a grabar.',
+      _ => 'No pudimos identificar la serie. Puede faltar una repetición completa o parte del cuerpo. Elegí el ejercicio, revisá su guía y volvé a grabar.',
     },
   });
   if (!frames.any((f) => f['landmarks'] != null)) return skip('no_pose');

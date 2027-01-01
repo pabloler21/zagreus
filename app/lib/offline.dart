@@ -38,7 +38,7 @@ class OnDevice implements Analyzer {
   static const channel = MethodChannel('zagreus/frames');
   int _run = 0;
 
-  /// Pose points of the last finished analysis, in memory only.
+  /// Pose points of a set that still needs its exercise, in memory only.
   Json? _track;
   void cancel() {
     _run++;
@@ -56,7 +56,14 @@ class OnDevice implements Analyzer {
     final rules = await loadRules();
     final coaching = await _coachingSource();
     if (run != _run) throw const Failure('Análisis cancelado.');
-    return evaluate(track, rules, coaching: coaching, exercise: exercise);
+    final report = evaluate(
+      track,
+      rules,
+      coaching: coaching,
+      exercise: exercise,
+    );
+    if (report.exercise != null) _track = null;
+    return report;
   }
 
   @override
@@ -136,8 +143,12 @@ class OnDevice implements Analyzer {
         await task.dispose();
       }
     }
-    // Cancelled while closing: keep no points.
-    if (run == _run) _track = track;
+    // Kept only for choose(), and not if cancelled while closing.
+    if (run == _run &&
+        exercise == null &&
+        (report.exercise != null || report.candidates.isNotEmpty)) {
+      _track = track;
+    }
     return report;
   }
 }

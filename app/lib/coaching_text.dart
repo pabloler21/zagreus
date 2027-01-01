@@ -14,6 +14,8 @@ const _unknown = (
   twin: null,
 );
 
+const _shorter = 'El recorrido se acortó';
+
 /// One sentence per pattern with its numbers, worded from the report's card.
 /// [previous] is comparePrevious's result and goes last. A [flagged] set, or one
 /// with any rep past any limit, skips "steady": it would contradict the marks.
@@ -24,9 +26,21 @@ List<Finding> localFeedback(
 }) {
   final coaching = report.coaching!;
   final marked = flagged || coaching.reps.any((r) => r.flags.isNotEmpty);
+  // A card whose range fault grew already tells this.
+  final shorter = report.faults.any(
+    (f) =>
+        f.trend == _shorter &&
+        coaching.patterns.any(
+          (p) =>
+              p.id == 'fault_grows.${f.id}' ||
+              p.id == 'deviation_grows' && f.id == report.faults.first.id,
+        ),
+  );
   final patterns = [
     for (final p in coaching.patterns)
-      if (!marked || p.id != 'steady') p,
+      if ((!marked || p.id != 'steady') &&
+          !(p.id == 'range_shorter' && shorter))
+        p,
   ];
   // A fault's growth says more than "always": it goes first.
   for (final growth in patterns.where(_grows).toList()) {
@@ -127,13 +141,8 @@ Finding _sentence(Report report, Pattern p, String Function(Fault?) advice) {
               '$inReps terminó unos $to ${longer > 0 ? 'menos' : 'más'} flexionado que el $other.$cue',
             );
     case 'range_shorter':
-      // Some cards name a fault's growth that way: two equal titles would
-      // read as a repetition.
-      const shorter = 'El recorrido se acortó';
       return say(
-        report.faults.any((f) => f.trend == shorter)
-            ? 'Menos recorrido que al principio'
-            : shorter,
+        _shorter,
         '$inReps fue de $to$mean; al principio, de $from. Probá repetir el mismo recorrido en cada rep.',
       );
     case 'torso_moves':

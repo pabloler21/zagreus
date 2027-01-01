@@ -126,12 +126,15 @@ final _relabelled = RegExp(
 );
 // Matched against lowercase text without accents.
 const _adjective = '(?:correcta|perfecta|impecable|buena|excelente|adecuada)';
+const _form = '(?:tecnica|forma|ejecucion|postura)';
 final _banned = [
   // Sides only come from {lado}.
   RegExp('izquierd|derech'),
   // Medical terms; "medicion" is not one.
   RegExp(
-    'lesi|lastim|dolor|diagn|tratamiento|tendin|hernia|inflam|medic(?!ion)',
+    'lesi|lastim|dolor|diagn|tratamiento|tendin|hernia|inflam|medic(?!ion)|'
+    'molesti|contractur|kinesi|fisioterap|lumbar|riesgo|preven|proteg|desgarr|'
+    'tiron(?:es)?\\s+muscular',
   ),
   // Spelled quantities. "una repeticion" is normal prose.
   RegExp('\\b(?:$_count)[\\s-]+(?:(?:primer|ultim)[oa]s[\\s-]+)?$_unit'),
@@ -142,9 +145,11 @@ final _banned = [
     r'[\s-]+(?:rep|repeticion)\b',
   ),
   // No claim that the technique or the execution is right.
-  RegExp('\\btecnica\\s+$_adjective\\b|\\b$_adjective\\s+tecnica\\b'),
+  RegExp('\\b$_form\\s+$_adjective\\b|\\b$_adjective\\s+$_form\\b'),
+  RegExp(r'\bperfect|\bhiciste\s+(?:\w+\s+){0,3}?bien\b|\bbien\s+hech'),
   RegExp(
-    r'\btecnica\b(?:\s+\w+){0,3}?\s+'
+    '\\b$_form\\b'
+    r'(?:\s+\w+){0,3}?\s+'
     r'(?:es|fue|esta|estuvo|se\s+ve|se\s+vio|parece|muy|bastante)\s+'
     '(?:(?:muy|bastante)\\s+)?$_adjective\\b',
   ),

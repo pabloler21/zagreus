@@ -192,6 +192,10 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   void dispose() {
     generation++;
     timer?.cancel();
+    if (widget.analyzer case final OnDevice analyzer
+        when stage == Stage.waiting || stage == Stage.confirm) {
+      analyzer.cancel();
+    }
     WidgetsBinding.instance.removeObserver(this);
     unawaited(widget.recorder.close());
     unawaited(discard());

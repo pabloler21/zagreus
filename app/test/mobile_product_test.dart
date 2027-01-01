@@ -20,10 +20,7 @@ void main() {
   test('every catalog exercise offers capture', () {
     expect(catalog.length, inInclusiveRange(15, 20));
     expect(catalog.values.map((e) => e.group).toSet().length, 6);
-    expect(
-      catalog.values.where((e) => e.measurable).map((e) => e.id),
-      unorderedEquals(exercises),
-    );
+    expect(catalog.keys, unorderedEquals(exercises));
     expect(catalog.length, 16);
     for (final exercise in catalog.values) {
       expect(exercise.guide, isNotEmpty);

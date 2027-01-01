@@ -190,7 +190,7 @@ class History {
   Future<bool> coachAccepted() async => _coachAccepted;
   Future<void> acceptCoach() async => _coachAccepted = true;
 
-  /// The latest measured set of the same exercise and version before [current].
+  /// The latest measured set of the same exercise before [current].
   Future<Entry?> previous(Entry current) async {
     Entry? found;
     for (final e in await all()) {
@@ -198,7 +198,6 @@ class History {
           !e.manual &&
           e.exercise == current.exercise &&
           e.coaching != null &&
-          e.coaching!.version == current.coaching?.version &&
           e.date.isBefore(current.date) &&
           (found == null || e.date.isAfter(found.date))) {
         found = e;
