@@ -48,7 +48,7 @@ Future<History> historyOf(List<Entry> entries, [Profile p = profile]) async {
 
 class BrokenMarks extends History {
   @override
-  Future<void> setMark(String id, RankMark mark) async =>
+  Future<void> setMark(Entry read, RankMark mark) async =>
       throw StateError('disk');
 }
 
@@ -116,7 +116,7 @@ void main() {
   test('a stored mark outlives the profile, new sets ask for it', () async {
     final history = await historyOf([set_('old')]);
     await loadStandings(history);
-    await history.setProfile(const Profile(sex: 'x'));
+    await history.setProfile(const Profile());
     await history.save(set_('new', load: (kg: 200, perSide: false)));
     final found = await loadStandings(history);
     expect(found.missing, ['weight', 'age', 'sex']);
@@ -137,7 +137,29 @@ void main() {
       (await history.find('a'))!.mark!.strengthKg,
       greaterThan(first.strengthKg),
     );
-    expect(() => history.setMark('gone', first), throwsStateError);
+    // A reading that began with the old kilos arrives late.
+    await history.setLoad('a', (kg: 50, perSide: false));
+    await history.setMark(set_('a'), first);
+    expect((await history.find('a'))!.mark, isNull);
+  });
+
+  test('a mistyped weight marks nothing', () async {
+    final history = await historyOf([
+      set_('a'),
+    ], const Profile(weightKg: 8, age: 30, sex: 'male'));
+    expect((await loadStandings(history)).missing, ['weight']);
+    expect((await history.find('a'))!.mark, isNull);
+  });
+
+  test('a sex without a table is answered, not missing', () async {
+    final history = await historyOf([
+      set_('a'),
+    ], const Profile(weightKg: 80, age: 30, sex: 'other'));
+    final found = await loadStandings(history);
+    expect(found.missing, isEmpty);
+    expect(found.noTable, isTrue);
+    expect(found.gap(set_('a')), RankGap.table);
+    expect((await history.find('a'))!.mark, isNull);
   });
 
   test('under 18 there are no ranks and nothing is stored', () async {

@@ -25,6 +25,10 @@ class Profile {
     'age': age,
     'sex': sex,
   };
+
+  /// What a person can weigh and live: outside it, a typing mistake.
+  static const heights = (100, 250), weights = (30, 300), ages = (1, 120);
+
   factory Profile.parse(Json data) => Profile(
     heightCm: (data['height_cm'] as num?)?.toDouble(),
     weightKg: (data['weight_kg'] as num?)?.toDouble(),
@@ -131,7 +135,7 @@ class Entry {
   /// A mark belongs to the kilos it was computed with, so it goes with them.
   Entry withLoad(Load? value) => _with(value, null);
 
-  Entry withMark(RankMark? value) => _with(load, value);
+  Entry withMark(RankMark value) => _with(load, value);
 
   Entry _with(Load? load, RankMark? mark) => Entry(
     date,
@@ -238,16 +242,18 @@ class History {
   }
 
   Future<void> save(Entry item) async => _rows.insert(0, item);
-  Future<void> setLoad(String id, Load? load) async =>
-      _update(id, (e) => e.withLoad(load));
-
-  Future<void> setMark(String id, RankMark mark) async =>
-      _update(id, (e) => e.withMark(mark));
-
-  void _update(String id, Entry Function(Entry) change) {
+  Future<void> setLoad(String id, Load? load) async {
     final i = _rows.indexWhere((e) => e.id == id);
     if (i < 0) throw StateError('Missing set');
-    _rows[i] = change(_rows[i]);
+    _rows[i] = _rows[i].withLoad(load);
+  }
+
+  /// Marks [read] unless its kilos changed, or it got a mark, since then.
+  Future<void> setMark(Entry read, RankMark mark) async {
+    final i = _rows.indexWhere((e) => e.id == read.id);
+    if (i >= 0 && _rows[i].mark == null && _rows[i].load == read.load) {
+      _rows[i] = _rows[i].withMark(mark);
+    }
   }
 
   Future<List<Entry>> all() async => List.unmodifiable(_rows);

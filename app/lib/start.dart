@@ -259,7 +259,13 @@ class _ProfileTabState extends State<ProfileTab> {
                 spacing: 8,
                 children: [
                   const Text('Rango general', style: TextStyle(color: muted)),
-                  Text(rankLabel(overall.name, overall.division), style: title),
+                  Text(
+                    rankLabel(overall.name, overall.division),
+                    style: title,
+                    // Scaled further, the longest name breaks by the emblem.
+                    textScaler: MediaQuery.textScalerOf(context)
+                        .clamp(maxScaleFactor: 1.3),
+                  ),
                   RankBar(overall),
                 ],
               ),
@@ -267,6 +273,12 @@ class _ProfileTabState extends State<ProfileTab> {
           ],
         ),
       if (found.missing.isNotEmpty) ...[gap, Text(needed(found.missing))],
+      if (found.noTable) ...[
+        gap,
+        const Text(
+          'El rango compara con tablas de mujeres y de hombres. Con «Otro» no hay rango.',
+        ),
+      ],
       for (final MapEntry(key: id, value: lift) in found.lifts.entries) ...[
         const Divider(height: 32),
         Text(names[id]?.name ?? id, style: const TextStyle(color: muted)),

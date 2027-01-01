@@ -1,8 +1,10 @@
+import 'dart:async';
+
 import 'strength.dart';
 import 'workout.dart';
 
 /// Why a set of an exercise with a rank does not count.
-enum RankGap { reps, minor, load, perSide, tooHeavy, profile }
+enum RankGap { reps, minor, table, load, perSide, tooHeavy, profile }
 
 class Standings {
   final Strength scale;
@@ -14,24 +16,35 @@ class Standings {
   /// What the profile lacks: weight, age, sex.
   final List<String> missing;
   final bool minor;
+
+  /// The profile answered a sex the scale has no table for.
+  final bool noTable;
   const Standings({
     required this.scale,
     required this.lifts,
     required this.overall,
     required this.missing,
     required this.minor,
+    required this.noTable,
   });
 
   /// Null when [entry] counts for the rank.
-  RankGap? gap(Entry entry) => _gap(scale, entry, minor, missing);
+  RankGap? gap(Entry entry) => _gap(scale, entry, minor, noTable, missing);
 }
 
-RankGap? _gap(Strength scale, Entry entry, bool minor, List<String> missing) {
+RankGap? _gap(
+  Strength scale,
+  Entry entry,
+  bool minor,
+  bool noTable,
+  List<String> missing,
+) {
   // A mark already earned stays, whatever the profile says now.
   if (entry.mark != null) return minor ? RankGap.minor : null;
   final reps = scale.fullReps(entry.exercise, entry.coaching);
   if (entry.manual || reps == null || reps == 0) return RankGap.reps;
   if (minor) return RankGap.minor;
+  if (noTable) return RankGap.table;
   final load = entry.load;
   if (load == null || load.kg <= 0) return RankGap.load;
   if (load.perSide) return RankGap.perSide;
@@ -43,20 +56,25 @@ RankGap? _gap(Strength scale, Entry entry, bool minor, List<String> missing) {
 Future<Standings> loadStandings(History history) async {
   final scale = await loadStrength();
   final profile = await history.profile();
-  final weight = profile.weightKg, age = profile.age;
+  // Profiles from before the form had limits can hold anything.
+  T? within<T extends num>(T? value, (int, int) range) =>
+      value != null && value >= range.$1 && value <= range.$2 ? value : null;
+  final weight = within(profile.weightKg, Profile.weights);
+  final age = within(profile.age, Profile.ages);
   final sex = profile.sex == 'female' || profile.sex == 'male'
       ? profile.sex
       : null;
   final missing = [
     if (weight == null) 'weight',
     if (age == null) 'age',
-    if (sex == null) 'sex',
+    if (profile.sex == null) 'sex',
   ];
+  final noTable = profile.sex != null && sex == null;
   final minor = age != null && age < 18;
   final best = <String, ({double pct, RankMark mark})>{};
   for (final entry in await history.all()) {
     if (!scale.exercises.contains(entry.exercise) ||
-        _gap(scale, entry, minor, missing) != null) {
+        _gap(scale, entry, minor, noTable, missing) != null) {
       continue;
     }
     var mark = entry.mark;
@@ -68,11 +86,8 @@ Future<Standings> loadStandings(History history) async {
         ),
         referenceKg: scale.referenceKg(entry.exercise, sex!, weight!, age!),
       );
-      try {
-        await history.setMark(entry.id, mark);
-      } catch (_) {
-        // It counts now and is computed again on the next reading.
-      }
+      // Nobody waits for the disk. If it fails, the next reading tries again.
+      unawaited(history.setMark(entry, mark).catchError((Object _) {}));
     }
     final pct = 100 * mark.strengthKg / mark.referenceKg;
     final found = best[entry.exercise];
@@ -100,5 +115,6 @@ Future<Standings> loadStandings(History history) async {
           ),
     missing: missing,
     minor: minor,
+    noTable: noTable,
   );
 }

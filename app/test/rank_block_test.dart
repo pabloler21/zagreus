@@ -159,6 +159,18 @@ void main() {
     }
   });
 
+  testWidgets('a sex without a table is told, never asked again', (t) async {
+    final handle = t.ensureSemantics();
+    final history = History()
+      ..setProfile(const Profile(weightKg: 80, age: 30, sex: 'other'));
+    await history.save(set_());
+    await block(t, history, set_());
+    final told = find.textContaining('Con «Otro» no hay rango');
+    expect(t.getSemantics(told), isSemantics(isLiveRegion: true));
+    expect(find.textContaining('Completá tus datos'), findsNothing);
+    handle.dispose();
+  });
+
   testWidgets('without measurements, minor or failing it is the load button', (
     t,
   ) async {

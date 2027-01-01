@@ -2,7 +2,7 @@
 
 Prepare the full pose model in the repository root as described in the [setup guide](../README.md).
 Run `uv run python -m analysis.prepare_app` from the root each time the rules,
-model or example data change. This verifies the model hash and copies the
+model, example data or rank emblems (`web/src/ranks`) change. This verifies the model hash and copies the
 shared inputs into the ignored local assets folder.
 
 The bundled MediaPipe runtime requires Android 9 (API 28) or later.
@@ -17,6 +17,8 @@ The mobile entry point uses local decoding, MediaPipe, Dart rules and SQLite.
 The optional coach sends the exercise, rep measurements, detected patterns and goal
 to OpenRouter only when requested. Load and the previous set need a separate permission.
 A response can only explain measured patterns, and the app fills in every number.
+The strength rank is worked out on the phone with `strength.yaml`. It must match `server/strength.py`:
+both are tested with `tests/server/strength_cases.json`.
 Keep keys out of source files and build arguments.
 
 ## Android emulator

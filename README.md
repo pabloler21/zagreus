@@ -109,7 +109,7 @@ The browser finds the body points and the API computes the report with the same 
 
 A person can fill in a profile (bodyweight, age and sex or which table to compare with, all optional) and add the kilos of a squat, bench press or deadlift set. The app estimates a one-rep max from the **complete reps the analysis saw**, counting five at most, and compares it with a reference for the same bodyweight, age and table. The result is one of nine ranks, from Hierro to Ícor, per lift and overall.
 
-The web app needs an account and restarts the rank every four months. The mobile app works it out on the phone, keeps the best set of all time and stores nothing elsewhere, so the two can differ. Each set keeps the estimate and the reference of the moment its kilos were added. Sets logged by hand or with kilos per side do not count.
+The web app needs an account and restarts the rank every four months. The mobile app works it out on the phone, keeps the best set of all time and stores nothing elsewhere, so the two can differ. Each set keeps its estimate and its reference, so a later change of bodyweight does not move it. On the phone they are worked out with the first complete profile. Sets logged by hand or with kilos per side do not count.
 
 What a rank is not:
 

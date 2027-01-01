@@ -77,6 +77,7 @@ class _RankBlockState extends State<RankBlock> {
     final why = switch (gap) {
       RankGap.reps =>
         'Ninguna repetición completa: esta serie no suma para tu rango.',
+      RankGap.table => 'El rango compara con tablas de mujeres y de hombres. Con «Otro» no hay rango.',
       RankGap.perSide => 'El rango necesita los kilos en total, con la barra.',
       RankGap.tooHeavy => 'El rango toma hasta 600 kg.',
       _ => null,
@@ -84,7 +85,7 @@ class _RankBlockState extends State<RankBlock> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (why != null) Text(why),
+        if (why != null) Semantics(liveRegion: true, child: Text(why)),
         if (gap == RankGap.profile)
           OutlinedButton(
             onPressed: completeProfile,

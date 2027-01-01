@@ -164,8 +164,7 @@ class RankBar extends StatelessWidget {
 /// Emblem, name, bar and what is missing for the next step.
 class RankView extends StatelessWidget {
   final Placement p;
-  final double emblem;
-  const RankView(this.p, {this.emblem = 44, super.key});
+  const RankView(this.p, {super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -174,7 +173,7 @@ class RankView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
-        Emblem(p.id, size: emblem),
+        Emblem(p.id),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

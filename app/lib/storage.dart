@@ -65,31 +65,33 @@ class LocalHistory extends History {
   }
 
   @override
-  Future<void> setLoad(String id, Load? load) => _updateSet(id, {
-    'load_kg': load?.kg,
-    'per_side': load == null
-        ? null
-        : load.perSide
-        ? 1
-        : 0,
-    'strength_kg': null,
-    'reference_kg': null,
-  });
-
-  @override
-  Future<void> setMark(String id, RankMark mark) => _updateSet(id, {
-    'strength_kg': mark.strengthKg,
-    'reference_kg': mark.referenceKg,
-  });
-
-  Future<void> _updateSet(String id, Map<String, Object?> values) async {
+  Future<void> setLoad(String id, Load? load) async {
     final count = await (await _db).update(
       'sets',
-      values,
+      {
+        'load_kg': load?.kg,
+        'per_side': load == null
+            ? null
+            : load.perSide
+            ? 1
+            : 0,
+        'strength_kg': null,
+        'reference_kg': null,
+      },
       where: 'id = ?',
       whereArgs: [id],
     );
     if (count != 1) throw StateError('Missing set');
+  }
+
+  @override
+  Future<void> setMark(Entry read, RankMark mark) async {
+    await (await _db).update(
+      'sets',
+      {'strength_kg': mark.strengthKg, 'reference_kg': mark.referenceKg},
+      where: 'id = ? AND strength_kg IS NULL AND load_kg = ? AND per_side = 0',
+      whereArgs: [read.id, read.load!.kg],
+    );
   }
 
   Future<int?> _preference(String key) async =>

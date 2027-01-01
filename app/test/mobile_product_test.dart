@@ -175,7 +175,7 @@ void main() {
       await t.enterText(fields.at(1), '74,5');
       await t.enterText(fields.at(2), '-1');
       await tap(t, 'Guardar perfil');
-      expect(find.text('Ingresá un valor positivo.'), findsOneWidget);
+      expect(find.text('Tiene que ser un número de 1 a 120.'), findsOneWidget);
       await t.enterText(fields.at(2), '28');
       await tap(t, 'Guardar perfil');
       final saved = await history.profile();

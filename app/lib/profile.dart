@@ -94,7 +94,7 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (context) => AlertDialog(
         title: const Text('¿Borrar el perfil?'),
         content: const Text(
-          'Se borrarán tus datos personales de este celular. Se conservan las series del historial.',
+          'Se borrarán tus datos personales de este celular. Se conservan las series del historial y sus rangos.',
         ),
         actions: [
           TextButton(
@@ -113,7 +113,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget field(
     String label,
-    TextEditingController controller, {
+    TextEditingController controller,
+    (int, int) range, {
     bool integer = false,
   }) => TextFormField(
     controller: controller,
@@ -124,7 +125,9 @@ class _ProfilePageState extends State<ProfilePage> {
       final input = text?.trim() ?? '';
       if (input.isEmpty) return null;
       final value = integer ? int.tryParse(input) : decimalInput(input);
-      return value != null && value > 0 ? null : 'Ingresá un valor positivo.';
+      return value != null && value >= range.$1 && value <= range.$2
+          ? null
+          : 'Tiene que ser un número de ${range.$1} a ${range.$2}.';
     },
   );
 
@@ -151,14 +154,14 @@ class _ProfilePageState extends State<ProfilePage> {
                       'Todos los datos son opcionales. El peso, la edad y el sexo sirven para calcular tu rango. No afectan la nota ni se envían al coach.',
                     ),
                     gap,
-                    field('Altura (cm)', height),
-                    field('Peso corporal (kg)', weight),
+                    field('Altura (cm)', height, Profile.heights),
+                    field('Peso corporal (kg)', weight, Profile.weights),
                     if (original?.weighedAt case final date?)
                       Text(
                         'Último cambio de peso · ${date.toLocal().toString().substring(0, 10)}',
                         style: const TextStyle(color: muted),
                       ),
-                    field('Edad (años)', age, integer: true),
+                    field('Edad (años)', age, Profile.ages, integer: true),
                     DropdownButtonFormField<String>(
                       initialValue: sex ?? '',
                       decoration: const InputDecoration(labelText: 'Sexo'),
