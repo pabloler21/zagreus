@@ -74,6 +74,10 @@ class Report {
     this.phases = const {},
   });
 
+  /// This unrecognised report, naming what else the set fits.
+  Report withCandidates(List<String> others) =>
+      Report._(null, message, null, [], raw, candidates: others);
+
   factory Report.parse(Json data) {
     const invalid = FormatException('Invalid analysis report');
     if (data['schema'] != 2 || data['reps'] is! List) throw invalid;

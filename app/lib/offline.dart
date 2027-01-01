@@ -42,6 +42,16 @@ Future<Report> example(String key, {String? exercise}) async {
   );
 }
 
+/// [report] did not fit [chosen]: adds what [free], the same set evaluated
+/// without an exercise, says it does fit.
+Report alsoFits(Report report, Report free, String chosen) {
+  final others = [
+    ?free.exercise,
+    ...free.candidates,
+  ].where((id) => id != chosen).toList();
+  return others.isEmpty ? report : report.withCandidates(others);
+}
+
 class OnDevice implements Analyzer {
   static const channel = MethodChannel('zagreus/frames');
   int _run = 0;
@@ -143,7 +153,19 @@ class OnDevice implements Analyzer {
       }
       if (width == null) throw const Failure('No pudimos leer el video.');
       track = {'width': width, 'height': height, 'frames': frames};
-      report = evaluate(track, rules, coaching: coaching, exercise: exercise);
+      final first = evaluate(
+        track,
+        rules,
+        coaching: coaching,
+        exercise: exercise,
+      );
+      report = exercise != null && first.exercise == null
+          ? alsoFits(
+              first,
+              evaluate(track, rules, coaching: coaching),
+              exercise,
+            )
+          : first;
     } finally {
       try {
         await channel.invokeMethod<void>('close');
@@ -153,8 +175,8 @@ class OnDevice implements Analyzer {
     }
     // Kept only for choose(), and not if cancelled while closing.
     if (run == _run &&
-        exercise == null &&
-        (report.exercise != null || report.candidates.isNotEmpty)) {
+        (report.candidates.isNotEmpty ||
+            exercise == null && report.exercise != null)) {
       _track = track;
     }
     return report;

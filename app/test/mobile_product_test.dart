@@ -146,7 +146,8 @@ void main() {
     expect(find.textContaining('De frente. Dejá aire'), findsOneWidget);
     expect(find.text('NOTA / 10'), findsNothing);
     expect(await history.all(), isEmpty);
-    await tap(t, 'Volver al inicio');
+    await t.tap(find.byTooltip('Volver al inicio'));
+    await t.pumpAndSettle();
     await unsure(t);
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');

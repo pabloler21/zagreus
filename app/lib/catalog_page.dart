@@ -19,6 +19,21 @@ List<String> recentExercises(List<Entry> entries) =>
         .take(3)
         .toList();
 
+/// Recents of the exercises in [catalog]. None if history cannot be read.
+Future<List<String>> readRecents(
+  History history,
+  Map<String, Exercise> catalog,
+) async {
+  try {
+    return recentExercises([
+      for (final e in await history.all())
+        if (catalog.containsKey(e.exercise)) e,
+    ]);
+  } catch (_) {
+    return const [];
+  }
+}
+
 Widget _exerciseTile(Exercise e, ValueChanged<Exercise> onTap) => ListTile(
   key: Key('coach_${e.id}'),
   contentPadding: EdgeInsets.zero,
@@ -104,16 +119,7 @@ class _CatalogPageState extends State<CatalogPage> {
 
   Future<(Map<String, Exercise>, List<String>)> load() async {
     final catalog = await loadCatalog();
-    var recent = const <String>[];
-    try {
-      recent = recentExercises([
-        for (final e in await widget.history.all())
-          if (catalog.containsKey(e.exercise)) e,
-      ]);
-    } catch (_) {
-      // The list works without recents.
-    }
-    return (catalog, recent);
+    return (catalog, await readRecents(widget.history, catalog));
   }
 
   void details(Exercise exercise) => Navigator.push(

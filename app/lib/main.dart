@@ -120,6 +120,9 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   Future<void>? analysis;
   Future<void>? opening;
   Map<String, Exercise> exercisesById = {};
+
+  /// What the question offers, the recent ones first.
+  List<String> offered = const [];
   bool active(int id) => mounted && generation == id;
 
   @override
@@ -144,14 +147,21 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   void dispose() {
     generation++;
     timer?.cancel();
-    if (widget.analyzer case final OnDevice analyzer
-        when stage == Stage.waiting || stage == Stage.confirm) {
-      analyzer.cancel();
-    }
+    if (stage == Stage.waiting || stage == Stage.confirm) dropPoints();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(widget.recorder.close());
     unawaited(discard());
     super.dispose();
+  }
+
+  /// Cancels the analysis and drops the body points kept for choosing.
+  void dropPoints() {
+    if (widget.analyzer case final OnDevice analyzer) analyzer.cancel();
+  }
+
+  Future<void> recordAgain() async {
+    dropPoints();
+    await open();
   }
 
   @override
@@ -185,7 +195,8 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   }
 
   Future<void> open() async {
-    if (!{Stage.setup, Stage.error, Stage.result}.contains(stage)) return;
+    const from = {Stage.setup, Stage.error, Stage.confirm, Stage.result};
+    if (!from.contains(stage)) return;
     final id = ++generation;
     setState(() {
       stage = Stage.opening;
@@ -271,25 +282,29 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         }
       }, exercise: chosen?.id);
       if (!active(id)) return;
-      if (chosen != null && result.exercise != chosen.id) {
-        final why = result.exercise == null
-            ? result.message
-            : 'El movimiento no coincide con ${chosen.name}.';
+      final others = [?result.exercise, ...result.candidates]
+        ..remove(chosen?.id);
+      final matched = chosen != null && result.exercise == chosen.id;
+      if (chosen != null && !matched && others.isEmpty) {
         setState(() {
           report = unscored(
-            '$why\n\n${chosen.name} · ${chosen.view}. ${chosen.guide}',
+            '${result.message}\n\n${chosen.name} · ${chosen.view}. ${chosen.guide}',
           );
           stage = Stage.result;
         });
         return;
       }
-      // Without a choice the video only suggests: ask before scoring or saving.
-      if (chosen == null &&
-          (result.exercise != null || result.candidates.isNotEmpty)) {
+      // Without a match the video only suggests: ask before scoring or saving.
+      if (!matched && others.isNotEmpty) {
         exercisesById = await loadCatalog();
+        final recent = await readRecents(history, exercisesById);
         if (!active(id)) return;
         setState(() {
           report = result;
+          offered = [
+            ...others.where(recent.contains),
+            ...others.where((e) => !recent.contains(e)),
+          ];
           message = '';
           stage = Stage.confirm;
         });
@@ -378,7 +393,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     await keep(result, id);
   }
 
-  Future<void> other(List<String> candidates) async {
+  Future<void> other() async {
     final picked = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -389,7 +404,9 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ExerciseGroups(
-              exercisesById.values.where((e) => !candidates.contains(e.id)),
+              exercisesById.values.where(
+                (e) => e.id != expected?.id && !offered.contains(e.id),
+              ),
               onTap: (e) => Navigator.pop(context, e.id),
             ),
           ],
@@ -435,9 +452,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     final card = expected;
     setState(() => stage = Stage.leaving);
     if (analyzing || previous == Stage.confirm) {
-      final analyzer = widget.analyzer;
-      // Also drops the body points kept for choosing.
-      if (analyzer is OnDevice) analyzer.cancel();
+      dropPoints();
       if (analyzing) await analysis;
     }
     if (recording) {
@@ -510,18 +525,33 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     ),
   );
 
+  /// [expected] is only set here when the set did not match it.
   Widget confirmation() {
-    final candidates = report!.candidates.isEmpty
-        ? [report!.exercise!]
-        : report!.candidates;
+    final chosen = expected;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Text('¿Qué ejercicio fue?', style: heading.copyWith(fontSize: 36)),
+        Text(
+          chosen == null ? '¿Qué ejercicio fue?' : '¿Fue otro ejercicio?',
+          style: heading.copyWith(fontSize: 36),
+        ),
         gap,
-        const Text('El video no siempre distingue la variante ni el equipo.'),
+        if (chosen == null)
+          const Text('El video no siempre distingue la variante ni el equipo.')
+        else ...[
+          Text(
+            report!.exercise == null
+                ? report!.message ?? ''
+                : 'El movimiento no coincide con ${chosen.name}.',
+          ),
+          gap,
+          Text(
+            '${chosen.view}. ${chosen.guide}',
+            style: const TextStyle(color: muted, height: 1.4),
+          ),
+        ],
         gap,
-        for (final (i, id) in candidates.indexed) ...[
+        for (final (i, id) in offered.indexed) ...[
           if (i == 0)
             FilledButton(
               onPressed: () => choose(id),
@@ -534,10 +564,12 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
             ),
           const SizedBox(height: 8),
         ],
-        TextButton(
-          onPressed: () => other(candidates),
-          child: const Text('Otro ejercicio'),
-        ),
+        TextButton(onPressed: other, child: const Text('Otro ejercicio')),
+        if (chosen != null)
+          TextButton(
+            onPressed: recordAgain,
+            child: const Text('Grabar de nuevo'),
+          ),
         if (message.isNotEmpty) ...[
           gap,
           Semantics(liveRegion: true, child: Text(message)),
