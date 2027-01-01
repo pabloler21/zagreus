@@ -39,7 +39,7 @@ def test_health_and_session(api):
             "resets_at": None,
             "kind": "anonymous",
         },
-        "terms_version": "2027-01-01",
+        "terms_version": "2027-01-02",
         "terms_accepted": False,
         "google": False,
     }
@@ -219,7 +219,7 @@ def test_export_has_no_secrets(api, database_url):
     assert "attachment" in response.headers["content-disposition"]
     data = response.json()
     assert data["account"]["email"] == "ana@example.com"
-    assert data["account"]["terms_version"] == "2027-01-01"
+    assert data["account"]["terms_version"] == "2027-01-02"
     assert len(data["history"]) == 1 and len(data["uses"]) == 1
     text = response.text
     for secret in (link_token, api.client.cookies["zagreus_session"], "hash", "token"):
