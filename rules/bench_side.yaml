@@ -48,7 +48,7 @@ faults:
     trend: "La bajada se acortó"
     phrase: "el codo llegó abajo a"
     cue: "Probá bajar hasta la misma altura en cada rep."
-    tip: "Todas las bajadas llegan a la misma altura"
+    tip: "La profundidad de cada bajada"
   - id: incomplete_extension
     measure: elbow
     at: rest_min

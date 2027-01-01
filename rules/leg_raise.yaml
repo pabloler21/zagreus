@@ -34,7 +34,7 @@ faults:
     trend: "El recorrido se acortó"
     phrase: "la cadera llegó arriba a"
     cue: "Probá subir las piernas hasta la misma altura en cada rep."
-    tip: "Las piernas suben siempre hasta la misma altura"
+    tip: "La altura a la que llegan las piernas"
   - id: bent_knees
     measure: knee
     at: turn
@@ -45,7 +45,7 @@ faults:
     trend: "Las rodillas se flexionaron más"
     phrase: "la rodilla quedó arriba en"
     cue: "Probá mantener las piernas extendidas durante la subida."
-    tip: "Las piernas quedan extendidas durante la subida"
+    tip: "Las piernas llegan arriba extendidas"
   - id: rushed
     measure: lifting_ms
     at: rep

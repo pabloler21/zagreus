@@ -33,7 +33,7 @@ faults:
     trend: "La subida se acortó"
     phrase: "los codos llegaron arriba a"
     cue: "Probá subir hasta la misma altura en cada rep."
-    tip: "Todas las subidas llegan a la misma altura"
+    tip: "La altura de cada subida"
   - id: incomplete_hang
     measure: elbow
     at: rest_min
@@ -56,4 +56,4 @@ faults:
     trend: "El tirón se volvió más desparejo"
     phrase: "la diferencia entre los brazos fue de"
     cue: "Probá tirar con los dos brazos a la vez."
-    tip: "Los dos brazos tiran a la vez"
+    tip: "Los dos brazos llegan arriba parejos"

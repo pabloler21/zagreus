@@ -138,6 +138,22 @@ void main() {
     await tap(t, 'Terminar serie');
   });
 
+  testWidgets('an example that loads late stays off the camera', (t) async {
+    await home(t);
+    await openCard(t, 'Brazos', 'Curl de bíceps');
+    await t.ensureVisible(find.text('Ver informe de ejemplo'));
+    await t.pumpAndSettle();
+    rootBundle.clear();
+    await t.tap(find.text('Ver informe de ejemplo'));
+    await t.tap(find.text('Abrir cámara'));
+    await t.pump();
+    // Real time for the asset, while the card is still leaving the screen.
+    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 500)));
+    await t.pumpAndSettle();
+    expect(find.text('Simulación'), findsNothing);
+    expect(find.text('Empezar a grabar').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('back from the preview without an exercise goes to the list', (
     t,
   ) async {

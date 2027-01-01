@@ -36,7 +36,7 @@ faults:
     trend: "El recorrido se acortó"
     phrase: "el recorrido del torso fue de"
     cue: "Probá subir los hombros hasta el mismo punto en cada rep."
-    tip: "Los hombros suben siempre hasta el mismo punto"
+    tip: "El recorrido de cada subida"
   - id: hip_lift
     measure: hip_height
     at: change
@@ -47,7 +47,7 @@ faults:
     trend: "La cadera se despegó más"
     phrase: "la cadera se movió un"
     cue: "Probá dejar la cadera apoyada durante la subida."
-    tip: "La cadera queda apoyada durante la subida"
+    tip: "La cadera sigue apoyada al final de la subida"
   - id: rushed
     measure: lifting_ms
     at: rep

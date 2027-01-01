@@ -35,7 +35,7 @@ faults:
     trend: "La diferencia entre brazos creció"
     phrase: "la diferencia entre los brazos fue de"
     cue: "Probá terminar la subida con una extensión pareja de ambos brazos."
-    tip: "Los dos brazos se extienden parejo"
+    tip: "Los dos brazos llegan arriba parejos"
   - id: incomplete_extension
     measure: elbow
     at: turn
@@ -57,4 +57,4 @@ faults:
     trend: "El torso se inclinó más hacia un lado"
     phrase: "el torso se inclinó hacia un lado"
     cue: "Probá mantener el torso centrado durante la subida."
-    tip: "El torso queda centrado durante la subida"
+    tip: "El torso termina la subida centrado"

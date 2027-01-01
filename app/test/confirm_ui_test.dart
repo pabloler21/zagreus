@@ -153,6 +153,10 @@ void main() {
       find.text('No pudimos medir la serie como Remo con barra.'),
       findsOneWidget,
     );
+    expect(
+      t.getTopLeft(find.textContaining('No pudimos medir')).dy,
+      lessThan(t.getTopLeft(find.text('Curl de bíceps')).dy),
+    );
     await tap(t, 'Curl de bíceps');
     analyzer.answers.last.completeError(const Failure('x'));
     await t.pumpAndSettle();
@@ -240,6 +244,16 @@ void main() {
     expect(several.candidates, ['curl_side', 'row']);
     expect(alsoFits(failed, unscored('unknown'), 'squat_side'), same(failed));
     expect(alsoFits(failed, curl, 'curl_side'), same(failed));
+  });
+
+  test('points wait only for a set without its exercise', () {
+    expect(needsChoice(curl, null), isTrue);
+    expect(needsChoice(curl, 'curl_side'), isFalse);
+    final ambiguous = unscored('ambiguous', ['row', 'curl_side']);
+    expect(needsChoice(ambiguous, null), isTrue);
+    expect(needsChoice(ambiguous, 'squat_side'), isTrue);
+    expect(needsChoice(unscored('unknown'), null), isFalse);
+    expect(needsChoice(unscored('unknown'), 'squat_side'), isFalse);
   });
 
   Future<void> misfit(WidgetTester t, Choosing analyzer) async {

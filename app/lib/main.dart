@@ -550,6 +550,11 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
             style: const TextStyle(color: muted, height: 1.4),
           ),
         ],
+        // Next to the answers, or a failed one looks like nothing happened.
+        if (message.isNotEmpty) ...[
+          gap,
+          Semantics(liveRegion: true, child: Text(message)),
+        ],
         gap,
         for (final (i, id) in offered.indexed) ...[
           if (i == 0)
@@ -570,10 +575,6 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
             onPressed: recordAgain,
             child: const Text('Grabar de nuevo'),
           ),
-        if (message.isNotEmpty) ...[
-          gap,
-          Semantics(liveRegion: true, child: Text(message)),
-        ],
       ],
     );
   }

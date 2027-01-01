@@ -32,7 +32,7 @@ faults:
     trend: "La zancada quedó menos profunda"
     phrase: "la rodilla de adelante llegó abajo a"
     cue: "Probá bajar hasta la misma altura en cada rep."
-    tip: "Todas las bajadas llegan a la misma altura"
+    tip: "La profundidad de cada bajada"
   - id: torso_lean
     measure: trunk
     at: turn

@@ -52,6 +52,10 @@ Report alsoFits(Report report, Report free, String chosen) {
   return others.isEmpty ? report : report.withCandidates(others);
 }
 
+/// Whether [report] still waits for the user to say which exercise it was.
+bool needsChoice(Report report, String? chosen) =>
+    report.candidates.isNotEmpty || chosen == null && report.exercise != null;
+
 class OnDevice implements Analyzer {
   static const channel = MethodChannel('zagreus/frames');
   int _run = 0;
@@ -174,11 +178,7 @@ class OnDevice implements Analyzer {
       }
     }
     // Kept only for choose(), and not if cancelled while closing.
-    if (run == _run &&
-        (report.candidates.isNotEmpty ||
-            exercise == null && report.exercise != null)) {
-      _track = track;
-    }
+    if (run == _run && needsChoice(report, exercise)) _track = track;
     return report;
   }
 }

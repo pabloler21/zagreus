@@ -38,7 +38,8 @@ class _ExercisePageState extends State<ExercisePage> {
     loading = true;
     try {
       final report = await example('coach_${widget.exercise.id}');
-      if (!mounted) return;
+      // Left while it loaded: the camera or the list may be on screen already.
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       await Navigator.push(
         context,
         MaterialPageRoute(

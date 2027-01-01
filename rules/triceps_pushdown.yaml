@@ -55,4 +55,4 @@ faults:
     trend: "El torso se balanceó más"
     phrase: "el torso se movió"
     cue: "Probá mantener el torso quieto durante el empuje."
-    tip: "El torso queda quieto durante el empuje"
+    tip: "El torso termina el empuje como empezó"
