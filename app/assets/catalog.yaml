@@ -20,7 +20,7 @@ groups:
     pull_up:
       name: Dominadas
       pattern: Tirón vertical
-      view: De frente
+      view: De frente o de espalda
       guide: Mostrá la barra, las manos y todo el cuerpo, incluso en el punto más alto.
     row:
       name: Remo con barra

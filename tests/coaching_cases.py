@@ -14,8 +14,10 @@ placed so its first crossing falls on a multiple of 3 (a multiple of 200 ms).
 
 import json
 import math
+from functools import cache
 from pathlib import Path
 
+from analysis.config import load_coaching, load_exercise
 from analysis.pose import Frame, Keypoints, Landmark, save_keypoints
 from tests.bench_cases import LANDSCAPE, pose
 
@@ -246,10 +248,204 @@ def rep_label(exercise, spec, i):
         label.update(deviation_deg=rest - rom, torso_deg=spec.get("lean", 30))
     else:
         label.update(deviation_deg=spec.get("dev", 0))
-    return {
+    label = {
         k: round(float(v), 1) if k.endswith("_deg") and v is not None else v
         for k, v in label.items()
     }
+    # In card order.
+    if exercise == PRESS:
+        turn = rest + rom - spec.get("dev", 0) / 2
+        values = (spec.get("dev", 0), turn, 0)  # symmetric torso: no lateral lean
+    elif exercise == CURL:
+        values = (spec.get("dev", 4), label["torso_deg"], rom)
+    elif exercise == SQUAT:
+        values = (rest - rom, spec.get("lean", 30), rest)
+    else:
+        values = (spec.get("dev", 0), rest - rom, rest)
+    faults = card(exercise).faults
+    label["faults"] = {
+        f.id: round(float(v), 1) for f, v in zip(faults, values, strict=True)
+    }
+    label["flags"] = flags(card(exercise), label["faults"])
+    return label
+
+
+@cache
+def card(exercise):
+    return load_exercise(exercise)
+
+
+def past(fault, value):
+    """How far a rounded value is beyond its limit, in the flag's direction."""
+    if fault.flag == "outside":
+        low, high = fault.limit
+        return max(low - value, value - high, 0)
+    return value - fault.limit if fault.flag == "above" else fault.limit - value
+
+
+def flags(config, values):
+    return [
+        f.id
+        for f in config.faults
+        if values[f.id] is not None and past(f, values[f.id]) > 0
+    ]
+
+
+DIGITS = {"deg": 1, "ratio": 2, "ms": 0, "": 0}
+
+
+def rounded(value, unit):
+    return round(value) if unit == "ms" else round(value, DIGITS[unit])
+
+
+def contract_patterns(config, labels):
+    """The pattern table of the contract, applied to labels. Not the engine."""
+    rules = load_coaching()
+    everyone = [r["rep_id"] for r in labels]
+
+    def pattern_of(id_, reps, to=None, unit="", frm=None, side=None):
+        return {
+            "id": id_,
+            "reps": reps,
+            "side": side,
+            "from": frm,
+            "to": to,
+            "unit": unit,
+        }
+
+    def mean(values, unit):
+        return rounded(sum(values) / len(values), unit)
+
+    def known(key):
+        return {r["rep_id"]: r[key] for r in labels if r[key] is not None}
+
+    def thirds(values, unit):
+        """Reps of the last third and the first and last means, or None."""
+        if len(values) < rules.min_reps_for_trend:
+            return None
+        k = max(1, len(values) // 3)
+        items = list(values.values())
+        return list(values)[-k:], mean(items[:k], unit), mean(items[-k:], unit)
+
+    found = {}  # id -> pattern
+    gap = next((f for f in config.faults if f.measure == "side_gap"), None)
+    if gap:
+        gaps = [r for r in labels if r["side_gap_deg"] is not None]
+        sides = {
+            side: [
+                r
+                for r in labels
+                if r["short_side"] == side and r["side_gap_deg"] > gap.limit
+            ]
+            for side in ("left", "right")
+        }
+        sides = {
+            side: reps
+            for side, reps in sides.items()
+            if len(reps) >= rules.min_side_reps
+            and len(reps) >= rules.min_side_share * len(gaps)
+        }
+        if len(sides) == 1:
+            ((side, reps),) = sides.items()
+            found["side_shorter"] = pattern_of(
+                "side_shorter",
+                [r["rep_id"] for r in reps],
+                mean([r["side_gap_deg"] for r in reps], "deg"),
+                "deg",
+                side=side,
+            )
+
+    trend = thirds(known("range_deg"), "deg")
+    if trend and round(trend[1] - trend[2], 1) >= rules.range_change_deg:
+        reps, frm, to = trend
+        found["range_shorter"] = pattern_of("range_shorter", reps, to, "deg", frm)
+    torso = known("torso_deg")
+    if any(f.twin == "torso_moves" for f in config.faults) and len(torso) >= 2:
+        to = mean(torso.values(), "deg")
+        if to >= rules.torso_change_deg:
+            found["torso_moves"] = pattern_of("torso_moves", list(torso), to, "deg")
+    for phase, brief in (
+        ("lowering", rules.brief_lowering_ms),
+        ("lifting", rules.brief_lifting_ms),
+    ):
+        values = known(phase + "_ms")
+        if len(values) >= 2 and mean(values.values(), "ms") < brief:
+            found[phase + "_brief"] = pattern_of(
+                phase + "_brief", list(values), mean(values.values(), "ms"), "ms"
+            )
+        trend = thirds(values, "ms")
+        if trend:
+            reps, frm, to = trend
+            least = max(rules.min_tempo_change_ms, rules.tempo_change_ratio * frm)
+            if abs(to - frm) >= least:
+                id_ = phase + ("_slower" if to > frm else "_faster")
+                found[id_] = pattern_of(id_, reps, to, "ms", frm)
+
+    always, some, grows = [], [], {}
+    for i, fault in enumerate(config.faults):
+        values = {
+            r["rep_id"]: r["faults"][fault.id]
+            for r in labels
+            if r["faults"][fault.id] is not None
+        }
+        bad = [r["rep_id"] for r in labels if fault.id in r["flags"]]
+        trend = thirds(values, fault.unit)
+        if trend:
+            reps, frm, to = trend
+            if fault.flag == "outside":
+                low, high = fault.limit
+                worse = max(low - to, to - high, 0) - max(low - frm, frm - high, 0)
+            else:
+                worse = to - frm if fault.flag == "above" else frm - to
+            least = rules.deviation_change_deg if i == 0 else fault.grows
+            if round(worse, DIGITS[fault.unit]) >= least:
+                id_ = "deviation_grows" if i == 0 else f"fault_grows.{fault.id}"
+                grows[i] = pattern_of(id_, reps, to, fault.unit, frm)
+        if fault.twin in found or len(bad) < 2:
+            continue
+        if len(bad) == len(values):
+            always.append(
+                pattern_of(
+                    f"fault_always.{fault.id}",
+                    bad,
+                    mean(values.values(), fault.unit),
+                    fault.unit,
+                )
+            )
+        elif len(bad) >= rules.min_fault_reps and i not in grows:
+            some.append(
+                pattern_of(
+                    f"fault_some.{fault.id}",
+                    bad,
+                    mean([values[r] for r in bad], fault.unit),
+                    fault.unit,
+                )
+            )
+
+    def pick(*ids):
+        return [found[i] for i in ids if i in found]
+
+    out = [
+        *pick("side_shorter"),
+        *always,
+        *some,
+        *[grows[i] for i in (0,) if i in grows],
+        *[grows[i] for i in (1, 2) if i in grows],
+        *pick("range_shorter", "torso_moves", "lowering_brief", "lifting_brief"),
+        *pick("lowering_faster", "lowering_slower"),
+        *pick("lifting_faster", "lifting_slower"),
+    ]
+    measured = ["lowering_ms", "lifting_ms", "hold_ms", "range_deg"]
+    if config.side == "both_mean":
+        measured += ["left_deg", "right_deg", "side_gap_deg"]
+    if (
+        not out
+        and len(labels) >= rules.min_reps_for_trend
+        and all(r[k] is not None for r in labels for k in measured)
+        and all(v is not None for r in labels for v in r["faults"].values())
+    ):
+        out = [pattern_of("steady", everyone)]
+    return out
 
 
 def phases(q, rest, turn, end):
@@ -289,10 +485,21 @@ def build(exercise, specs, expected, hide=()):
         label["hold_ms"] = None if lost else t(c) - t(b)
         labels.append(label)
     kp = keypoints(exercise, specs, track, hidden)
+    written = {p["id"]: p for p in (pattern(labels, *e) for e in expected)}
+    merged = contract_patterns(card(exercise), labels)
+    ids = [p["id"] for p in merged]
+    # The contract table must agree with every hand-written pattern. Only
+    # `steady` may go, when a new fault contradicts it.
+    old = [i for i in ids if not i.startswith("fault_")]
+    assert old == [i for i in written if i != "steady" or "steady" in ids], (
+        exercise,
+        specs,
+        ids,
+    )
     return kp, {
         "exercise": exercise,
         "reps": labels,
-        "patterns": [pattern(labels, *e) for e in expected],
+        "patterns": [written.get(p["id"], p) for p in merged],
     }
 
 
@@ -370,6 +577,12 @@ def demos():
     )
 
 
+# `steady` is gone from two cases below because a version 2 fault contradicts it:
+# - coach_press_alternating: every rep has a 20 degree side gap, above
+#   uneven_extension's 15, so fault_always.uneven_extension (neither side reaches
+#   the share that would let side_shorter, its twin, replace it).
+# - coach_limit_share_below: reps 2 and 4 of 5 are past that limit, so
+#   fault_some.uneven_extension.
 def per_exercise():
     """Even, fast, tempo trend, three reps, long pauses and a lost crossing."""
     trends = {

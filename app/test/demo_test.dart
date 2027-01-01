@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zagreus/catalog.dart';
 import 'package:zagreus/main.dart';
 import 'package:zagreus/history.dart';
 import 'package:zagreus/style.dart';
@@ -29,6 +30,10 @@ Future<void> loaded(WidgetTester tester) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Map<String, Exercise> catalog;
+  setUpAll(() async => catalog = await loadCatalog());
+
   testWidgets('compact display, large text, reduced motion and guidance', (
     tester,
   ) async {
@@ -55,8 +60,12 @@ void main() {
     await tester.scrollUntilVisible(find.text('Cómo ubicar la cámara'), 150);
     await tester.tap(find.text('Cómo ubicar la cámara'));
     await tester.pumpAndSettle();
-    expect(find.text('De costado'), findsNWidgets(3));
-    expect(find.text('De frente'), findsOneWidget);
+    for (final view in catalog.values.map((e) => e.view).toSet()) {
+      expect(
+        find.text(view),
+        findsNWidgets(catalog.values.where((e) => e.view == view).length),
+      );
+    }
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byTooltip('Ajustes'), -150);
@@ -104,6 +113,12 @@ void main() {
       await loaded(tester);
       expect(find.text('SIMULACIÓN   /   SIN GUARDAR'), findsOneWidget);
       expect(find.textContaining('6 repeticiones'), findsOneWidget);
+      // The replay sits below the findings, built only once scrolled to.
+      await tester.scrollUntilVisible(
+        find.text('Rep 02'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tap('Rep 02');
       expect(find.text('00:04'), findsWidgets);
       await tester.ensureVisible(find.text('Reproducir'));

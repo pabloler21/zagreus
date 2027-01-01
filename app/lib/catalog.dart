@@ -1,8 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:yaml/yaml.dart';
 
-import 'rules.dart';
-
 class Exercise {
   final String id, group, name, pattern, view, guide;
   Exercise(this.id, this.group, YamlMap data)
@@ -10,9 +8,6 @@ class Exercise {
       pattern = data['pattern'],
       view = data['view'],
       guide = data['guide'];
-
-  bool get measurable => exercises.contains(id);
-  String get level => measurable ? 'Experimental' : 'Guía';
 }
 
 Map<String, Exercise>? _loaded;

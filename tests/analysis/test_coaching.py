@@ -24,7 +24,24 @@ KEYS = [
     "side_gap_deg",
     "short_side",
     "torso_deg",
+    "faults",
+    "flags",
 ]
+# Per card: a value inside every limit.
+CLEAN = {
+    "curl_side": {"upper_arm_drift": 5.0, "torso_swing": 3.0, "short_range": 100.0},
+    "shoulder_press_front": {
+        "uneven_extension": 2.0,
+        "incomplete_extension": 170.0,
+        "lateral_lean": 2.0,
+    },
+    "squat_side": {"short_squat": 90.0, "torso_lean": 30.0, "incomplete_rise": 170.0},
+    "bench_side": {
+        "bench_return_drift": 3.0,
+        "short_range": 85.0,
+        "incomplete_extension": 170.0,
+    },
+}
 # One sample per 100 ms. Band is 12 deg: lifting 300->500, lowering 900->1200.
 CURL = [160, 160, 160, 150, 100, 50, 40, 40, 40, 50, 80, 110, 150, 160]
 
@@ -170,6 +187,12 @@ def test_press_short_side(left, right, short):
     assert (rep["left_deg"], rep["right_deg"]) == (left, right)
     assert rep["side_gap_deg"] == rep["deviation_deg"] == 20
     assert rep["short_side"] == short and rep["torso_deg"] is None
+    assert rep["faults"] == {
+        "uneven_extension": 20,
+        "incomplete_extension": 160,
+        "lateral_lean": None,  # no hips in this hand-built signal
+    }
+    assert rep["flags"] == ["uneven_extension"]
 
 
 def test_press_level_or_hidden_elbows():
@@ -182,9 +205,10 @@ def test_press_level_or_hidden_elbows():
     assert rep["side_gap_deg"] is rep["short_side"] is None
 
 
-def reps(n=None, **columns):
+def reps(n=None, exercise="curl_side", faults=None, **columns):
     """Complete, unremarkable reps; each keyword overrides a measurement per rep."""
-    n = n or len(next(iter(columns.values()), [None] * 4))
+    faults = faults or {}
+    n = n or len(next(iter([*columns.values(), *faults.values()]), [None] * 4))
     base = dict.fromkeys(KEYS)
     base.update(
         lowering_ms=1500,
@@ -195,27 +219,37 @@ def reps(n=None, **columns):
         torso_deg=3.0,
     )
     return [
-        {**base, "rep_id": i + 1, **{k: v[i] for k, v in columns.items()}}
+        {
+            **base,
+            "rep_id": i + 1,
+            **{k: v[i] for k, v in columns.items()},
+            "faults": {
+                **CLEAN[exercise],
+                **{k: v[i] for k, v in faults.items()},
+            },
+        }
         for i in range(n)
     ]
 
 
 def patterns(rows, exercise="curl_side"):
-    return find_patterns(rows, exercise, 10, RULES)
+    return find_patterns(rows, load_exercise(exercise), RULES)
 
 
 def ids(rows, exercise="curl_side"):
     return [p["id"] for p in patterns(rows, exercise)]
 
 
-def press(gaps, sides):
+def press(gaps, sides, **kwargs):
     n = len(gaps)
     return reps(
+        exercise="shoulder_press_front",
         left_deg=[160.0] * n,
         right_deg=[160.0] * n,
         side_gap_deg=gaps,
         short_side=sides,
         torso_deg=[None] * n,
+        **kwargs,
     )
 
 
@@ -231,12 +265,16 @@ def test_steady():
         }
     ]
     assert ids(reps(3)) == []
-    for key in ("lowering_ms", "lifting_ms", "hold_ms", "range_deg", "torso_deg"):
+    for key in ("lowering_ms", "lifting_ms", "hold_ms", "range_deg"):
         assert ids(reps(**{key: [None, *[reps()[0][key]] * 3]})) == []
     assert ids(press([0.0] * 4, [None] * 4), "shoulder_press_front") == ["steady"]
     assert ids(press([0.0, 0.0, 0.0, None], [None] * 4), "shoulder_press_front") == []
-    assert ids(reps(torso_deg=[None] * 4), "bench_side") == ["steady"]
-    assert ids(reps(torso_deg=[None] * 4), "squat_side") == []
+    assert ids(reps(exercise="bench_side", torso_deg=[None] * 4), "bench_side") == [
+        "steady"
+    ]
+    for fault in CLEAN["squat_side"]:
+        rows = reps(exercise="squat_side", faults={fault: [None, 100.0, 100.0, 100.0]})
+        assert "steady" not in ids(rows, "squat_side")
 
 
 @pytest.mark.parametrize("n", [1, 2, 3])
@@ -287,7 +325,8 @@ def test_trend_uses_thirds_of_the_measured_reps():
 def test_torso_moves(value, fires):
     rows = reps(torso_deg=[value] * 4)
     assert ids(rows) == (["torso_moves"] if fires else ["steady"])
-    assert ids(rows, "squat_side") == ["steady"]
+    squat = reps(exercise="squat_side", torso_deg=[value] * 4)
+    assert ids(squat, "squat_side") == ["steady"]
 
 
 def test_torso_moves_needs_two_measured_reps():
@@ -331,8 +370,8 @@ def test_tempo(key, before, after, name):
 @pytest.mark.parametrize(
     ("gaps", "sides", "expected"),
     [
-        ([10.1, 10.1, 0.0, 0.0], ["left", "left", None, None], [1, 2]),
-        ([10.0, 10.0, 10.0, 10.0], ["left"] * 4, None),
+        ([15.1, 15.1, 0.0, 0.0], ["left", "left", None, None], [1, 2]),
+        ([15.0, 15.0, 15.0, 15.0], ["left"] * 4, None),
         ([20.0, 0.0, 0.0, 0.0], ["left", None, None, None], None),
         ([20.0, 20.0, 0.0, 0.0, 0.0], ["left", "left", None, None, None], None),
         ([20.0, 20.0, None, None, 0.0], ["left", "left", None, None, None], [1, 2]),
@@ -348,33 +387,165 @@ def test_side_shorter(gaps, sides, expected):
 
 def test_side_shorter_shape():
     (found,) = patterns(
-        press([12.0, 12.5, 2.0], ["right", "right", "left"]), "shoulder_press_front"
+        press([17.0, 17.5, 2.0], ["right", "right", "left"]), "shoulder_press_front"
     )
     assert found == {
         "id": "side_shorter",
         "reps": [1, 2],
         "side": "right",
         "from": None,
-        "to": 12.2,  # 12.25, half to even
+        "to": 17.2,  # 17.25, half to even
         "unit": "deg",
     }
 
 
 def test_all_patterns_keep_their_order():
+    # Every group at once on a card with a growing second and third fault.
     rows = reps(
+        exercise="shoulder_press_front",
+        faults={
+            "uneven_extension": [0.0, 0.0, 0.0, 30.0],
+            "incomplete_extension": [140.0, 140.0, 140.0, 120.0],
+            "lateral_lean": [12.0, 12.0, 12.0, 30.0],
+        },
         deviation_deg=[0.0, 0.0, 0.0, 30.0],
         range_deg=[100.0, 100.0, 100.0, 50.0],
-        torso_deg=[20.0] * 4,
         side_gap_deg=[20.0] * 4,
         short_side=["left"] * 4,
         lowering_ms=[900, 900, 900, 200],
         lifting_ms=[400, 400, 400, 100],
     )
-    head = ["side_shorter", "deviation_grows", "range_shorter", "torso_moves"]
-    head += ["lowering_brief", "lifting_brief"]
-    assert ids(rows) == [*head, "lowering_faster", "lifting_faster"]
+    head = [
+        "side_shorter",
+        "fault_always.incomplete_extension",
+        "fault_always.lateral_lean",
+        "deviation_grows",
+        "fault_grows.incomplete_extension",
+        "fault_grows.lateral_lean",
+        "range_shorter",
+        "lowering_brief",
+        "lifting_brief",
+    ]
+    found = ids(rows, "shoulder_press_front")
+    assert found == [*head, "lowering_faster", "lifting_faster"]
     for row, lowering, lifting in zip(
         rows, [100, 100, 100, 800], [100, 100, 100, 400], strict=True
     ):
         row.update(lowering_ms=lowering, lifting_ms=lifting)
-    assert ids(rows) == [*head, "lowering_slower", "lifting_slower"]
+    found = ids(rows, "shoulder_press_front")
+    assert found == [*head, "lowering_slower", "lifting_slower"]
+
+
+def test_fault_always():
+    rows = reps(faults={"torso_swing": [16.0, None, 17.0]})
+    assert patterns(rows) == [
+        {
+            "id": "fault_always.torso_swing",
+            "reps": [1, 3],
+            "side": None,
+            "from": None,
+            "to": 16.5,
+            "unit": "deg",
+        }
+    ]
+    # One evaluated rep is not "always"; the limit itself is not flagged.
+    assert ids(reps(faults={"torso_swing": [16.0, None, None]})) == []
+    assert ids(reps(3, faults={"torso_swing": [15.0, 15.0, 15.0]})) == []
+
+
+def test_fault_some():
+    rows = reps(faults={"short_range": [80.0, 100.0, 85.0]})
+    (found,) = patterns(rows)
+    assert found["id"] == "fault_some.short_range"
+    assert (found["reps"], found["to"]) == ([1, 3], 82.5)
+    assert ids(reps(faults={"short_range": [80.0, 100.0, 100.0]})) == []
+
+
+def test_steady_does_not_cover_a_fault():
+    rows = reps(faults={"torso_swing": [16.0, 3.0, 3.0, 3.0]})
+    assert ids(rows) == ["steady"]  # one flagged rep is not a pattern
+    rows = reps(faults={"torso_swing": [16.0, 16.0, 3.0, 3.0]})
+    assert ids(rows) == ["fault_some.torso_swing"]
+
+
+@pytest.mark.parametrize(
+    ("fault", "values", "fires"),
+    [
+        ("torso_swing", [3.0, 3.0, 3.0, 10.9], False),
+        ("torso_swing", [3.0, 3.0, 3.0, 11.0], True),
+        ("short_range", [110.0, 110.0, 110.0, 102.0], True),  # below: going down
+        ("short_range", [100.0, 100.0, 100.0, 110.0], False),
+    ],
+)
+def test_fault_grows(fault, values, fires):
+    found = patterns(reps(faults={fault: values}))
+    name = f"fault_grows.{fault}"
+    assert [p["id"] for p in found] == ([name] if fires else ["steady"])
+    if fires:
+        assert (found[0]["reps"], found[0]["from"], found[0]["to"]) == (
+            [4],
+            values[0],
+            values[-1],
+        )
+
+
+def test_fault_grows_outside_and_ratio():
+    cfg = load_exercise("curl_side")
+    first, _, third = cfg.faults
+    wrist = replace(
+        third,
+        id="wrist",
+        measure="wrist_leg",
+        flag="outside",
+        limit=(0.2, 0.5),
+        grows=0.1,
+    )
+    cfg = replace(cfg, faults=(first, cfg.faults[1], wrist))
+
+    def found(values):
+        rows = reps(faults={"wrist": values})
+        for row in rows:
+            del row["faults"]["short_range"]
+        return find_patterns(rows, cfg, RULES)
+
+    # Moving further outside on either end, never moving inside the interval.
+    assert [p["id"] for p in found([0.5, 0.5, 0.5, 0.6])] == ["fault_grows.wrist"]
+    assert [p["id"] for p in found([0.2, 0.2, 0.2, 0.1])] == ["fault_grows.wrist"]
+    assert [p["id"] for p in found([0.25, 0.3, 0.3, 0.45])] == ["steady"]
+    (always,) = found([0.11, 0.13, 0.13, 0.11])
+    assert (always["id"], always["to"], always["unit"]) == (
+        "fault_always.wrist",
+        0.12,
+        "ratio",
+    )
+
+
+def test_growth_replaces_some_but_not_always():
+    some = reps(faults={"torso_swing": [3.0, 16.0, 16.0, 30.0]})
+    assert ids(some) == ["fault_grows.torso_swing"]
+    always = reps(faults={"torso_swing": [16.0, 16.0, 16.0, 30.0]})
+    assert ids(always) == [
+        "fault_always.torso_swing",
+        "fault_grows.torso_swing",
+    ]
+    drift = reps(
+        faults={"upper_arm_drift": [0.0, 25.0, 25.0, 30.0]},
+        deviation_deg=[0.0, 25.0, 25.0, 30.0],
+    )
+    assert ids(drift) == ["deviation_grows"]
+
+
+def test_twin_replaces_always_and_some():
+    sway = reps(faults={"torso_swing": [20.0] * 4}, torso_deg=[20.0] * 4)
+    assert ids(sway) == ["torso_moves"]
+    # Flagged in only half of the reps, but the mean does not reach torso_moves.
+    half = [16.0, 16.0, 3.0, 3.0]
+    assert ids(reps(faults={"torso_swing": half}, torso_deg=half)) == [
+        "fault_some.torso_swing"
+    ]
+    gaps = [20.0, 20.0, 20.0, 20.0]
+    uneven = press(gaps, ["left"] * 4, faults={"uneven_extension": gaps})
+    assert ids(uneven, "shoulder_press_front") == ["side_shorter"]
+    # Alternating sides: no side_shorter, so the fault speaks for itself.
+    uneven = press(gaps, ["left", "right"] * 2, faults={"uneven_extension": gaps})
+    assert ids(uneven, "shoulder_press_front") == ["fault_always.uneven_extension"]

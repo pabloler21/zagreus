@@ -1,0 +1,59 @@
+# Incline press from the side. Same measurements as the bench, on a tilted torso.
+exercise: incline_press
+view: side
+rep_signal:
+  joint: elbow
+  side: nearest
+  rep_starts_at: max
+first_phase: lowering
+phases: {lifting: Subida, lowering: Bajada}
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
+recognition:
+  family: lying_press
+  min_torso_tilt_ratio: 0.25
+  max_torso_tilt_ratio: 0.87
+  max_shoulder_width_ratio: 0.45
+  max_shoulder_travel_ratio: 0.15
+  max_torso_change_ratio: 0.20
+  min_wrist_drop_ratio: 0.20
+  min_top_angle_deg: 145
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: wrist_return_drift
+    measure: wrist_return
+    at: rep
+    flag: above
+    limit: 10
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: el cambio de la muñeca al volver arriba
+    title: "La muñeca volvió corrida"
+    trend: "La muñeca terminó más corrida hacia el final"
+    phrase: "al volver arriba, la muñeca se corrió"
+    cue: "Compará el inicio y el final de la repetición. Intentá volver con la muñeca a la misma posición respecto del hombro."
+  - id: short_range
+    measure: elbow
+    at: turn
+    flag: above
+    limit: 100
+    grows: 8
+    title: "La bajada quedó corta"
+    trend: "La bajada se acortó"
+    phrase: "el codo llegó abajo a"
+    cue: "Probá bajar hasta la misma altura en cada rep."
+  - id: incomplete_extension
+    measure: elbow
+    at: rest_min
+    flag: below
+    limit: 155
+    grows: 8
+    title: "El brazo no terminó de extenderse"
+    trend: "La extensión se acortó"
+    phrase: "el codo llegó arriba a"
+    cue: "Probá extender el codo al final de cada subida."

@@ -12,7 +12,7 @@ def main():
     parser.add_argument("labels", type=Path)
     parser.add_argument("reports", type=Path)
     args = parser.parse_args()
-    rules = {name: load_exercise(name).experiment.id for name in EXERCISES}
+    rules = {name: load_exercise(name).faults[0].id for name in EXERCISES}
     try:
         batch = read_labels(args.labels, rules)
         print(summary(*evaluate(batch, args.reports, rules)))

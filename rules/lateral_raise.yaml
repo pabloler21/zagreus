@@ -1,0 +1,56 @@
+# Lateral raise from the front. Both shoulders are averaged.
+exercise: lateral_raise
+view: front
+rep_signal:
+  joint: armpit
+  side: both_mean
+  rep_starts_at: min
+first_phase: lifting
+phases: {lifting: Subida, lowering: Bajada}
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
+recognition:
+  family: posture
+  min_shoulder_width_ratio: 0.50
+  trunk_deg: [0, 25]
+  wrists: below
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: uneven_raise
+    measure: side_gap
+    at: turn
+    flag: above
+    limit: 15
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: la diferencia entre los brazos
+    twin: side_shorter
+    title: "Los brazos subieron desparejos"
+    trend: "La diferencia entre brazos creció"
+    phrase: "la diferencia entre los brazos fue de"
+    cue: "Probá subir los dos brazos a la vez."
+  - id: raise_height
+    measure: armpit
+    at: turn
+    flag: outside
+    limit: [70, 110]
+    grows: 8
+    title: "La altura quedó fuera de rango"
+    trend: "La altura se alejó del rango"
+    phrase: "los brazos llegaron arriba a"
+    cue: "Probá llegar con los brazos a la altura de los hombros."
+  - id: bent_elbows
+    measure: elbow
+    at: turn
+    flag: below
+    limit: 130
+    grows: 8
+    title: "Los codos se flexionaron mucho"
+    trend: "Los codos se flexionaron más"
+    phrase: "los codos quedaron arriba en"
+    cue: "Probá mantener una flexión leve y constante de los codos."

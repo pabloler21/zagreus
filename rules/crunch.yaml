@@ -1,0 +1,59 @@
+# Crunch from the side. The smallest range of the catalog, about 20 degrees.
+exercise: crunch
+view: side
+rep_signal:
+  joint: hip
+  side: nearest
+  rep_starts_at: max
+first_phase: lifting
+phases: {lifting: Subida, lowering: Bajada}
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 12   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
+recognition:
+  family: posture
+  max_shoulder_width_ratio: 0.60
+  trunk_deg: [35, 120]
+  joint_deg:
+    hip: {rest: [90, 160]}
+    knee: {rest: [30, 140]}
+  max_ankle_travel_ratio: 0.2
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: short_range
+    measure: hip
+    at: change
+    flag: below
+    limit: 20
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: el recorrido del torso
+    title: "El recorrido quedó corto"
+    trend: "El recorrido se acortó"
+    phrase: "el recorrido del torso fue de"
+    cue: "Probá subir los hombros hasta el mismo punto en cada rep."
+  - id: hip_lift
+    measure: hip_height
+    at: change
+    flag: above
+    limit: 0.1
+    grows: 0.1
+    title: "La cadera se despegó"
+    trend: "La cadera se despegó más"
+    phrase: "la cadera se movió un"
+    cue: "Probá dejar la cadera apoyada durante la subida."
+  - id: rushed
+    measure: lifting_ms
+    at: rep
+    flag: below
+    limit: 600
+    grows: 200
+    twin: lifting_brief
+    title: "La subida fue muy rápida"
+    trend: "La subida se aceleró"
+    phrase: "la subida duró"
+    cue: "Probá subir más lento, sin envión."

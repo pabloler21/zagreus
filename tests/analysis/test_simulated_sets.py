@@ -67,12 +67,12 @@ def simulate(exercise, deviations, *, arm=0, size=(1280, 720), half_ms=1000):
 @pytest.mark.parametrize("half_ms", [600, 1000, 1600])
 def test_known_deviations(profiles, exercise, arm, size, half_ms):
     cfg = next(c for c in profiles if c.exercise == exercise)
-    rule = cfg.experiment
-    limit = rule.threshold_deg
+    rule = cfg.faults[0]
+    limit = rule.limit
     # Include a clean cycle after an error to catch state leaking across reps.
     targets = [0, limit - 0.1, limit, limit + 0.1, limit + 10, 0]
     kp = simulate(exercise, targets, arm=arm, size=size, half_ms=half_ms)
-    match, status = recognize(kp, profiles)
+    (match,), status = recognize(kp, profiles)
     assert status == "recognized" and match.config == cfg
     if exercise == "curl_side":
         assert match.side == ("left", "right")[arm]
@@ -106,13 +106,14 @@ def test_missing_frames(profiles, exercise, gap):
             kp,
             frames=[Frame(f.t_ms, None) if f.t_ms in hidden else f for f in kp.frames],
         )
-    match, status = recognize(kp, profiles)
+    matches, status = recognize(kp, profiles)
     if gap == "brief":
         assert status == "recognized"
+        (match,) = matches
         (rep,) = feedback(kp, match)["reps"]
         assert rep["value_deg"] == 30 and rep["flags"]
     else:
-        assert match is None
+        assert matches == []
 
 
 def test_loop_cut_does_not_add_a_press(profiles):
@@ -123,7 +124,7 @@ def test_loop_cut_does_not_add_a_press(profiles):
     clipped = replace(
         kp, frames=kp.frames[:21] + insert + tail, duration_ms=tail[-1].t_ms
     )
-    match, _ = recognize(clipped, profiles)
+    (match,), _ = recognize(clipped, profiles)
     assert [r.turn_ms for r in match.reps] == [1000, 3650]
 
 
@@ -145,7 +146,8 @@ def jitter_trials(profiles, exercise, target):
             ]
             frames.append(replace(frame, landmarks=points))
         noisy = replace(kp, frames=frames)
-        match, _ = recognize(noisy, profiles)
+        matches, status = recognize(noisy, profiles)
+        match = matches[0] if status == "recognized" else None
         if not match or match.config.exercise != exercise or len(match.reps) != 1:
             outcomes.append(None)
         else:
@@ -155,7 +157,7 @@ def jitter_trials(profiles, exercise, target):
 
 @pytest.mark.parametrize("exercise", EXERCISES)
 def test_noise_sensitivity(profiles, exercise):
-    limit = next(c.experiment.threshold_deg for c in profiles if c.exercise == exercise)
+    limit = next(c.faults[0].limit for c in profiles if c.exercise == exercise)
     for target in (0, limit - 2, limit + 2, 30):
         trials = jitter_trials(profiles, exercise, target)
         print(

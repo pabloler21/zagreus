@@ -1,0 +1,55 @@
+# Cable triceps pushdown from the side. Only the nearest arm is evaluated.
+exercise: triceps_pushdown
+view: side
+rep_signal:
+  joint: elbow
+  side: nearest
+  rep_starts_at: min
+first_phase: lifting
+phases: {lifting: Empuje, lowering: Vuelta}
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
+recognition:
+  family: posture
+  max_shoulder_width_ratio: 0.60
+  trunk_deg: [0, 45]
+  wrists: below
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: elbow_drift
+    measure: armpit
+    at: change
+    flag: above
+    limit: 15
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: el desplazamiento del brazo
+    title: "El codo se movió"
+    trend: "El codo se movió más"
+    phrase: "el brazo se desplazó"
+    cue: "Probá dejar el codo quieto junto al torso."
+  - id: incomplete_extension
+    measure: elbow
+    at: turn
+    flag: below
+    limit: 155
+    grows: 8
+    title: "El brazo no terminó de extenderse"
+    trend: "La extensión se acortó"
+    phrase: "el codo llegó abajo a"
+    cue: "Probá extender el codo al final de cada empuje."
+  - id: torso_swing
+    measure: trunk
+    at: change
+    flag: above
+    limit: 10
+    grows: 8
+    title: "El torso se balanceó"
+    trend: "El torso se balanceó más"
+    phrase: "el torso se movió"
+    cue: "Probá mantener el torso quieto durante el empuje."

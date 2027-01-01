@@ -26,6 +26,29 @@ Json bench({List<double?> drift = const [15, 4], String side = 'left'}) {
     'exercise': 'bench_side',
     'status': 'recognized',
     'side': side,
+    // The wording of rules/bench_side.yaml, as a recognised report carries it.
+    'card': {
+      'noun': 'el cambio de la muñeca al volver arriba',
+      'flag': 'above',
+      'phases': {'lifting': 'Subida', 'lowering': 'Bajada'},
+      'joint': 'elbow',
+      'family': 'lying_press',
+      'faults': [
+        for (final (id, title) in [
+          ('bench_return_drift', 'La muñeca volvió corrida'),
+          ('short_range', 'La bajada quedó corta'),
+          ('incomplete_extension', 'El brazo no terminó de extenderse'),
+        ])
+          {
+            'id': id,
+            'title': title,
+            'trend': title,
+            'phrase': 'la medición fue de',
+            'cue': 'Compará el inicio y el final.',
+            'unit': 'deg',
+          },
+      ],
+    },
     'reps': [
       for (var i = 0; i < drift.length; i++)
         {
@@ -73,9 +96,16 @@ Json bench({List<double?> drift = const [15, 4], String side = 'left'}) {
 }
 
 class BenchAnalysis implements Analyzer {
+  @override
+  Future<Report> choose(String exercise) async =>
+      Report.parse(bench()..remove('replay'));
   bool fail = false;
   @override
-  Future<Report> analyze(String path, void Function(String) progress) async {
+  Future<Report> analyze(
+    String path,
+    void Function(String) progress, {
+    String? exercise,
+  }) async {
     if (fail) throw const Failure('Fallo simulado');
     return Report.parse(bench()..remove('replay'));
   }
@@ -139,7 +169,8 @@ void main() {
 
   testWidgets('free capture asks before showing or saving anything', (t) async {
     await free(t);
-    expect(find.text('¿Fue press de banca plano?'), findsOneWidget);
+    expect(find.text('¿Qué ejercicio fue?'), findsOneWidget);
+    expect(find.text('Press de banca'), findsOneWidget);
     expect(find.textContaining('RETORNO'), findsNothing);
     expect(find.textContaining('repeticiones'), findsNothing);
     expect(find.byType(Result), findsNothing);
@@ -150,21 +181,12 @@ void main() {
     t,
   ) async {
     await free(t);
-    await t.tap(find.text('Es press de banca plano'));
-    await t.tap(find.text('Es press de banca plano'));
+    await t.tap(find.text('Press de banca'));
+    await t.tap(find.text('Press de banca'));
     await t.pumpAndSettle();
     expect((await history.all()).single.exercise, 'bench_side');
     expect(find.text('RETORNO / 10'), findsOneWidget);
     expect(find.text('2 de 2 repeticiones evaluadas'), findsOneWidget);
-  });
-
-  testWidgets('rejecting leaves no score and nothing saved', (t) async {
-    await free(t);
-    await tap(t, 'Es otro ejercicio');
-    expect(find.textContaining('quedó sin nota'), findsOneWidget);
-    expect(find.textContaining('RETORNO'), findsNothing);
-    expect(find.text('Elegir ejercicio del catálogo'), findsOneWidget);
-    expect(await history.all(), isEmpty);
   });
 
   for (final exit in ['back', 'arrow']) {
@@ -186,7 +208,7 @@ void main() {
     await free(t);
     analysis.fail = false;
     await tap(t, 'Reintentar análisis');
-    await tap(t, 'Es press de banca plano');
+    await tap(t, 'Press de banca');
     expect(await history.all(), hasLength(1));
   });
 
@@ -204,7 +226,7 @@ void main() {
     await fromCatalog(t, 'Pecho', 'Press de banca');
     expect(find.textContaining('a la altura del banco'), findsOneWidget);
     await record(t);
-    expect(find.text('¿Fue press de banca plano?'), findsNothing);
+    expect(find.text('¿Qué ejercicio fue?'), findsNothing);
     expect((await history.all()).single.exercise, 'bench_side');
   });
 
@@ -242,9 +264,10 @@ void main() {
   testWidgets('the flag shows the whole interval and the scope', (t) async {
     screen(t, const Size(390, 3000));
     await report(t, bench()..remove('replay'));
-    expect(find.text('La muñeca terminó en otra posición'), findsOneWidget);
+    // The flag card, and the line under the marked rep.
+    expect(find.text('La muñeca volvió corrida'), findsNWidgets(2));
     expect(find.textContaining('00:00–00:02  ·  Δ 5.0°'), findsOneWidget);
-    expect(find.text('La extensión fue desigual'), findsNothing);
+    expect(find.text('El brazo no terminó de extenderse'), findsNothing);
     expect(find.textContaining('Retorno 15.0°'), findsOneWidget);
     expect(find.textContaining('Arco visible del codo 80.0°'), findsWidgets);
     expect(find.textContaining('Bajada 0.8 s · Subida 1.2 s'), findsWidgets);

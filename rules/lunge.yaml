@@ -1,0 +1,54 @@
+# Lunge from the side. The front leg is found again in every rep.
+exercise: lunge
+view: side
+rep_signal:
+  joint: knee
+  side: nearest
+  rep_starts_at: max
+first_phase: lowering
+phases: {lifting: Subida, lowering: Bajada}
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
+recognition:
+  family: posture
+  max_shoulder_width_ratio: 0.60
+  trunk_deg: [0, 60]
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: shallow_lunge
+    measure: front_knee
+    at: turn
+    flag: above
+    limit: 110
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: el ángulo de la rodilla de adelante
+    title: "La zancada quedó corta"
+    trend: "La zancada quedó menos profunda"
+    phrase: "la rodilla de adelante llegó abajo a"
+    cue: "Probá bajar hasta la misma altura en cada rep."
+  - id: torso_lean
+    measure: trunk
+    at: turn
+    flag: above
+    limit: 25
+    grows: 8
+    title: "El torso se inclinó mucho"
+    trend: "El torso se inclinó más"
+    phrase: "el torso llegó abajo con una inclinación de"
+    cue: "Probá mantener el pecho más alto al bajar."
+  - id: incomplete_rise
+    measure: knee
+    at: rest_min
+    flag: below
+    limit: 155
+    grows: 8
+    title: "La subida quedó incompleta"
+    trend: "La subida quedó menos completa"
+    phrase: "la rodilla llegó arriba a"
+    cue: "Probá terminar cada rep con la rodilla extendida."

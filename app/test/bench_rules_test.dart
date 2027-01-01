@@ -10,9 +10,9 @@ import 'package:zagreus/workout.dart';
 Json demo() =>
     jsonDecode(File('../eval/golden/bench_side_demo.json').readAsStringSync());
 
-Report run(Json data) => evaluate(data, [
+Report run(Json data, [String exercise = 'bench_side']) => evaluate(data, [
   for (final name in exercises) File('../rules/$name.yaml').readAsStringSync(),
-]);
+], exercise: exercise);
 
 void main() {
   test('mirrored right arm measures like the left one', () {
@@ -47,17 +47,36 @@ void main() {
     expect(report.reps.last.score, isNotNull);
     expect(report.raw['feedback']['assessed'], 1);
   });
-  test('other exercises get no bench evidence', () {
+  test('only the lying presses carry the elbow range', () {
     final report = run(
       jsonDecode(File('../eval/golden/curl_side0.json').readAsStringSync()),
+      'curl_side',
     );
     expect(report.exercise, 'curl_side');
     for (final m in report.raw['feedback']['reps']) {
       expect((m as Map).containsKey('elbow_rom_deg'), isFalse);
     }
-    expect(report.reps.map((r) => r.elbowRom ?? r.value ?? r.start), [
-      for (final _ in report.reps) null,
-    ]);
+    expect(report.reps.map((r) => r.elbowRom), everyElement(isNull));
+    expect(report.reps.map((r) => r.value), everyElement(isNotNull));
+    expect(report.reps.map((r) => r.start), everyElement(isNotNull));
+  });
+  test('a limit below flags the values under it', () {
+    final data = run(demo()).raw;
+    final card = {...data['card'] as Json, 'flag': 'below'};
+    final feedback = jsonDecode(jsonEncode(data['feedback']));
+    // 0 and 20 degrees against "below 10": the first rep is the one past it.
+    final flag = feedback['reps'][1]['flags'][0];
+    feedback['reps'][0]['flags'] = [
+      {...flag as Json, 'excess_deg': 10},
+    ];
+    feedback['reps'][1]['flags'] = [];
+    final below = {...data, 'card': card, 'feedback': feedback}
+      ..remove('coaching');
+    expect(Report.parse(below).reps.map((r) => r.excess), [10, null]);
+    expect(
+      () => Report.parse({...below, 'card': data['card']}),
+      throwsFormatException,
+    );
   });
   test('reject inconsistent bench evidence', () {
     final valid = jsonEncode(run(demo()).raw);

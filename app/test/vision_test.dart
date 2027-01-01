@@ -4,6 +4,7 @@ import 'dart:typed_data' show Endian;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zagreus/offline.dart';
+import 'package:zagreus/session.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -33,10 +34,20 @@ void main() {
                 throw UnsupportedError(call.method);
             }
           });
-      final report = await OnDevice().analyze('synthetic', (_) {});
+      final device = OnDevice();
+      final report = await device.analyze(
+        'synthetic',
+        (_) {},
+        exercise: 'shoulder_press_front',
+      );
       expect(closed, isTrue);
       expect(report.exercise, 'shoulder_press_front', reason: report.message);
       expect(report.reps, isNotEmpty);
+      // The exercise was known: no body points stay to choose again.
+      await expectLater(
+        device.choose('shoulder_press_front'),
+        throwsA(isA<Failure>()),
+      );
     },
     skip: source.isEmpty,
     timeout: const Timeout(Duration(minutes: 3)),

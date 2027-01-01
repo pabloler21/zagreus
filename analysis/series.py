@@ -16,6 +16,13 @@ Point = tuple[int, float]  # (t_ms, value)
 # MediaPipe pose landmark indices: (shoulder, elbow, wrist).
 ARM = {"left": (11, 13, 15), "right": (12, 14, 16)}
 LEG = {"left": (23, 25, 27), "right": (24, 26, 28)}
+# The three points of each angle, with its vertex in the middle.
+JOINTS = {
+    "elbow": ARM,
+    "knee": LEG,
+    "hip": {"left": (11, 23, 25), "right": (12, 24, 26)},
+    "armpit": {"left": (23, 11, 13), "right": (24, 12, 14)},
+}
 
 
 def angle_deg(

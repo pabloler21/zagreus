@@ -18,13 +18,11 @@ class _ProgressPageState extends State<ProgressPage> {
   Map<String, Exercise> namesById = {};
   Future<List<Entry>> load() async {
     final entries = await widget.history.all();
-    if (entries.any((e) => e.manual)) {
-      namesById = await loadCatalog();
-    }
+    namesById = await loadCatalog();
     return entries;
   }
 
-  String nameOf(String id) => namesById[id]?.name ?? exerciseTitle(id);
+  String nameOf(String id) => namesById[id]?.name ?? 'Serie sin identificar';
   Future<void> edit(Entry e) async {
     final changed = await Navigator.push<bool>(
       context,

@@ -1,5 +1,5 @@
 # Development hypotheses. They describe a set and never change its score.
-version: 1
+version: 2
 phase_band_ratio: 0.1        # share of the rep amplitude treated as standing still
 min_reps_for_trend: 4
 tempo_change_ratio: 0.3
@@ -11,8 +11,4 @@ deviation_change_deg: 8
 torso_change_deg: 15
 min_side_reps: 2
 min_side_share: 0.5
-first_phase:
-  curl_side: lifting
-  shoulder_press_front: lifting
-  squat_side: lowering
-  bench_side: lowering
+min_fault_reps: 2

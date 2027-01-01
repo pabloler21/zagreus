@@ -31,6 +31,18 @@ Iterable<List<Sample>> segments(List<(int, double?)> signal, Map config) sync* {
   if (current.isNotEmpty) yield current;
 }
 
+/// Python's sum() of floats (compensated), so both engines smooth and average
+/// to the same bits.
+double total(Iterable<double> values) {
+  var sum = 0.0, low = 0.0;
+  for (final x in values) {
+    final next = sum + x;
+    low += sum.abs() >= x.abs() ? (sum - next) + x : (x - next) + sum;
+    sum = next;
+  }
+  return low != 0 && low.isFinite ? sum + low : sum;
+}
+
 List<Sample> smooth(List<Sample> points, int window) {
   final half = window / 2;
   var lo = 0, hi = 0;
@@ -42,10 +54,7 @@ List<Sample> smooth(List<Sample> points, int window) {
     while (hi < points.length && points[hi].$1 <= time + half) {
       hi++;
     }
-    var sum = 0.0;
-    for (var i = lo; i < hi; i++) {
-      sum += points[i].$2;
-    }
+    final sum = total([for (var i = lo; i < hi; i++) points[i].$2]);
     result.add((time, sum / (hi - lo)));
   }
   return result;
@@ -92,9 +101,32 @@ Iterable<Cycle> cycles(List<Sample> points, String start, Map rules) sync* {
   }
 }
 
+/// x² as a double and what the rounding lost (Dekker's split).
+(double, double) _square(double x) {
+  final c = x * 134217729.0;
+  final high = c - (c - x), low = x - high;
+  final square = x * x;
+  return (square, ((high * high - square) + 2 * high * low) + low * low);
+}
+
+/// Length of (x, y), corrected like Python's math.hypot so that both engines
+/// get the same angle to the last bit: a tie between smoothed values would
+/// otherwise move a rep to another frame.
+double hypot(double x, double y) {
+  final (a, aLost) = _square(x);
+  final (b, bLost) = _square(y);
+  final sum = a + b;
+  if (sum == 0) return 0;
+  final root = sqrt(sum);
+  final sumLost = a >= b ? b - (sum - a) : a - (sum - b);
+  final (square, lost) = _square(root);
+  final rest = (sum - square) - lost + sumLost + aLost + bLost;
+  return root + rest / (2 * root);
+}
+
 double? angle(Point<double> a, Point<double> b, Point<double> c) {
   final u = a - b, v = c - b;
-  final norm = u.magnitude * v.magnitude;
+  final norm = hypot(u.x, u.y) * hypot(v.x, v.y);
   if (norm == 0) return null;
-  return acos(((u.x * v.x + u.y * v.y) / norm).clamp(-1.0, 1.0)) * 180 / pi;
+  return acos(((u.x * v.x + u.y * v.y) / norm).clamp(-1.0, 1.0)) * (180 / pi);
 }

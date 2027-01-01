@@ -1,0 +1,56 @@
+# Lat pulldown from the front. Both elbows are averaged.
+exercise: pulldown
+view: front
+rep_signal:
+  joint: elbow
+  side: both_mean
+  rep_starts_at: max
+first_phase: lifting
+phases: {lifting: Tirón, lowering: Vuelta}
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
+recognition:
+  family: posture
+  min_shoulder_width_ratio: 0.50
+  trunk_deg: [0, 35]
+  wrists: above
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: uneven_pull
+    measure: side_gap
+    at: turn
+    flag: above
+    limit: 15
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: la diferencia entre los brazos
+    twin: side_shorter
+    title: "El tirón quedó desparejo"
+    trend: "El tirón se volvió más desparejo"
+    phrase: "la diferencia entre los brazos fue de"
+    cue: "Probá tirar con los dos brazos a la vez."
+  - id: short_pull
+    measure: elbow
+    at: turn
+    flag: above
+    limit: 85
+    grows: 8
+    title: "El tirón quedó corto"
+    trend: "El tirón se acortó"
+    phrase: "los codos llegaron abajo a"
+    cue: "Probá bajar la barra hasta el mismo punto en cada rep."
+  - id: lateral_lean
+    measure: lateral
+    at: turn
+    flag: above
+    limit: 10
+    grows: 8
+    title: "El torso se fue hacia un lado"
+    trend: "El torso se inclinó más hacia un lado"
+    phrase: "el torso se inclinó hacia un lado"
+    cue: "Probá mantener el torso centrado durante el tirón."

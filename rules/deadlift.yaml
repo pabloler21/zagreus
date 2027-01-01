@@ -1,0 +1,58 @@
+# Deadlift from the side. A set may start standing or with the bar on the floor.
+exercise: deadlift
+view: side
+rep_signal:
+  joint: hip
+  side: nearest
+  rep_starts_at: min
+first_phase: lifting
+phases: {lifting: Subida, lowering: Bajada}
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
+recognition:
+  family: posture
+  max_shoulder_width_ratio: 0.60
+  trunk_deg: [0, 100]
+  wrists: below
+  joint_deg:
+    hip: {rest: [30, 120], turn: [130, 180]}
+  # No ankle check: from the side the plates cover it.
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: hips_rise_first
+    measure: trunk
+    at: first_rise
+    flag: above
+    limit: 10
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: la inclinación extra del torso al empezar a subir
+    title: "La cadera subió antes que el torso"
+    trend: "La cadera se adelantó más"
+    phrase: "al empezar a subir, el torso se inclinó otros"
+    cue: "Probá subir la cadera y los hombros a la vez."
+  - id: incomplete_lockout
+    measure: hip
+    at: turn
+    flag: below
+    limit: 165
+    grows: 8
+    title: "El cierre quedó incompleto"
+    trend: "El cierre quedó menos completo"
+    phrase: "la cadera llegó arriba a"
+    cue: "Probá terminar cada rep con la cadera extendida."
+  - id: bar_away
+    measure: wrist_leg
+    at: first_max
+    flag: above
+    limit: 0.35
+    grows: 0.1
+    title: "La muñeca se alejó de la pierna"
+    trend: "La muñeca se alejó más de la pierna"
+    phrase: "la muñeca se separó de la pierna un"
+    cue: "Probá subir con las manos cerca de las piernas."

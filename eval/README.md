@@ -8,6 +8,16 @@ The `bench_*` cases come from `tests/bench_cases.py`, a two-link arm with prescr
 
 The `coach_*` cases come from `tests/coaching_cases.py`: even, fast, drifting, three-rep, paused and partly hidden sets for each exercise, plus values below, at and above each limit in `rules/coaching.yaml`. `coaching_labels.json` is derived from the generator's parameters, never from the engine. `coach_reference.json` pins the exact Python output so the Dart port must equal it. It is not a source of labels. Rebuild it with `uv run python -m tests.test_coaching_golden --reference` after an intended change, and check the labels first.
 
+The `cat_*` cases come from `tests/catalog_cases.py` and cover the 16 exercises: an even set, each fault in the whole set, each fault that grows, values just inside each limit, hidden points, cut recordings and a wrong view. Labels in `catalog_labels.json` come from the generator's parameters, never from the engine. Known limits: a deadlift set that starts and ends standing counts one rep less, and the wrist-to-leg limit has not been checked on people.
+
+## Open test clips
+
+`clips.json` lists one openly licensed clip for 13 of the 16 exercises, with its source, licence, interval and the reps counted by eye. Nine are public domain videos from DVIDS (US Marine Corps), three are AI-generated CC0 animations and one is a CC BY 3.0 video by FitnessScape. The appearance of U.S. Department of War visual information does not imply or constitute its endorsement. Several show a variant, such as a band, a cable or dumbbells. They check recognition and counting only, and were never used to set a limit.
+
+`uv run python -m eval.clips` downloads them to `out/clips`, verifies each hash and extracts the points. After that `uv run pytest tests/test_clips.py` counts every clip. Without them those tests are skipped, as in CI.
+
+With the exercise chosen, 12 clips match the count by eye. The shoulder press gives 2 of 3, because the elbows close as the last rep ends. Bench press, incline press and hip thrust have no usable clip and have only been tested on synthetic points.
+
 ## Optional pixel test
 
 Use a synthetic front-view shoulder press clip on local disk. The development check used the animated seated dumbbell press from [workout-free-videos](https://github.com/namnq/workout-free-videos). Keep the video and raw frame data outside version control.

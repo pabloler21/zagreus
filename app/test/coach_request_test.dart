@@ -4,12 +4,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zagreus/coach.dart';
 import 'package:zagreus/coaching.dart';
+import 'package:yaml/yaml.dart';
 import 'package:zagreus/provider.dart';
+import 'package:zagreus/rules.dart';
 import 'package:zagreus/session.dart';
 import 'package:zagreus/storage.dart';
 import 'package:zagreus/workout.dart';
 
 import 'capture_test.dart' show sample;
+import 'coach_simulation_test.dart' show demo;
 
 const Pattern grows = (
   id: 'deviation_grows',
@@ -30,7 +33,13 @@ const Pattern before = (
 
 Json coaching({List<Json>? patterns, int version = 1}) => {
   'version': version,
-  'reps': [const RepEvidence(repId: 1, loweringMs: 800).toJson()],
+  'reps': [
+    RepEvidence(
+      repId: 1,
+      loweringMs: 800,
+      faults: version == 1 ? const {} : const {'drift': null},
+    ).toJson(),
+  ],
   'patterns':
       patterns ??
       [
@@ -137,6 +146,13 @@ void main() {
       'side_gap_deg',
       'short_side',
       'torso_deg',
+      'phases',
+      'lifting',
+      'lowering',
+      'faults',
+      'flags',
+      'title',
+      'phrase',
     };
     void check(Object? value) {
       if (value is Map) {
@@ -145,6 +161,27 @@ void main() {
       } else if (value is List) {
         value.forEach(check);
       }
+    }
+
+    // A measured set: the only other keys are its card's fault ids.
+    for (final exercise in exercises) {
+      final data = demo(exercise);
+      for (final r in data['reps'] as List) {
+        expect((r as Json).remove('faults').keys, hasLength(3));
+      }
+      check(data);
+      expect(data.keys, [
+        'exercise',
+        'goal',
+        'phases',
+        'faults',
+        'reps',
+        'patterns',
+      ]);
+      for (final f in data['faults'] as List) {
+        expect((f as Map).keys, ['id', 'title', 'phrase']);
+      }
+      expect(jsonEncode(data), isNot(contains('score')));
     }
 
     for (final share in [false, true]) {
@@ -156,13 +193,85 @@ void main() {
       );
     }
     final closed = build(false);
-    expect(closed.keys, ['exercise', 'goal', 'reps', 'patterns']);
+    expect(closed.keys, [
+      'exercise',
+      'goal',
+      'phases',
+      'faults',
+      'reps',
+      'patterns',
+    ]);
+    // Without a card there is nothing to name.
+    expect(closed['faults'], isEmpty);
     expect(closed['goal'], 'muscle');
     expect(closed['patterns'], hasLength(1));
     final open = build(true);
     expect(open['load'], {'kg': 12.5, 'per_side': false});
     expect(open['previous_load'], {'kg': 10.0, 'per_side': true});
     expect((open['patterns'] as List).last['id'], 'previous_lowering');
+  });
+
+  test('only the faults the patterns talk about are named', () {
+    Map titles(Json data) => {
+      for (final f in data['faults'] as List) f['id']: f['title'],
+    };
+    // side_shorter and deviation_grows talk about the first fault; the second
+    // only got worse inside its limit, so it is not worded as committed.
+    expect(titles(demo('shoulder_press_front')), {
+      'uneven_extension': 'Los brazos terminaron desparejos',
+      'incomplete_extension': 'La extensión se acortó',
+    });
+    expect(demo('pulldown')['phases'], {
+      'lifting': 'Tirón',
+      'lowering': 'Vuelta',
+    });
+
+    // The side gap is pull_up's third fault, here even and never flagged.
+    final even = evaluate(
+      jsonDecode(File('../eval/golden/coach_pull_up.json').readAsStringSync()),
+      [File('../rules/pull_up.yaml').readAsStringSync()],
+      coaching: File('../rules/coaching.yaml').readAsStringSync(),
+      exercise: 'pull_up',
+    );
+    final reps = (even.coaching!.toJson()['reps'] as List).take(2).toList();
+    final data = coachRequest(
+      Report.parse({
+        ...even.raw,
+        'reps': (even.raw['reps'] as List).take(2).toList(),
+        'feedback': {
+          ...even.raw['feedback'] as Json,
+          'reps': (even.raw['feedback']['reps'] as List).take(2).toList(),
+          'total': 2,
+          'assessed': 2,
+        },
+        'coaching': {
+          'version': 2,
+          'reps': reps,
+          'patterns': [
+            {
+              'id': 'lowering_brief',
+              'reps': [1],
+              'side': null,
+              'from': null,
+              'to': 800,
+              'unit': 'ms',
+            },
+          ],
+        },
+      }),
+      change: (
+        id: 'previous_side_gap',
+        reps: const [],
+        side: null,
+        from: 20,
+        to: 0,
+        unit: 'deg',
+      ),
+      shareHistory: true,
+    );
+    expect(titles(data), {
+      'uneven_pull': 'la diferencia entre los brazos fue de',
+    });
   });
 
   test('the request takes the edited load', () async {
@@ -218,6 +327,7 @@ void main() {
       ).single.observation,
       'De 1,5 s a 0,8 s.',
     );
+    expect(formatAmount(0.42, 'ratio'), '42 % del largo del torso');
     expect(formatReps([4]), '4');
     expect(formatSide('right'), 'derecho');
   });
@@ -248,6 +358,50 @@ void main() {
     }
   });
 
+  test('only the compound ids of the request are evidence', () {
+    final data = demo('crunch');
+    Json cite(String id) => answer(evidence: id, observation: 'En {reps}.');
+    expect(validateCoach(data, cite('fault_always.hip_lift')), hasLength(1));
+    for (final id in [
+      'fault_always.short_range', // in the card, not in this set
+      'fault_some.hip_lift',
+      'fault_always.hip_lift.x',
+      'fault_always',
+      'hip_lift',
+    ]) {
+      expect(
+        () => validateCoach(data, cite(id)),
+        throwsFormatException,
+        reason: id,
+      );
+    }
+    // A fault_always has no `from`.
+    expect(
+      () => validateCoach(
+        data,
+        answer(evidence: 'fault_always.hip_lift', observation: '{desde}.'),
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('every card wording passes, and the prompt names every exercise', () {
+    final prompt = File('assets/coach/prompt.txt').readAsStringSync();
+    for (final exercise in exercises) {
+      expect(prompt, contains('$exercise ('));
+      final card = loadYaml(File('../rules/$exercise.yaml').readAsStringSync());
+      for (final fault in card['faults']) {
+        for (final key in ['title', 'trend', 'phrase', 'cue']) {
+          expect(
+            validateCoach(request([grows]), answer(suggestion: fault[key])),
+            hasLength(1),
+            reason: '$exercise ${fault[key]}',
+          );
+        }
+      }
+    }
+  });
+
   test('anything unverified is rejected', () {
     for (final text in [
       '',
@@ -274,6 +428,14 @@ void main() {
       'Tu tecnica es correcta.',
       'La técnica se ve muy buena.',
       'Impecable técnica.',
+      'Probá cuidar la espalda baja para prevenir molestias.',
+      'Así protegés la zona lumbar y evitás un tirón muscular.',
+      'Bajá el riesgo de una contractura.',
+      'Consultá a un kinesiólogo.',
+      'La forma es correcta, seguí así.',
+      'La ejecución fue muy buena.',
+      'Lo hiciste perfecto.',
+      'Hiciste bien el movimiento.',
       '{reps} segundos.',
       '{reps} kilos.',
       '{hasta} kilos.',
@@ -430,14 +592,14 @@ void main() {
     final history = History();
     final current = entry(10, id: 'now', described: coaching());
     for (final e in [
-      entry(5, id: 'wanted', described: coaching()),
+      // Sets measured by an older version still compare.
+      entry(5, id: 'wanted', described: coaching(version: 2)),
       entry(3, id: 'older', described: coaching()),
       current,
       entry(11, id: 'newer', described: coaching()),
       entry(9, id: 'manual', manual: true, described: coaching()),
       entry(9, id: 'other', exercise: 'squat_side', described: coaching()),
       entry(9, id: 'unmeasured'),
-      entry(9, id: 'version', described: coaching(version: 2)),
     ]) {
       await history.save(e);
     }

@@ -117,9 +117,7 @@ class PoseTrack {
 class Skeleton extends CustomPainter {
   final PoseTrack track;
   final int time;
-  final String side;
-  final bool leg;
-  Skeleton(this.track, this.time, this.side, {this.leg = false});
+  Skeleton(this.track, this.time);
   static const links = [
     (11, 12),
     (11, 13),
@@ -141,36 +139,21 @@ class Skeleton extends CustomPainter {
     final frame = track.at(time);
     if (frame == null) return;
     final box = track.bounds(size);
-    final pen = Paint()..color = const Color(0xfff4f4f1);
+    final pen = Paint()
+      ..color = const Color(0xfff4f4f1)
+      ..strokeWidth = 2;
     canvas.save();
     canvas.clipRect(box);
     for (final (a, b) in links) {
       final start = frame[a - 11], end = frame[b - 11];
       if (start == null || end == null) continue;
-      final highlight =
-          (leg ? b >= 25 && b <= 28 : b >= 13 && b <= 16) &&
-          (side == 'both' || (a.isOdd ? 'left' : 'right') == side);
-      pen.strokeWidth = highlight ? 4 : 2;
-      final p = track.project(start, box), q = track.project(end, box);
-      canvas.drawLine(p, q, pen);
-      if (highlight) {
-        for (final point in [p, q]) {
-          canvas.drawRect(
-            Rect.fromCenter(center: point, width: 8, height: 8),
-            pen,
-          );
-        }
-      }
+      canvas.drawLine(track.project(start, box), track.project(end, box), pen);
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(Skeleton old) =>
-      old.track != track ||
-      old.time != time ||
-      old.side != side ||
-      old.leg != leg;
+  bool shouldRepaint(Skeleton old) => old.track != track || old.time != time;
 }
 
 /// Descent is thin and dashed, ascent thick and solid.

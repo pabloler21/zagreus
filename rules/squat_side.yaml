@@ -2,24 +2,54 @@
 exercise: squat_side
 view: side
 rep_signal:
-  angle: knee
+  joint: knee
   side: nearest
   rep_starts_at: max
+first_phase: lowering
+phases: {lifting: Subida, lowering: Bajada}
 signal:
-  max_speed_deg_s: 700
-  min_visibility: 0.5
-  max_gap_ms: 300
-  smooth_window_ms: 200
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
 reps:
-  min_amplitude_deg: 40
+  min_amplitude_deg: 40   # turn back needed to confirm a peak or valley
   min_rep_ms: 600
 recognition:
+  family: squat
   max_shoulder_width_ratio: 0.65
   min_hip_drop_ratio: 0.15
   max_ankle_travel_ratio: 0.2
-experiment:
-  id: short_squat
-  threshold_deg: 115
-  penalty_per_deg: 0.1
-  max_penalty: 4
-  cue: "Revisá el recorrido de la sentadilla de costado y comparalo con tu objetivo para la serie."
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: short_squat
+    measure: knee
+    at: turn
+    flag: above
+    limit: 115
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: el ángulo de la rodilla abajo
+    title: "La sentadilla quedó corta"
+    trend: "La sentadilla quedó menos profunda"
+    phrase: "la rodilla llegó abajo a"
+    cue: "Revisá el recorrido de la sentadilla de costado y comparalo con tu objetivo para la serie."
+  - id: torso_lean
+    measure: trunk
+    at: turn
+    flag: above
+    limit: 50
+    grows: 8
+    title: "El torso se inclinó mucho"
+    trend: "El torso se inclinó más"
+    phrase: "el torso llegó abajo con una inclinación de"
+    cue: "Probá mantener el pecho más alto al bajar."
+  - id: incomplete_rise
+    measure: knee
+    at: rest_min
+    flag: below
+    limit: 160
+    grows: 8
+    title: "La subida quedó incompleta"
+    trend: "La subida quedó menos completa"
+    phrase: "la rodilla llegó arriba a"
+    cue: "Probá terminar cada rep con la rodilla extendida."

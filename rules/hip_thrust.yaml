@@ -1,0 +1,57 @@
+# Hip thrust from the side, upper back on the bench.
+exercise: hip_thrust
+view: side
+rep_signal:
+  joint: hip
+  side: nearest
+  rep_starts_at: min
+first_phase: lifting
+phases: {lifting: Subida, lowering: Bajada}
+signal:
+  max_speed_deg_s: 700    # split discontinuous tracking before smoothing
+  min_visibility: 0.5     # landmarks below this are gaps
+  max_gap_ms: 300         # longer gaps split the signal; a rep never spans one
+  smooth_window_ms: 200   # centred moving average, by time
+reps:
+  min_amplitude_deg: 25   # turn back needed to confirm a peak or valley
+  min_rep_ms: 600
+recognition:
+  family: posture
+  max_shoulder_width_ratio: 0.60
+  trunk_deg: [25, 115]
+  joint_deg:
+    hip: {rest: [50, 150], turn: [135, 180]}
+  max_ankle_travel_ratio: 0.2
+# Development hypotheses. Only the first fault scores.
+faults:
+  - id: incomplete_extension
+    measure: hip
+    at: turn
+    flag: below
+    limit: 160
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
+    noun: el ángulo de la cadera arriba
+    title: "La cadera no terminó de extenderse"
+    trend: "La extensión de la cadera se acortó"
+    phrase: "la cadera llegó arriba a"
+    cue: "Probá subir hasta alinear hombros, cadera y rodillas."
+  - id: short_range
+    measure: hip
+    at: change
+    flag: below
+    limit: 45
+    grows: 8
+    title: "El recorrido quedó corto"
+    trend: "El recorrido de la cadera se acortó"
+    phrase: "el recorrido de la cadera fue de"
+    cue: "Probá bajar más la cadera antes de volver a subir."
+  - id: foot_position
+    measure: knee
+    at: turn
+    flag: outside
+    limit: [75, 110]
+    grows: 8
+    title: "Los pies quedaron lejos o cerca"
+    trend: "La posición de los pies se alejó del rango"
+    phrase: "la rodilla llegó arriba a"
+    cue: "Probá ubicar los pies para que la rodilla quede cerca de un ángulo recto arriba."

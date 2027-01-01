@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'catalog.dart';
 import 'coach.dart';
 import 'coaching.dart';
 import 'coaching_text.dart';
@@ -51,28 +52,37 @@ class Result extends StatelessWidget {
     final flags = localAdvice(report);
     final count = report.reps.length;
     final simulation = path.isEmpty;
-    final bench = report.exercise == 'bench_side';
+    // The lying presses score the wrist's return, with their own evidence.
+    final bench = report.family == 'lying_press';
     final assessed = report.reps.where((r) => r.score != null).length;
     final unassessed = count - assessed;
     final coaching = report.coaching;
+    final first = report.faults.firstOrNull;
+    // Findings about the scored fault already carry their reps and advice.
+    final repeats = {
+      if (first != null) ...[
+        'deviation_grows',
+        'fault_always.${first.id}',
+        'fault_some.${first.id}',
+        ?first.twin,
+      ] else
+        'deviation_grows',
+    };
     final covered = {
       for (final p in coaching?.patterns ?? const <Pattern>[])
-        if (p.id == 'side_shorter' || p.id == 'deviation_grows') ...p.reps,
+        if (repeats.contains(p.id)) ...p.reps,
     };
     final cards = flags.where((r) => !covered.contains(r.number)).toList();
     // "Steady" next to a flagged rep would read as a contradiction.
     final feedback = coaching == null
         ? const <({String title, String body})>[]
-        : localFeedback(
-            report.exercise!,
-            coaching,
-            previous: previous,
-            flagged: flags.isNotEmpty,
-          );
+        : localFeedback(report, previous: previous, flagged: flags.isNotEmpty);
+    final marked =
+        flags.isNotEmpty ||
+        (coaching?.reps.any((r) => r.flags.isNotEmpty) ?? false);
     // A lone "steady" is no evidence for the coach when a rep is flagged.
     final consultable =
-        coaching?.patterns.any((p) => flags.isEmpty || p.id != 'steady') ??
-        false;
+        coaching?.patterns.any((p) => !marked || p.id != 'steady') ?? false;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
@@ -80,9 +90,14 @@ class Result extends StatelessWidget {
           const Text('SIMULACIÓN   /   SIN GUARDAR', style: mono),
           gap,
         ],
-        Text(
-          exerciseTitle(report.exercise),
-          style: heading.copyWith(fontSize: 38),
+        FutureBuilder(
+          future: loadCatalog(),
+          builder: (context, catalog) => Text(
+            report.exercise == null
+                ? 'Serie sin identificar'
+                : catalog.data?[report.exercise]?.name ?? '',
+            style: heading.copyWith(fontSize: 38),
+          ),
         ),
         const SizedBox(height: 12),
         if (report.exercise == null) ...[
@@ -118,17 +133,17 @@ class Result extends StatelessWidget {
           Text(
             bench
                 ? 'Retorno de la muñeca'
-                : 'Evaluamos ${_measurement(report.exercise)}.',
+                : 'Evaluamos ${report.noun.isEmpty ? 'una señal de técnica' : report.noun}.',
             style: const TextStyle(fontSize: 15, height: 1.35, color: ink),
           ),
           const SizedBox(height: 8),
-          if (bench) ...[
+          if (bench || unassessed > 0) ...[
             Text(
               '$assessed de $count ${count == 1 ? "repetición evaluada" : "repeticiones evaluadas"}',
               style: mono,
             ),
             const SizedBox(height: 8),
-            if (unassessed > 0)
+            if (bench && unassessed > 0)
               Text(
                 '${unassessed == 1 ? "1 repetición quedó" : "$unassessed repeticiones quedaron"} sin nota porque no se ve el inicio o el final.',
                 style: const TextStyle(color: muted, height: 1.35),
@@ -168,7 +183,7 @@ class Result extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      _errorTitle(r.error),
+                      _title(r.error!),
                       style: TextStyle(
                         color: r == cards.first ? ground : ink,
                         fontSize: 17,
@@ -249,43 +264,7 @@ class Result extends StatelessWidget {
               ),
             ],
           ),
-          for (final r in report.reps) ...[
-            const Divider(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${two(r.number)}${r.error == null ? '' : '  ◆'}',
-                    style: mono.copyWith(color: ink),
-                  ),
-                ),
-                Expanded(
-                  flex: bench ? 2 : 1,
-                  child: Text(
-                    bench ? _interval(r) : timestamp(r.time),
-                    style: mono,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    r.score?.toStringAsFixed(1) ?? '—',
-                    textAlign: TextAlign.right,
-                    style: mono.copyWith(color: ink),
-                  ),
-                ),
-              ],
-            ),
-            if (bench || coaching != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                [
-                  if (bench) _evidence(r, measured: coaching != null),
-                  if (coaching != null) _measured(coaching.reps[r.number - 1]),
-                ].join('\n'),
-                style: const TextStyle(color: muted),
-              ),
-            ],
-          ],
+          for (final r in report.reps) ..._repRows(r, bench),
         ],
         if (tempo != null) ...[
           gap,
@@ -317,6 +296,62 @@ class Result extends StatelessWidget {
     );
   }
 
+  String _title(String id) =>
+      report.faults.where((f) => f.id == id).firstOrNull?.title ??
+      'Medición fuera del límite';
+
+  List<Widget> _repRows(Rep r, bool bench) {
+    final evidence = report.coaching?.reps[r.number - 1];
+    // Only the card's first fault lowers the score; the others are marked too.
+    final marks = [
+      if (r.error case final id?) _title(id),
+      for (final id in evidence?.flags ?? const <String>[])
+        if (id != report.faults.firstOrNull?.id)
+          '${_title(id)} · no baja la nota',
+    ];
+    return [
+      const Divider(height: 16),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${two(r.number)}${marks.isEmpty ? '' : '  ◆'}',
+              semanticsLabel: marks.isEmpty
+                  ? null
+                  : '${two(r.number)}, con marca',
+              style: mono.copyWith(color: ink),
+            ),
+          ),
+          Expanded(
+            flex: bench ? 2 : 1,
+            child: Text(bench ? _interval(r) : timestamp(r.time), style: mono),
+          ),
+          Expanded(
+            child: Text(
+              r.score?.toStringAsFixed(1) ?? '—',
+              textAlign: TextAlign.right,
+              style: mono.copyWith(color: ink),
+            ),
+          ),
+        ],
+      ),
+      if (marks.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Text(marks.join('\n'), style: const TextStyle(color: ink)),
+      ],
+      if (bench || evidence != null) ...[
+        const SizedBox(height: 4),
+        Text(
+          [
+            if (bench) _evidence(r, measured: evidence != null),
+            if (evidence != null) _measured(evidence),
+          ].join('\n'),
+          style: const TextStyle(color: muted),
+        ),
+      ],
+    ];
+  }
+
   static Widget _metric(String value, String label) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -346,9 +381,11 @@ class Result extends StatelessWidget {
     ),
   );
 
-  static String _measured(RepEvidence r) {
+  String _measured(RepEvidence r) {
     String show(num? v, String unit) => v == null ? '—' : formatAmount(v, unit);
-    return 'Bajada ${show(r.loweringMs, 'ms')} · Subida ${show(r.liftingMs, 'ms')} · Recorrido ${show(r.rangeDeg, 'deg')}';
+    final down = report.phases['lowering'] ?? 'Bajada';
+    final up = report.phases['lifting'] ?? 'Subida';
+    return '$down ${show(r.loweringMs, 'ms')} · $up ${show(r.liftingMs, 'ms')} · Recorrido ${show(r.rangeDeg, 'deg')}';
   }
 
   /// [measured] sets already show times and range from their measurements.
@@ -364,20 +401,6 @@ class Result extends StatelessWidget {
       ],
     ].join('\n');
   }
-
-  static String _measurement(String? exercise) => switch (exercise) {
-    'curl_side' => 'el desplazamiento del brazo durante el curl',
-    'squat_side' => 'el recorrido de la sentadilla',
-    'shoulder_press_front' => 'la diferencia de extensión entre brazos',
-    _ => 'una señal de técnica',
-  };
-
-  static String _errorTitle(String? error) => switch (error) {
-    'upper_arm_drift' => 'El brazo se desplazó',
-    'short_squat' => 'El recorrido fue corto',
-    'bench_return_drift' => 'La muñeca terminó en otra posición',
-    _ => 'La extensión fue desigual',
-  };
 }
 
 final _label = RegExp(
