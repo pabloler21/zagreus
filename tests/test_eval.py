@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+import analysis.__main__
 from analysis.__main__ import main
 from eval.metrics import evaluate, read_labels, summary
 
@@ -78,7 +79,9 @@ def test_unknown_technique_is_not_clean(tmp_path):
     assert "n/a n/a 0" in summary(counts, metrics)
 
 
-def test_synthetic_bench_coverage_and_recall(tmp_path):
+def test_synthetic_bench_coverage_and_recall(tmp_path, monkeypatch):
+    legacy = ("curl_side", "shoulder_press_front", "squat_side", "bench_side")
+    monkeypatch.setattr(analysis.__main__, "EXERCISES", legacy)
     # The generator moves the wrist by 20 degrees before masking the high in
     # bench_unscored. The reference knows the drift. The report can count the
     # cycle but cannot assess it, so this positive is missed in end-to-end recall.

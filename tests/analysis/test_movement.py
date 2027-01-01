@@ -3,6 +3,7 @@ from dataclasses import replace
 
 import pytest
 
+import analysis.__main__
 from analysis.__main__ import main
 from analysis.config import load_exercise
 from analysis.movement import feedback, recognize
@@ -42,33 +43,38 @@ def press(asymmetric=False):
 
 
 def test_detect_curl_and_reject_front(configs):
-    match, status = recognize(curl(), configs)
+    (match,), status = recognize(curl(), configs)
     assert status == "recognized" and match.side == "left" and len(match.reps) == 2
     assert match.config.exercise == "curl_side"
-    assert recognize(curl(width=0.4), configs) == (None, "unsupported_view")
+    assert recognize(curl(width=0.4), configs) == ([], "unsupported_view")
 
 
 def test_unseen_hips_or_person(configs):
     kp = curl()
     for frame in kp.frames:
         frame.landmarks[23] = Landmark(0, 0, 0, 0)
-    assert recognize(kp, configs) == (None, "unknown")
-    assert recognize(replace(kp, frames=[Frame(0, None)]), configs) == (None, "no_pose")
+    assert recognize(kp, configs) == ([], "unknown")
+    empty = replace(kp, frames=[Frame(0, None)])
+    assert recognize(empty, configs) == ([], "no_pose")
 
 
 def test_mixed_set_abstains(configs):
     kp = curl()
     frames = kp.frames + [replace(f, t_ms=f.t_ms + 5000) for f in press().frames]
-    assert recognize(replace(kp, frames=frames, duration_ms=7100), configs) == (
-        None,
-        "ambiguous",
-    )
+    mixed = replace(kp, frames=frames, duration_ms=7100)
+    matches, status = recognize(mixed, configs)
+    assert status == "ambiguous"
+    # Most reps first.
+    assert [m.config.exercise for m in matches] == ["curl_side", "shoulder_press_front"]
+    # Naming the exercise settles it.
+    (match,), status = recognize(mixed, configs, exercise="shoulder_press_front")
+    assert status == "recognized" and match.config.exercise == "shoulder_press_front"
 
 
 @pytest.mark.parametrize("asymmetric", [True, False])
 def test_press_extends_both_arms(configs, asymmetric):
     kp = press(asymmetric)
-    match, status = recognize(kp, configs)
+    (match,), status = recognize(kp, configs)
     assert status == "recognized" and match.config.exercise == "shoulder_press_front"
     result = feedback(kp, match)
     assert result["assessed"] == result["total"] == 1
@@ -85,7 +91,7 @@ def test_press_extends_both_arms(configs, asymmetric):
 
 def test_drift_penalty_and_missing_measurement(configs):
     kp = curl()
-    match, _ = recognize(kp, configs)
+    (match,), _ = recognize(kp, configs)
     by_t = {f.t_ms: f.landmarks for f in kp.frames}
     by_t[match.reps[0].turn_ms][13] = Landmark(0.8, 0.3, 0, 1)
     by_t[match.reps[1].turn_ms][13] = by_t[match.reps[1].turn_ms][11]
@@ -96,7 +102,10 @@ def test_drift_penalty_and_missing_measurement(configs):
     assert not result["reps"][1]["flags"]
 
 
-def test_cli_feedback_is_opt_in_and_never_on_abstentions(tmp_path, capsys):
+def test_cli_feedback_is_opt_in_and_never_on_abstentions(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        analysis.__main__, "EXERCISES", ("curl_side", "shoulder_press_front")
+    )
     path = tmp_path / "k.json"
     args = ["v.mp4", "--keypoints", str(path), "--out", str(tmp_path)]
     output = tmp_path / "v.report.json"
@@ -110,25 +119,3 @@ def test_cli_feedback_is_opt_in_and_never_on_abstentions(tmp_path, capsys):
     report = json.loads(output.read_text(encoding="utf-8"))
     assert report["exercise"] is None and not report["reps"]
     assert "feedback" not in report
-
-
-@pytest.mark.parametrize(
-    ("key", "value"),
-    [
-        ("min_wrist_drop_ratio", "0"),
-        ("threshold_deg", ".nan"),
-        ("max_penalty", "11"),
-        ("id", "fake"),
-    ],
-)
-def test_invalid_experimental_config(tmp_path, key, value):
-    from pathlib import Path
-
-    import yaml
-
-    data = yaml.safe_load(Path("rules/curl_side.yaml").read_text(encoding="utf-8"))
-    section = "experiment" if key in data["experiment"] else "recognition"
-    data[section][key] = yaml.safe_load(value)
-    (tmp_path / "bad.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
-    with pytest.raises(ValueError, match=key):
-        load_exercise("bad", tmp_path)

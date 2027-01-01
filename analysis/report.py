@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from analysis import bench
 from analysis.reps import count_reps
-from analysis.series import ARM, LEG, joint_series, pick_side, smooth, split_and_fill
+from analysis.series import JOINTS, joint_series, pick_side, smooth, split_and_fill
 
 if TYPE_CHECKING:
     from analysis.config import ExerciseConfig
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 def detect_cycles(kp: Keypoints, cfg: ExerciseConfig) -> tuple[str, list[Rep]]:
     """Detect candidate joint cycles before checking movement and view."""
-    joints = LEG if cfg.angle == "knee" else ARM
+    joints = JOINTS[cfg.joint]
     side = pick_side(kp, joints) if cfg.side == "nearest" else "both"
     series = joint_series(kp, side, cfg.min_visibility, joints)
     segments = [
@@ -33,7 +33,7 @@ def detect_cycles(kp: Keypoints, cfg: ExerciseConfig) -> tuple[str, list[Rep]]:
 def analyze(kp: Keypoints, cfg: ExerciseConfig) -> tuple[str, list[Rep]]:
     """Keep the legacy angle-only baseline for the original explicit profiles."""
     side, reps = detect_cycles(kp, cfg)
-    if cfg.exercise == "bench_side":
+    if cfg.family == "lying_press":
         reps, _ = bench.select(kp, side, reps, cfg)
     return side, reps
 

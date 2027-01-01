@@ -1,70 +1,18 @@
-"""Side bench recognition and return measurements from raw pixel observations."""
+"""Side bench (lying press) recognition from raw pixel observations."""
 
 from __future__ import annotations
 
 import math
-from bisect import bisect_left, bisect_right
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from analysis.series import ARM, LEG, angle_deg
+from analysis.measures import Observation, bounds, observations
 
 if TYPE_CHECKING:
     from analysis.config import ExerciseConfig
     from analysis.pose import Keypoints
     from analysis.reps import Rep
-
-Pixel = tuple[float, float]
-
-
-@dataclass(frozen=True)
-class Observation:
-    t_ms: int
-    shoulder: Pixel | None
-    hip: Pixel | None
-    opposite: Pixel | None
-    elbow: Pixel | None
-    wrist: Pixel | None
-    angle: float | None
-
-    @property
-    def complete(self) -> bool:
-        return self.angle is not None and self.hip is not None
-
-
-def observations(kp: Keypoints, side: str, minimum: float) -> list[Observation]:
-    """Keep the same arm throughout, even where only the other arm is visible."""
-    shoulder, elbow, wrist = ARM[side]
-    hip = LEG[side][0]
-    opposite = ARM["right" if side == "left" else "left"][0]
-
-    def pixel(points, index: int) -> Pixel | None:
-        if not points or index >= len(points):
-            return None
-        point = points[index]
-        xy = point.x * kp.width, point.y * kp.height
-        if point.visibility >= minimum and all(map(math.isfinite, xy)):
-            return xy
-        return None
-
-    track = []
-    for frame in kp.frames:
-        s, h, o, e, w = (
-            pixel(frame.landmarks, i) for i in (shoulder, hip, opposite, elbow, wrist)
-        )
-        angle = angle_deg(s, e, w) if s and e and w else None
-        track.append(Observation(frame.t_ms, s, h, o, e, w, angle))
-    return track
-
-
-def _bounds(track: list[Observation], rep: Rep) -> tuple[int, int]:
-    def time(p: Observation) -> int:
-        return p.t_ms
-
-    first = bisect_left(track, rep.start_ms, key=time)
-    last = bisect_right(track, rep.end_ms, key=time) - 1
-    return first, last
 
 
 def _match(
@@ -136,48 +84,10 @@ def select(
     accepted = []
     candidate = False
     for rep in reps:
-        first, last = _bounds(track, rep)
+        first, last = bounds(track, rep)
         motion, view = _match(track[first : last + 1], rep, cfg)
         if motion:
             candidate = True
             if view:
                 accepted.append(replace(rep, n=len(accepted) + 1))
     return accepted, candidate
-
-
-def measure(
-    track: list[Observation], rep: Rep, cfg: ExerciseConfig
-) -> tuple[float | None, float | None]:
-    """Return angular drift and observed elbow range, independently of scoring."""
-    first, last = _bounds(track, rep)
-    angles = [p.angle for p in track[first : last + 1] if p.angle is not None]
-    rom = round(max(angles) - min(angles), 1) if len(angles) >= 2 else None
-    if (
-        first >= last
-        or track[first].t_ms != rep.start_ms
-        or track[last].t_ms != rep.end_ms
-    ):
-        return None, rom
-
-    def vector(index: int) -> Pixel | None:
-        p = track[index]
-        # Smoothing or trimming a gap can move a hidden peak onto its visible
-        # neighbour. Neither that substitute nor an interpolated peak is evidence.
-        if not p.complete or p.angle < cfg.recognition["min_top_angle_deg"]:
-            return None
-        for neighbour in track[max(0, index - 1) : index + 2]:
-            if (
-                not neighbour.complete
-                and abs(neighbour.t_ms - p.t_ms) <= cfg.max_gap_ms
-            ):
-                return None
-        if p.wrist == p.shoulder:
-            return None
-        return p.wrist[0] - p.shoulder[0], p.wrist[1] - p.shoulder[1]
-
-    u, v = vector(first), vector(last)
-    if not u or not v:
-        return None, rom
-    cross = u[0] * v[1] - u[1] * v[0]
-    dot = u[0] * v[0] + u[1] * v[1]
-    return math.degrees(math.atan2(abs(cross), dot)), rom

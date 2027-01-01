@@ -3,6 +3,7 @@
 import json
 from dataclasses import replace
 
+import analysis.__main__
 from analysis.__main__ import main
 from analysis.config import load_exercise
 from analysis.pose import save_keypoints
@@ -10,8 +11,10 @@ from eval.metrics import evaluate, read_labels, summary
 from tests.analysis.test_simulated_sets import EXERCISES, simulate
 
 
-def test_simulated_batch(tmp_path):
-    rules = {name: load_exercise(name).experiment.id for name in EXERCISES}
+def test_simulated_batch(tmp_path, monkeypatch):
+    legacy = ("curl_side", "shoulder_press_front", "squat_side", "bench_side")
+    monkeypatch.setattr(analysis.__main__, "EXERCISES", legacy)
+    rules = {name: load_exercise(name).faults[0].id for name in EXERCISES}
     rows = ["video,exercise,start_ms,end_ms,errors"]
 
     def run(kp, stem):

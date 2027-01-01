@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import analysis.__main__
 from analysis.__main__ import main
 from analysis.config import load_exercise
 from analysis.movement import recognize
@@ -16,6 +17,13 @@ from tests.bench_cases import bench_cases
 
 GOLDEN = Path("eval/golden")
 CASES = json.loads((GOLDEN / "labels.json").read_text())["cases"]
+# labels.json describes the four original cards.
+LEGACY = ("curl_side", "shoulder_press_front", "squat_side", "bench_side")
+
+
+@pytest.fixture(autouse=True)
+def legacy_cards(monkeypatch):
+    monkeypatch.setattr(analysis.__main__, "EXERCISES", LEGACY)
 
 
 def squat(side=0, width=0.04, travel=0):
@@ -83,7 +91,7 @@ def generate():
 def test_bench_is_not_a_shoulder_press():
     profiles = ("curl_side", "shoulder_press_front", "squat_side")
     kp = load_keypoints(GOLDEN / "bench_side.json")
-    assert recognize(kp, [load_exercise(n) for n in profiles]) == (None, "unknown")
+    assert recognize(kp, [load_exercise(n) for n in profiles]) == ([], "unknown")
 
 
 def test_bench_fixtures_are_reproducible(tmp_path):
@@ -140,7 +148,7 @@ def test_golden(name, tmp_path):
         if excess is not None:
             (flag,) = rep["flags"]
             assert flag["excess_deg"] == excess
-            assert flag["cue"] == config.experiment.cue
+            assert flag["cue"] == config.faults[0].cue
         else:
             assert rep["flags"] == []
 
