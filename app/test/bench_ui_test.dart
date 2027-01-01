@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zagreus/history.dart';
@@ -111,6 +112,16 @@ class BenchAnalysis implements Analyzer {
   }
 }
 
+/// Assets over 50 kB are decoded on another isolate, which fake time never runs.
+Future<void> until(WidgetTester t, Finder finder) async {
+  for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await t.pump();
+  }
+}
+
 Future<void> tap(WidgetTester t, String text) async {
   final target = find.text(text);
   if (target.evaluate().isEmpty) {
@@ -137,6 +148,8 @@ void main() {
   late History history;
   late BenchAnalysis analysis;
   setUp(() {
+    // A load left pending by fake time would stay cached for the next test.
+    rootBundle.clear();
     history = History();
     analysis = BenchAnalysis();
   });
@@ -217,7 +230,7 @@ void main() {
     await tap(t, 'Ejercicios');
     await tap(t, group);
     await tap(t, name);
-    await tap(t, 'Grabar este ejercicio');
+    await tap(t, 'Abrir cámara');
   }
 
   testWidgets('bench chosen in the catalog is saved without a question', (

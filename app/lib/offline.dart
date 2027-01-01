@@ -18,6 +18,14 @@ Future<String> _coachingSource() =>
 /// Coaching limits, as comparePrevious takes them.
 Future<Map> loadCoaching() async => loadYaml(await _coachingSource()) as Map;
 
+/// The three things the card of [exercise] looks at, worded to read before.
+Future<List<String>> loadTips(String exercise) async {
+  final card = loadYaml(
+    await rootBundle.loadString('assets/local/$exercise.yaml'),
+  ) as Map;
+  return [for (final fault in card['faults'] as List) fault['tip'] as String];
+}
+
 /// A demo is evaluated as the exercise it simulates: [exercise], or the one its
 /// key starts with (`coach_<exercise>` and the older keys).
 Future<Report> example(String key, {String? exercise}) async {

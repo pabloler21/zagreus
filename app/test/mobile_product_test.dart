@@ -105,8 +105,8 @@ void main() {
       await tap(t, 'Ejercicios');
       await tap(t, 'Pecho');
       await tap(t, 'Press de banca');
-      expect(find.text('Grabar este ejercicio'), findsOneWidget);
-      await tap(t, 'Registrar serie manual');
+      expect(find.text('Abrir cámara'), findsOneWidget);
+      await tap(t, 'Registrar serie a mano');
       await t.enterText(find.byType(TextField).first, '0');
       await tap(t, 'Guardar serie');
       expect(await history.all(), isEmpty);
@@ -120,8 +120,11 @@ void main() {
       expect(entry.manual, isTrue);
       expect(Entry.parse(entry.toJson()).load, (kg: 12.5, perSide: true));
       expect(camera.starts, 0);
-      await t.binding.handlePopRoute();
-      await t.pumpAndSettle();
+      // Card, list, home.
+      for (var i = 0; i < 2; i++) {
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+      }
       await t.scrollUntilVisible(find.text('Historial'), -150);
       await tap(t, 'Historial');
       expect(find.text('Registro manual · Sin nota'), findsOneWidget);
@@ -139,7 +142,7 @@ void main() {
     await tap(t, 'Ejercicios');
     await tap(t, 'Hombros');
     await tap(t, 'Press de hombros');
-    await tap(t, 'Grabar este ejercicio');
+    await tap(t, 'Abrir cámara');
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
     expect(find.textContaining('no coincide'), findsOneWidget);

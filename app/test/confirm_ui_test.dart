@@ -201,7 +201,7 @@ void main() {
     await tap(t, 'Ejercicios');
     await tap(t, 'Espalda');
     await tap(t, 'Dominadas');
-    await tap(t, 'Grabar este ejercicio');
+    await tap(t, 'Abrir cámara');
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
     final pull = catalog['pull_up']!;

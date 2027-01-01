@@ -82,7 +82,9 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   Future<void> catalog() async {
     final choice = await Navigator.push<Choice>(
       context,
-      MaterialPageRoute(builder: (_) => CatalogPage(history)),
+      MaterialPageRoute(
+        builder: (_) => CatalogPage(history, coach: widget.coach),
+      ),
     );
     if (!mounted || choice == null) return;
     expected = choice.exercise;

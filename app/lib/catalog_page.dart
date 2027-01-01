@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
+import 'exercise_page.dart';
 import 'marks.dart';
-import 'set_editor.dart';
+import 'provider.dart';
+import 'result.dart';
 import 'style.dart';
 import 'workout.dart';
 
@@ -112,7 +114,8 @@ class _ExerciseGroupsState extends State<ExerciseGroups> {
 
 class CatalogPage extends StatefulWidget {
   final History history;
-  const CatalogPage(this.history, {super.key});
+  final CoachRequest coach;
+  const CatalogPage(this.history, {this.coach = requestCoach, super.key});
   @override
   State<CatalogPage> createState() => _CatalogPageState();
 }
@@ -135,72 +138,18 @@ class _CatalogPageState extends State<CatalogPage> {
   }
 
   Future<void> details(Exercise exercise) async {
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '${exercise.group}   /   Experimental'.toUpperCase(),
-                style: mono,
-              ),
-              gap,
-              Text(exercise.name, style: heading.copyWith(fontSize: 38)),
-              gap,
-              Text(
-                '${exercise.pattern} · ${exercise.view}',
-                style: const TextStyle(fontSize: 17),
-              ),
-              const SizedBox(height: 8),
-              Text(exercise.guide, style: const TextStyle(height: 1.4)),
-              gap,
-              const Divider(),
-              gap,
-              Text(
-                'La medición es experimental. El ejercicio se verifica al terminar la grabación.',
-                style: const TextStyle(color: muted, height: 1.4),
-              ),
-              gap,
-              FilledButton(
-                onPressed: () => Navigator.pop(context, 'capture'),
-                child: const Text('Grabar este ejercicio'),
-              ),
-              gap,
-              OutlinedButton(
-                onPressed: () => Navigator.pop(context, 'manual'),
-                child: const Text('Registrar serie manual'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Volver al catálogo'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (!mounted || action == null) return;
-    if (action == 'capture') {
-      Navigator.pop<Choice>(context, (exercise: exercise));
-      return;
-    }
-    final saved = await Navigator.push<bool>(
+    await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => SetEditor(widget.history, exercise.id, exercise.name),
+        builder: (_) =>
+            ExercisePage(widget.history, exercise, coach: widget.coach),
       ),
     );
-    if (mounted && saved == true) {
+    // A set written down on the card changes the recents.
+    if (mounted) {
       setState(() {
         content = load();
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Serie guardada en el historial.')),
-      );
     }
   }
 
