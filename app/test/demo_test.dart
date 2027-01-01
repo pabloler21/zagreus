@@ -58,10 +58,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byTooltip('Ajustes'), -150);
-    await tester.ensureVisible(find.byTooltip('Ajustes'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
     expect(find.text('Ajustes del coach'), findsOneWidget);
     expect(find.text('Sincronizar'), findsNothing);

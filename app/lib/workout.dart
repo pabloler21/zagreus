@@ -36,6 +36,11 @@ class Profile {
 
 enum Goal { strength, muscle, technique }
 
+/// 75 or 12,5, never 75.0.
+String decimalText(double? value) =>
+    value?.toString().replaceFirst(RegExp(r'\.0$'), '').replaceAll('.', ',') ??
+    '';
+
 typedef Load = ({double kg, bool perSide});
 typedef Interval = ({int start, int turn, int end});
 
@@ -55,8 +60,7 @@ class Entry {
   /// "75 kg" or "12,5 kg por lado".
   String? get loadText {
     if (load == null) return null;
-    final kg = '${load!.kg}'.replaceFirst(RegExp(r'\.0$'), '');
-    return '${kg.replaceAll('.', ',')} kg${load!.perSide ? ' por lado' : ''}';
+    return '${decimalText(load!.kg)} kg${load!.perSide ? ' por lado' : ''}';
   }
 
   String get loadLabel => load == null

@@ -93,13 +93,13 @@ class _ExercisePageState extends State<ExercisePage> {
       appBar: AppBar(leading: const Back()),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+          padding: page,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text('EXPERIMENTAL', style: mono),
               const SizedBox(height: 8),
-              Text(exercise.name, style: heading.copyWith(fontSize: 38)),
+              Text(exercise.name, style: title),
               gap,
               Movement(exercise.id),
               const Text('CÁMARA', style: mono),
@@ -151,7 +151,10 @@ class _ExercisePageState extends State<ExercisePage> {
 /// It shows where the phone sees the body, not how the exercise has to be done.
 class Movement extends StatefulWidget {
   final String exercise;
-  const Movement(this.exercise, {super.key});
+
+  /// Height of the figure, which shrinks when its parent gives less.
+  final double? height;
+  const Movement(this.exercise, {this.height, super.key});
   @override
   State<Movement> createState() => _MovementState();
 }
@@ -215,6 +218,28 @@ class _MovementState extends State<Movement>
     final current = shown;
     if (current == null) return const SizedBox();
     final (report, track, rep) = current;
+    final figure = SizedBox(
+      height: widget.height ?? 220,
+      width: double.infinity,
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: motion,
+          builder: (context, _) {
+            final ms =
+                rep.start! + (motion.value * (rep.end! - rep.start!)).round();
+            return CustomPaint(
+              painter: Skeleton(track, ms),
+              foregroundPainter: Joint(
+                track,
+                ms,
+                report.raw['side'],
+                report.joint,
+              ),
+            );
+          },
+        ),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Semantics(
@@ -222,30 +247,9 @@ class _MovementState extends State<Movement>
         image: true,
         excludeSemantics: true,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              height: 220,
-              width: double.infinity,
-              child: RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: motion,
-                  builder: (context, _) {
-                    final ms =
-                        rep.start! +
-                        (motion.value * (rep.end! - rep.start!)).round();
-                    return CustomPaint(
-                      painter: Skeleton(track, ms),
-                      foregroundPainter: Joint(
-                        track,
-                        ms,
-                        report.raw['side'],
-                        report.joint,
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
+            widget.height == null ? figure : Flexible(child: figure),
             const SizedBox(height: 8),
             const Text('Ejemplo del movimiento', style: mono),
           ],

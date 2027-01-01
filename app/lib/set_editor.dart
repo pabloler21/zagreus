@@ -22,7 +22,7 @@ class SetEditor extends StatefulWidget {
 class _SetEditorState extends State<SetEditor> {
   final reps = TextEditingController();
   late final weight = TextEditingController(
-    text: widget.existing?.load?.kg.toString() ?? '',
+    text: decimalText(widget.existing?.load?.kg),
   );
   late bool perSide = widget.existing?.load?.perSide ?? false;
   bool saving = false;
@@ -81,11 +81,11 @@ class _SetEditorState extends State<SetEditor> {
     ),
     body: SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(22),
+        padding: page,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.name, style: heading.copyWith(fontSize: 34)),
+            Text(widget.name, style: title),
             gap,
             if (widget.existing == null) ...[
               const Text(

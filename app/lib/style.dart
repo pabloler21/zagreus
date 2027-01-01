@@ -64,6 +64,7 @@ ThemeData get night => ThemeData(
     backgroundColor: ground,
     surfaceTintColor: ground,
     scrolledUnderElevation: 0,
+    titleTextStyle: title,
   ),
   actionIconTheme: ActionIconThemeData(
     backButtonIconBuilder: (_) => const Glyph(Mark.back),

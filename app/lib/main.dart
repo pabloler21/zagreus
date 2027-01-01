@@ -7,7 +7,6 @@ import 'catalog.dart';
 import 'catalog_page.dart';
 import 'exercise_page.dart';
 import 'coaching.dart';
-import 'profile.dart';
 import 'set_editor.dart';
 import 'recorder.dart';
 import 'history.dart';
@@ -71,13 +70,10 @@ class Capture extends StatefulWidget {
 
 class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   late final history = widget.history ?? History();
-  Future<void> showHistory() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => ProgressPage(history)),
-    );
-    if (mounted && saved != null) await refreshEntry(saved!.id);
-  }
+
+  /// The bottom bar's destination, shown only in [Stage.setup].
+  int tab = 0;
+  int visit = 0;
 
   Exercise? expected;
 
@@ -101,6 +97,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     final choice = await picked;
     if (!mounted) return;
     if (choice == null) {
+      setState(() => visit++);
       // The history opened from an example may have edited this set.
       if (saved case final entry?) await refreshEntry(entry.id);
       return;
@@ -399,7 +396,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) => SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: page,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -517,23 +514,15 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     }
   }
 
-  void settings() => Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) =>
-          Options(coach: CoachSettings(history), profile: ProfilePage(history)),
-    ),
-  );
-
   /// [expected] is only set here when the set did not match it.
   Widget confirmation() {
     final chosen = expected;
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: page,
       children: [
         Text(
           chosen == null ? '¿Qué ejercicio fue?' : '¿Fue otro ejercicio?',
-          style: heading.copyWith(fontSize: 36),
+          style: title,
         ),
         gap,
         if (chosen == null)
@@ -627,11 +616,11 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   );
 
   Widget problem() => ListView(
-    padding: const EdgeInsets.all(24),
+    padding: page,
     children: [
       Text(
         path.isEmpty ? 'Revisá la cámara' : 'No pudimos analizar la serie',
-        style: heading.copyWith(fontSize: 36),
+        style: title,
       ),
       gap,
       Text(message),
@@ -665,7 +654,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     );
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: page,
         child: Column(
           children: [
             CircularProgressIndicator(
@@ -694,7 +683,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final title = switch (stage) {
+    final name = switch (stage) {
       Stage.ready => 'Vista previa',
       Stage.recording => 'Grabando  ·  ${timestamp(elapsed * 1000)} / 01:00',
       Stage.confirm => 'Confirmar ejercicio',
@@ -720,20 +709,25 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       Stage.ready || Stage.recording => camera(stage == Stage.recording),
       Stage.error => problem(),
       Stage.confirm => confirmation(),
-      Stage.setup => StartPage(
-        capture: pick,
-        history: showHistory,
-        settings: settings,
-      ),
+      Stage.setup => switch (tab) {
+        1 => ProgressPage(history),
+        2 => ProfileTab(history),
+        _ => StartPage(history, capture: pick, visit: visit),
+      },
       _ => progress(),
     };
     return PopScope<void>(
-      canPop: stage == Stage.setup,
+      canPop: stage == Stage.setup && tab == 0,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && title != null) unawaited(leave());
+        if (popped) return;
+        if (stage == Stage.setup) {
+          setState(() => tab = 0);
+        } else if (name != null) {
+          unawaited(leave());
+        }
       },
       child: Scaffold(
-        appBar: title == null
+        appBar: name == null
             ? null
             : AppBar(
                 leading: IconButton(
@@ -742,13 +736,34 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
                   icon: const Glyph(Mark.back),
                 ),
                 title: Text(
-                  title,
+                  name,
                   style: stage == Stage.recording
                       ? mono.copyWith(color: ink)
                       : null,
                 ),
               ),
-        body: SafeArea(child: body),
+        // The other tabs are pages with their own safe area.
+        body: stage == Stage.setup && tab != 0 ? body : SafeArea(child: body),
+        bottomNavigationBar: stage != Stage.setup
+            ? null
+            : NavigationBar(
+                selectedIndex: tab,
+                onDestinationSelected: (i) => setState(() => tab = i),
+                destinations: const [
+                  NavigationDestination(
+                    icon: Glyph(Mark.home),
+                    label: 'Inicio',
+                  ),
+                  NavigationDestination(
+                    icon: Glyph(Mark.history),
+                    label: 'Historial',
+                  ),
+                  NavigationDestination(
+                    icon: Glyph(Mark.user),
+                    label: 'Perfil',
+                  ),
+                ],
+              ),
       ),
     );
   }

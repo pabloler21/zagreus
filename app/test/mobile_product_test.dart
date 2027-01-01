@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zagreus/catalog.dart';
+import 'package:zagreus/fold.dart';
 import 'package:zagreus/history.dart';
 import 'package:zagreus/main.dart';
 import 'package:zagreus/profile.dart';
@@ -124,10 +125,12 @@ void main() {
         await t.binding.handlePopRoute();
         await t.pumpAndSettle();
       }
-      await t.scrollUntilVisible(find.text('Historial'), -150);
       await tap(t, 'Historial');
-      expect(find.text('Registro manual · Sin nota'), findsOneWidget);
-      await tap(t, '12.5 kg por lado · Editar');
+      await t.tap(find.byType(Fold));
+      await t.pumpAndSettle();
+      expect(find.text('Registro manual, sin nota'), findsOneWidget);
+      await tap(t, 'Editar carga');
+      expect(find.text('12,5'), findsOneWidget);
       await t.enterText(find.byType(TextField), '');
       await tap(t, 'Guardar carga');
       expect((await history.find(entry.id))!.load, isNull);
@@ -164,9 +167,8 @@ void main() {
     'optional profile supports decimal input, editing and confirmed deletion',
     (t) async {
       await home(t);
-      await t.tap(find.byTooltip('Ajustes'));
-      await t.pumpAndSettle();
-      await tap(t, 'Mi perfil');
+      await tap(t, 'Perfil');
+      await tap(t, 'Tus datos');
       expect(find.textContaining('Sin estimación'), findsOneWidget);
       final fields = find.byType(TextFormField);
       await t.enterText(fields.at(0), '178');
@@ -181,11 +183,13 @@ void main() {
       expect(saved.weighedAt, isNotNull);
       expect(saved.heightCm, 178);
       expect(saved.sex, isNull);
-      await tap(t, 'Mi perfil');
+      await tap(t, 'Tus datos');
+      expect(find.text('74,5'), findsOneWidget);
+      expect(find.text('178'), findsOneWidget);
       await t.enterText(fields.at(2), '29');
       await tap(t, 'Guardar perfil');
       expect((await history.profile()).weighedAt, saved.weighedAt);
-      await tap(t, 'Mi perfil');
+      await tap(t, 'Tus datos');
       await tap(t, 'Borrar perfil');
       await tap(t, 'Cancelar');
       expect((await history.profile()).age, 29);

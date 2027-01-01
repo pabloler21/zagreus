@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zagreus/fold.dart';
 import 'package:zagreus/main.dart';
 import 'package:zagreus/offline.dart';
 import 'package:zagreus/recorder.dart';
@@ -199,10 +200,10 @@ void main() {
         await tester.tap(find.byTooltip('Volver al inicio'));
       }
       await tester.pumpAndSettle();
-      expect(find.text('Grabá tu serie'), findsOneWidget);
+      expect(find.text('Última serie'), findsOneWidget);
       await tester.tap(find.text('Historial'));
       await tester.pumpAndSettle();
-      expect(find.text('1 serie'), findsOneWidget);
+      expect(find.byType(Fold), findsOneWidget);
     });
   }
   testWidgets('an interrupted camera opening cannot replace the retry', (
@@ -261,8 +262,8 @@ void main() {
     await tester.tap(find.byTooltip('Volver al inicio'));
     await tester.pumpAndSettle();
     await tap(tester, 'Historial');
-    expect(find.text('1 serie'), findsOneWidget);
-    expect(find.textContaining('1 rep  ·'), findsOneWidget);
+    expect(find.byType(Fold), findsOneWidget);
+    expect(find.textContaining(' · 1 rep'), findsOneWidget);
     await tap(tester, 'Borrar historial');
     await tap(tester, 'Borrar');
     expect(find.textContaining('Todavía no hay'), findsOneWidget);

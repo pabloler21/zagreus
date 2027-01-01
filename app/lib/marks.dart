@@ -24,19 +24,7 @@ import 'style.dart';
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-enum Mark {
-  camera,
-  history,
-  home,
-  user,
-  back,
-  next,
-  down,
-  up,
-  play,
-  pause,
-  adjustments,
-}
+enum Mark { camera, history, home, user, back, next, down, up, play, pause }
 
 class Glyph extends StatelessWidget {
   final Mark mark;
@@ -138,15 +126,6 @@ class _GlyphPainter extends CustomPainter {
           path.addRRect(
             RRect.fromLTRBR(x, 5, x + 4, 19, const Radius.circular(1)),
           );
-        }
-      case Mark.adjustments:
-        for (final p in const [Offset(14, 6), Offset(8, 12), Offset(17, 18)]) {
-          canvas.drawCircle(p, 2, pen);
-          path
-            ..moveTo(4, p.dy)
-            ..lineTo(p.dx - 2, p.dy)
-            ..moveTo(p.dx + 2, p.dy)
-            ..lineTo(20, p.dy);
         }
       case Mark.back:
         path

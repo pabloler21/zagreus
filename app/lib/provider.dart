@@ -227,7 +227,7 @@ class _CoachSettingsState extends State<CoachSettings> {
     appBar: AppBar(title: const Text('Ajustes del coach')),
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: page,
         children: [
           const Text(
             'El informe local funciona sin clave. El coach envía a OpenRouter el ejercicio, las mediciones y los patrones de la serie y tu objetivo. Nunca el video, los puntos del cuerpo, tu perfil ni las fechas.',
