@@ -10,7 +10,9 @@ from analysis.config import EXERCISES, load_coaching, load_exercise
 from analysis.measures import excess, rounded, value_at
 from analysis.movement import Match, feedback, recognize
 from analysis.pose import Frame, Keypoints, Landmark
+from analysis.report import detect_cycles
 from analysis.reps import Rep
+from tests.analysis.helpers import wave
 
 W, H = 400, 800
 REP = Rep(1, 0, 100, 200, 0, 0)
@@ -108,19 +110,67 @@ def test_trunk_of_both_sides_uses_the_centres():
 
 
 def test_moments():
-    kp = _kp(_body(fore=20), _body(fore=90), _body(fore=50))  # 20, 90, 50 deg
+    # 20, 90, 50 deg, and one more frame so the rep is not cut by the recording.
+    bodies = _body(fore=20), _body(fore=90), _body(fore=50), _body()
+    kp = _kp(*bodies)
     assert _value(kp, "elbow", "turn") == pytest.approx(90)
     assert _value(kp, "elbow", "rest_min") == pytest.approx(20)
     assert _value(kp, "elbow", "rest_max") == pytest.approx(50)
     assert _value(kp, "elbow", "change") == pytest.approx(70)
     assert _value(kp, "elbow", "range") == pytest.approx(70)
-    hidden = _kp(_body(fore=20), _body(fore=90), _body(), hidden={(2, 15)})
+    hidden = _kp(*bodies, hidden={(2, 15)})
     assert _value(hidden, "elbow", "rest_min") is None
     assert _value(hidden, "elbow", "rest_max") is None
     assert _value(hidden, "elbow", "range") == pytest.approx(70)
     hidden = _kp(_body(), _body(), _body(), hidden={(1, 15), (2, 15)})
     assert _value(hidden, "elbow", "range") is None
     assert _value(hidden, "elbow", "change") is None
+
+
+@pytest.mark.parametrize("at", ["rest_min", "rest_max"])
+def test_rest_needs_the_recording_to_go_on(at):
+    body = _body(fore=20)
+    assert _value(_kp(body, body, body), "elbow", at) is None
+    limit = load_exercise("curl_side").max_gap_ms
+    for after, known in ((limit, True), (limit + 1, False)):
+        kp = _kp(body, body, body, body, times=[0, 100, 200, 200 + after])
+        assert (_value(kp, "elbow", at) is not None) == known
+    # The later observation must be of the rep signal joint, on all its sides.
+    kp = _kp(body, body, body, body, hidden={(3, 15)})
+    assert _value(kp, "elbow", at) is None
+    press = {"exercise": "shoulder_press_front", "side": "both"}
+    kp = _kp(body, body, body, body, hidden={(3, 16)})
+    assert _value(kp, "elbow", at, **press) is None
+
+
+def _squats(points):
+    """Coaching of a knee signal given as (t_ms, degrees)."""
+    frames = []
+    for t, angle in points:
+        marks = [Landmark(0, 0, 0, 0)] * 33
+        knee = 200, 500
+        for i, xy in ((11, (200, 240)), (23, (200, 400)), (25, knee)):
+            marks[i] = Landmark(xy[0] / W, xy[1] / H, 0, 1)
+        x, y = _step(knee, angle, 100)  # the hip is straight above the knee
+        marks[27] = Landmark(x / W, y / H, 0, 1)
+        frames.append(Frame(t, marks))
+    kp = Keypoints("v.mp4", W, H, points[-1][0], frames)
+    cfg = load_exercise("squat_side")
+    side, reps = detect_cycles(kp, cfg)
+    match = Match(cfg, side, reps)
+    return summarize(kp, match, feedback(kp, match), load_coaching())
+
+
+def test_a_set_cut_before_full_extension_is_not_a_trend():
+    full = wave(4, low=70, high=175)
+    out = _squats([p for p in full if p[0] <= 7700])
+    values = [r["faults"]["incomplete_rise"] for r in out["reps"]]
+    assert values[:3] == [175, 175, 175] and values[3] is None
+    assert "fault_grows.incomplete_rise" not in [p["id"] for p in out["patterns"]]
+    # With a normal tail every rep is measured.
+    tail = [(full[-1][0] + 67 * n, full[-1][1]) for n in range(1, 8)]
+    out = _squats(full + tail)
+    assert [r["faults"]["incomplete_rise"] for r in out["reps"]] == [175] * 4
 
 
 def test_trunk_change_is_signed():
@@ -235,15 +285,20 @@ def test_hip_line_needs_a_horizontal_extent():
 
 
 @pytest.mark.parametrize("mirror", [False, True])
-@pytest.mark.parametrize("wrist_y", [500, 700])  # the line does not end at the ankle
-def test_wrist_leg(mirror, wrist_y):
-    body = {11: (200, 240), 23: (200, 400), 27: (200, 600), 15: (240, wrist_y)}
-    kp = _kp(body, body, body, mirror=mirror)
-    assert _value(kp, "wrist_leg") == pytest.approx(0.25)
-    for hidden in (11, 23, 27, 15):
-        assert _value(_kp(body, body, body, hidden={(1, hidden)}), "wrist_leg") is None
-    flat = {**body, 27: body[23]}
-    assert _value(_kp(flat, flat, flat), "wrist_leg") is None
+def test_wrist_leg_is_the_distance_to_the_nearer_segment(mirror):
+    # A bent knee: hip (200, 400), knee (300, 500), ankle (200, 600). Torso 160.
+    body = {11: (200, 240), 23: (200, 400), 25: (300, 500), 27: (200, 600)}
+
+    def read(wrist, **kwargs):
+        frame = {**body, 15: wrist}
+        return _value(_kp(frame, frame, frame, mirror=mirror, **kwargs), "wrist_leg")
+
+    assert read((250, 550)) == pytest.approx(0, abs=1e-9)  # touching the shin
+    assert read((250, 450)) == pytest.approx(0, abs=1e-9)  # touching the thigh
+    # Past the ankle the segment ends: the straight line would give less.
+    assert read((200, 680)) == pytest.approx(0.5)
+    for hidden in (11, 23, 25, 27, 15):
+        assert read((250, 550), hidden={(1, hidden)}) is None
 
 
 def test_hip_height_over_the_torso_at_the_start():

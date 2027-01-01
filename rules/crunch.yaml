@@ -27,7 +27,7 @@ recognition:
 faults:
   - id: short_range
     measure: hip
-    at: range
+    at: change
     flag: below
     limit: 20
     score: {penalty_per_deg: 0.1, max_penalty: 4}

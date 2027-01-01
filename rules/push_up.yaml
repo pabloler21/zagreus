@@ -33,7 +33,7 @@ faults:
     noun: la caída de la cadera
     title: "La cadera quedó caída"
     trend: "La cadera cayó más"
-    phrase: "la cadera bajó de la línea del cuerpo"
+    phrase: "respecto de la línea del cuerpo, la cadera cayó"
     cue: "Probá mantener hombros, cadera y tobillos en línea."
   - id: hip_pike
     measure: hip_pike
@@ -43,7 +43,7 @@ faults:
     grows: 8
     title: "La cadera quedó alta"
     trend: "La cadera subió más"
-    phrase: "la cadera subió de la línea del cuerpo"
+    phrase: "respecto de la línea del cuerpo, la cadera subió"
     cue: "Probá bajar la cadera hasta alinearla con hombros y tobillos."
   - id: shallow_depth
     measure: elbow

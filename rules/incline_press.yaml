@@ -31,11 +31,11 @@ faults:
     at: rep
     flag: above
     limit: 10
-    score: {penalty_per_deg: 0.2, max_penalty: 4}
+    score: {penalty_per_deg: 0.1, max_penalty: 4}
     noun: el cambio de la muñeca al volver arriba
     title: "La muñeca volvió corrida"
     trend: "La muñeca terminó más corrida hacia el final"
-    phrase: "la muñeca cambió al volver arriba"
+    phrase: "al volver arriba, la muñeca se corrió"
     cue: "Compará el inicio y el final de la repetición. Intentá volver con la muñeca a la misma posición respecto del hombro."
   - id: short_range
     measure: elbow

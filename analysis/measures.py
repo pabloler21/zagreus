@@ -143,16 +143,25 @@ def _hip_line(sign: int):
     return read
 
 
+def _segment_distance(p: Pixel, a: Pixel, b: Pixel) -> float:
+    """From p to the segment a-b, which ends at its points."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = dx * dx + dy * dy
+    along = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length if length else 0
+    along = max(0, min(1, along))
+    return math.dist(p, (a[0] + along * dx, a[1] + along * dy))
+
+
 def _wrist_leg(kp, points, cfg: ExerciseConfig, side: str) -> float | None:
-    """Distance from the wrist to the hip-ankle line, over the torso length."""
-    s, w, h, a = (
+    """Distance from the wrist to the thigh or shin, over the torso length."""
+    s, w, h, k, a = (
         pixel(kp, points, i, cfg.min_visibility)
-        for i in (ARM[side][0], ARM[side][2], LEG[side][0], LEG[side][2])
+        for i in (ARM[side][0], ARM[side][2], *LEG[side])
     )
-    if not s or not w or not h or not a or a == h or s == h:
+    if not s or not w or not h or not k or not a or s == h:
         return None
-    cross = (a[0] - h[0]) * (w[1] - h[1]) - (a[1] - h[1]) * (w[0] - h[0])
-    return abs(cross) / math.dist(h, a) / math.dist(h, s)
+    nearest = min(_segment_distance(w, h, k), _segment_distance(w, k, a))
+    return nearest / math.dist(h, s)
 
 
 def _joint(joint: str):
@@ -245,6 +254,14 @@ def value_at(
         a, b = value(rep.start_ms), value(rep.turn_ms)
         return None if a is None or b is None else abs(b - a)
     pick = {"rest_min": min, "rest_max": max}[at]
+    # A rep that ends with the recording may not have reached its rest.
+    if not any(
+        rep.end_ms < t <= rep.end_ms + cfg.max_gap_ms
+        and joint_angle(kp, points, cfg.joint, match.side, cfg.min_visibility)
+        is not None
+        for t, points in frames.items()
+    ):
+        return None
     a, b = value(rep.start_ms), value(rep.end_ms)
     return None if a is None or b is None else pick(a, b)
 

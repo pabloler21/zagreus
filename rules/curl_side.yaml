@@ -47,7 +47,7 @@ faults:
     cue: "Probá apoyar la espalda en la pared."
   - id: short_range
     measure: elbow
-    at: range
+    at: change
     flag: below
     limit: 90
     grows: 8

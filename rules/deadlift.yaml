@@ -22,7 +22,7 @@ recognition:
   wrists: below
   joint_deg:
     hip: {rest: [30, 120], turn: [130, 180]}
-  max_ankle_travel_ratio: 0.2
+  # No ankle check: from the side the plates cover it.
 # Development hypotheses. Only the first fault scores.
 faults:
   - id: hips_rise_first

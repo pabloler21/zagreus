@@ -34,12 +34,13 @@ def _clip(bodies):
 
 
 def push_up(*, torso=80, legs=260, wrists_up=False, width=10, ankle_slide=0):
+    """`width` in px, or a function of t_ms."""
     """A side plank where only the near elbow bends, twice."""
     bodies = []
     for t, angle in wave(2, low=70, high=170):
         points = {}
         for side in (0, 1):
-            hip = 300 + side * width, 400
+            hip = 300 + side * (width(t) if callable(width) else width), 400
             shoulder = _step(hip, torso, 160)
             elbow = _step(shoulder, 0 if wrists_up else 180, 80)
             wrist = _step(elbow, (0 if wrists_up else 180) + 180 - angle, 60)
@@ -52,10 +53,10 @@ def push_up(*, torso=80, legs=260, wrists_up=False, width=10, ankle_slide=0):
     return _clip(bodies)
 
 
-def pull(width=100):
+def pull(width=100, cycles=2):
     """A front pull with both hands above the shoulders, twice."""
     bodies = []
-    for t, angle in wave(2, low=60, high=170):
+    for t, angle in wave(cycles, low=60, high=170):
         points = {}
         for side, sign in enumerate((-1, 1)):
             shoulder = 400 + sign * width / 2, 400
@@ -108,13 +109,39 @@ def test_only_the_view_wrong_is_unsupported():
     assert _status(_hide(push_up(), 12)) == ([], "unsupported_view")
 
 
-@pytest.mark.parametrize("index", [23, 25])  # points outside the rep signal
-def test_a_needed_point_missing_drops_that_rep(index):
+@pytest.mark.parametrize("index", [15, 16])
+def test_a_frame_without_the_points_reads_its_neighbour(index):
+    cfg = load_exercise("pull_up")
+    kp = pull(cycles=2.25)
+    (match,), _ = _status(kp, cfg)
+    shared = match.reps[0].end_ms
+    assert shared == match.reps[1].start_ms
+    hidden = _hide(kp, index, lambda t: t == shared)
+    (match,), status = _status(hidden, cfg)
+    assert status == "recognized" and len(match.reps) == 2
+    # The fault values stay strict: no neighbour for them.
+    for rep in match.reps:
+        assert value_at(hidden, match, "elbow", "rest_min", rep) is None
+
+
+def test_no_visible_frame_within_max_gap_drops_the_rep():
     kp = push_up()
     (match,), _ = _status(kp)
-    start = match.reps[0].start_ms
-    (match,), status = _status(_hide(kp, index, lambda t: t == start))
-    assert status == "recognized" and [r.n for r in match.reps] == [1]
+    end = match.reps[-1].end_ms
+    gap = load_exercise("push_up").max_gap_ms
+    # The knee is not part of the rep signal, so the reps stay where they were.
+    (match,), _ = _status(_hide(kp, 25, lambda t: t > end - gap + 50))
+    assert len(match.reps) == 2
+    (match,), _ = _status(_hide(kp, 25, lambda t: t > end - gap - 50))
+    assert len(match.reps) == 1
+
+
+def test_the_view_is_decided_once_for_the_whole_set():
+    # Limit 0.45 of a 160 px torso is 72 px, and the reps jitter around it.
+    (match,), status = _status(push_up(width=lambda t: 70 if t <= 2000 else 74))
+    assert status == "recognized" and len(match.reps) == 2
+    wide = push_up(width=lambda t: 74 if t <= 2000 else 70)
+    assert _status(wide) == ([], "unsupported_view")
 
 
 def test_intervals_are_inclusive():

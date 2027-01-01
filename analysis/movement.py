@@ -157,41 +157,63 @@ def _within(value: float | None, limits: tuple[float, float]) -> bool:
 
 
 def _posture_rep(kp, frames, rep, side, cfg) -> bool:
-    """Every check the card declares. A needed point that is missing fails it."""
+    """Every movement check the card declares, on this rep."""
     r = cfg.recognition
     minimum = cfg.min_visibility
-    times = (rep.start_ms, rep.turn_ms, rep.end_ms)
-    start, turn, end = (frames.get(t) for t in times)
     sides = list(ARM) if side == "both" else [side]
+    window = [(t, p) for t, p in frames.items() if rep.start_ms <= t <= rep.end_ms]
+
+    def near(moment: int, read):
+        """For counting only: what `read` gives on the nearest frame that has it."""
+        for t, points in sorted(window, key=lambda f: (abs(f[0] - moment), f[0])):
+            if abs(t - moment) > cfg.max_gap_ms:
+                break
+            if (found := read(points)) is not None:
+                return found
+        return None
+
+    def on_every_side(points, *indices):
+        """Per side, these (landmarks of ARM or LEG, position). None if one is hidden."""
+        found = [
+            [pixel(kp, points, joints[s][i], minimum) for joints, i in indices]
+            for s in sides
+        ]
+        return found if all(all(group) for group in found) else None
+
     if "trunk_deg" in r:
-        for points in (start, turn, end):
-            lean = torso_lean(kp, points, side, minimum)
+        for moment in (rep.start_ms, rep.turn_ms, rep.end_ms):
+            lean = near(moment, lambda p: torso_lean(kp, p, side, minimum))
             if lean is None or not _within(abs(lean), r["trunk_deg"]):
                 return False
     if "wrists" in r:
         sign = 1 if r["wrists"] == "above" else -1  # image y grows downwards
-        for points in (start, end):
-            for s in sides:
-                shoulder, wrist = (
-                    pixel(kp, points, ARM[s][i], minimum) for i in (0, 2)
-                )
-                if not shoulder or not wrist or sign * (shoulder[1] - wrist[1]) <= 0:
-                    return False
+        for moment in (rep.start_ms, rep.end_ms):
+            arms = near(moment, lambda p: on_every_side(p, (ARM, 0), (ARM, 2)))
+            if arms is None or any(sign * (s[1] - w[1]) <= 0 for s, w in arms):
+                return False
     for joint, moments in r.get("joint_deg", {}).items():
         for when, limits in moments.items():
-            for points in (start, end) if when == "rest" else (turn,):
-                if not _within(joint_angle(kp, points, joint, side, minimum), limits):
+            rest = (rep.start_ms, rep.end_ms)
+            for moment in rest if when == "rest" else (rep.turn_ms,):
+                angle = near(
+                    moment, lambda p, j=joint: joint_angle(kp, p, j, side, minimum)
+                )
+                if not _within(angle, limits):
                     return False
     if "max_ankle_travel_ratio" in r:
-        for s in sides:
-            shoulder, hip = (
-                pixel(kp, start, i, minimum) for i in (ARM[s][0], LEG[s][0])
-            )
-            ankles = [pixel(kp, p, LEG[s][2], minimum) for p in (start, turn, end)]
-            if not shoulder or not hip or not all(ankles):
-                return False
+        # The start position and the torso come from the same frame.
+        first = near(
+            rep.start_ms, lambda p: on_every_side(p, (ARM, 0), (LEG, 0), (LEG, 2))
+        )
+        later = [
+            near(moment, lambda p: on_every_side(p, (LEG, 2)))
+            for moment in (rep.turn_ms, rep.end_ms)
+        ]
+        if first is None or None in later:
+            return False
+        for i, (shoulder, hip, ankle) in enumerate(first):
             limit = r["max_ankle_travel_ratio"] * math.dist(shoulder, hip)
-            if not limit or max(math.dist(a, ankles[0]) for a in ankles) > limit:
+            if not limit or any(math.dist(m[i][0], ankle) > limit for m in later):
                 return False
     return True
 
@@ -218,20 +240,19 @@ def _posture(kp, side, reps, cfg):
         if (width := _view_width(kp, points, cfg.min_visibility)) is not None
     }
 
-    def check(rep: Rep) -> tuple[bool, bool]:
-        if not _posture_rep(kp, frames, rep, side, cfg):
-            return False, False
-        seen = [w for t, w in widths.items() if rep.start_ms <= t <= rep.end_ms]
-        if not seen:
-            return True, False
-        width = median(seen)
-        return True, (
-            r.get("min_shoulder_width_ratio", 0)
-            <= width
-            <= r.get("max_shoulder_width_ratio", math.inf)
-        )
-
-    return _accept(reps, check)
+    moving = [rep for rep in reps if _posture_rep(kp, frames, rep, side, cfg)]
+    # The view is a property of the set: one median, all reps or none.
+    seen = [
+        width
+        for t, width in widths.items()
+        if any(rep.start_ms <= t <= rep.end_ms for rep in moving)
+    ]
+    view = bool(seen) and (
+        r.get("min_shoulder_width_ratio", 0)
+        <= median(seen)
+        <= r.get("max_shoulder_width_ratio", math.inf)
+    )
+    return _accept(reps, lambda rep: (rep in moving, view))
 
 
 # (kp, side, reps, cfg) -> (accepted reps, whether the movement was seen)

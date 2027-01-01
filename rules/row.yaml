@@ -51,7 +51,7 @@ faults:
     flag: above
     limit: 15
     grows: 8
-    title: "Las rodillas empujaron"
-    trend: "Las rodillas empujaron más"
+    title: "Las rodillas se movieron"
+    trend: "Las rodillas se movieron más"
     phrase: "la rodilla se movió"
     cue: "Probá dejar las rodillas quietas durante el tirón."

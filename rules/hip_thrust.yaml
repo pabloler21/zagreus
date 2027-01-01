@@ -37,7 +37,7 @@ faults:
     cue: "Probá subir hasta alinear hombros, cadera y rodillas."
   - id: short_range
     measure: hip
-    at: range
+    at: change
     flag: below
     limit: 45
     grows: 8
