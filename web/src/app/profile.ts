@@ -9,6 +9,7 @@ import {
   saveProfile,
 } from "../lib/api";
 import {
+  farLabel,
   formatDecimal,
   missingLabel,
   parseMeasure,
@@ -18,6 +19,7 @@ import {
 } from "../lib/ranks";
 import type { Profile, Ranks } from "../lib/types";
 import { $, busy, el, emblem, messageOf, notice } from "./dom";
+import { rankBar } from "./rank-bar";
 import {
   forgetSession,
   loadSession,
@@ -58,50 +60,86 @@ const NEEDED: Record<keyof Profile, string> = {
 };
 
 function lift({ name, current, best }: Ranks["lifts"][number]): HTMLElement {
+  const missing = current ? missingLabel(current) : "";
+  const far = current ? farLabel(current) : "";
   return el(
     "li",
     {},
     current ? emblem(current.id) : el("span", { className: "emblem" }),
-    el("h3", { className: "title" }, name),
-    el("p", {}, current ? rankLabel(current) : "Sin rango"),
     el(
       "div",
-      { className: "small muted" },
-      current && missingLabel(current)
-        ? el("p", {}, `${missingLabel(current)}, de máximo estimado`)
-        : null,
+      { className: "lift__name" },
+      el("h3", {}, name),
+      el(
+        "p",
+        { className: "title" },
+        current ? rankLabel(current) : "Sin rango",
+      ),
+    ),
+    el(
+      "div",
+      { className: "lift__progress small" },
+      current ? rankBar(current) : null,
+      (missing || far) &&
+        el(
+          "div",
+          { className: "lift__kilos" },
+          missing && el("p", {}, missing),
+          far && el("p", { className: "muted lift__far" }, far),
+        ),
       best && rose(current, best)
-        ? el("p", {}, `Mejor de siempre: ${rankLabel(best)}`)
+        ? el(
+            "p",
+            { className: "muted" },
+            `Mejor de siempre: ${rankLabel(best)}`,
+          )
         : null,
       !current && el("a", { href: "/" }, "Analizar una serie"),
     ),
   );
 }
 
+/** The overall rank has no kilos: its bar only shows between which names it sits. */
+function standing(overall: Ranks["overall"], ranks: number): Node[] {
+  if (!overall)
+    return [
+      el("p", { className: "heading" }, "Sin rango general"),
+      el(
+        "p",
+        { className: "small muted" },
+        "Aparece con un rango en los tres ejercicios.",
+      ),
+    ];
+  const { name, division, position, next_rank } = overall;
+  const nodes = [
+    emblem(overall.id),
+    el("p", { className: "display-2" }, rankLabel(overall)),
+    el("p", { className: "muted" }, `${position} de ${ranks}, rango general`),
+    rankBar(overall),
+  ];
+  if (next_rank) {
+    const ends = el(
+      "div",
+      { className: "overall__ends small muted" },
+      el("span", {}, division ? rankLabel({ name, division: 4 }) : ""),
+      el("span", {}, next_rank.name),
+    );
+    // The bar's scale: the ladder below already says it.
+    ends.setAttribute("aria-hidden", "true");
+    nodes.push(ends);
+  }
+  return nodes;
+}
+
 function paintRanks(ranks: Ranks): void {
   const { ladder, season, missing, adult, lifts, overall } = ranks;
   $("season-name").textContent = season.name;
   $("season-end").textContent = `hasta el ${seasonEnd(season.ends_on)}`;
-  $("overall").replaceChildren(
-    ...(overall ? [emblem(overall.id)] : []),
-    el(
-      "div",
-      {},
-      el(
-        "p",
-        { className: "heading" },
-        overall ? rankLabel(overall) : "Sin rango general",
-      ),
-      el(
-        "p",
-        { className: "small muted" },
-        overall
-          ? `General · ${overall.position} de ${ladder.length}`
-          : "Aparece con un rango en los tres ejercicios.",
-      ),
-    ),
-  );
+  $("overall").replaceChildren(...standing(overall, ladder.length));
   $("lifts").replaceChildren(...lifts.map(lift));
+  $("kilos-unit").hidden = !lifts.some(
+    ({ current }) => current && (missingLabel(current) || farLabel(current)),
+  );
   $("ladder").replaceChildren(
     ...ladder.map(({ id, name }, i) => {
       const mine = id === overall?.id;

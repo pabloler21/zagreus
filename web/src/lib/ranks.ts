@@ -36,6 +36,25 @@ export function missingLabel({ next }: Placement): string {
   return `${verb} ${formatDecimal(next.missing_kg)} kg para ${rankLabel(next)}`;
 }
 
+/** Empty when the next step already is that rank, and without kilos. */
+export function farLabel({ next, next_rank }: Placement): string {
+  if (!next_rank || next_rank.missing_kg === null) return "";
+  if (next?.name === next_rank.name) return "";
+  return `${next_rank.name} a ${formatDecimal(next_rank.missing_kg)} kg`;
+}
+
+/** How full each step of the bar is: one per division, or the whole rank. */
+export function barSteps({ division, progress }: Placement): number[] {
+  if (division === null) return [progress];
+  return [0, 1, 2, 3].map((step) => {
+    if (step < 4 - division) return 1;
+    if (step > 4 - division) return 0;
+    // Rounding cleans the float noise without filling a step early.
+    const part = Math.round((progress * 4 - step) * 1e9) / 1e9;
+    return Math.min(Math.max(part, 0), 1);
+  });
+}
+
 /** Whether `after` is higher in the ladder. Division 1 is the top of a rank. */
 export function rose(
   before: Placement | null,

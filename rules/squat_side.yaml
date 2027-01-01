@@ -32,7 +32,7 @@ faults:
     title: "La sentadilla quedó corta"
     trend: "La sentadilla quedó menos profunda"
     phrase: "la rodilla llegó abajo a"
-    cue: "Revisá el recorrido de la sentadilla de costado y comparalo con tu objetivo para la serie."
+    cue: "Probá bajar más en cada rep."
     tip: "La profundidad de cada bajada"
   - id: torso_lean
     measure: trunk

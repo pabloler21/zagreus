@@ -61,6 +61,34 @@ export function highlightBones({ joint, side }: Highlight): [number, number][] {
   );
 }
 
+export type XY = [number, number];
+
+/**
+ * Where the moving end would be with the angle a-b-c at the limit: it turns
+ * around b, keeping its length and its side of the other segment.
+ */
+export function limitPoint(
+  joint: JointName,
+  a: XY,
+  b: XY,
+  c: XY,
+  limitDeg: number,
+): XY {
+  // The elbow is measured with the upper arm still; the rest, with c's segment.
+  const [moving, fixed] = joint === "elbow" ? [c, a] : [a, c];
+  const [fx, fy] = [fixed[0] - b[0], fixed[1] - b[1]];
+  const [mx, my] = [moving[0] - b[0], moving[1] - b[1]];
+  const side = fx * my - fy * mx < 0 ? -1 : 1;
+  const angle = Math.atan2(fy, fx) + (side * limitDeg * Math.PI) / 180;
+  const length = Math.hypot(mx, my);
+  return [b[0] + length * Math.cos(angle), b[1] + length * Math.sin(angle)];
+}
+
+/** Whether a time is close enough to the turn to draw its angle. */
+export function turnShown(ms: number, turnMs: number): boolean {
+  return Math.abs(ms - turnMs) <= MAX_GAP_MS;
+}
+
 /** Nearest frame to a time, or null when none is within 150 ms. Frames are sorted. */
 export function frameAt(
   frames: readonly PoseFrame[],

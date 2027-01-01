@@ -11,18 +11,24 @@ const measures = [
 ---
 
 <App title="Perfil">
-  <main class="page" id="profile" hidden>
+  <main class="page page--profile" id="profile" hidden>
     <h1>Perfil</h1>
     <div class="ranks">
-      <div class="ranks__head">
-        <div class="standing" id="overall"></div>
-        <p class="ranks__season">
-          <span id="season-name"></span>
-          <span class="small muted" id="season-end"></span>
-        </p>
-      </div>
+      <h2 class="visually-hidden">Tu rango</h2>
+      <p class="ranks__season">
+        <span id="season-name"></span>
+        <span class="small muted" id="season-end"></span>
+      </p>
       <p class="notice" id="ranks-error" role="alert" hidden></p>
-      <ul class="lifts" id="lifts"></ul>
+      <div class="ranks__board">
+        <div class="overall" id="overall"></div>
+        <div>
+          <ul class="lifts" id="lifts"></ul>
+          <p class="small muted ranks__unit" id="kilos-unit" hidden>
+            Kilos de máximo estimado
+          </p>
+        </div>
+      </div>
       <ol class="ladder" id="ladder" aria-label="Los nueve rangos"></ol>
       <details>
         <summary>Qué es este rango</summary>

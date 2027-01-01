@@ -1,0 +1,163 @@
+/* The report in the rail. Loads after global.css. */
+.report-title {
+  margin: calc(-1 * var(--space-2)) 0 0;
+}
+
+.strip {
+  display: grid;
+  /* Eight to a row where they fit, more rows when there are more reps. */
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(var(--tap-min), calc((100% - 7 * var(--space-1)) / 8)), 1fr)
+  );
+  gap: var(--space-1);
+}
+.strip button {
+  position: relative;
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+  font: var(--text-data);
+  cursor: pointer;
+}
+.strip button.is-marked {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.strip button:hover {
+  background: var(--signal-soft);
+  color: var(--ink);
+}
+.strip button.is-marked:hover {
+  background: var(--overlay-bone);
+  color: var(--on-signal);
+}
+.strip button:active,
+.strip button.is-marked:active {
+  background: var(--ink-muted);
+  color: var(--on-ink);
+}
+.strip button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+/* The current one: a frame inside the fill, apart from the focus ring outside. */
+.strip button[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  inset: var(--space-1);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-xs);
+}
+.strip button[aria-current="true"]:not(.is-marked) {
+  color: var(--ink);
+}
+
+.report-rank,
+.report-score,
+.report-fold {
+  border-top: 1px solid var(--line);
+}
+.report-rank {
+  padding-top: var(--space-4);
+}
+.report-rank > .rank {
+  padding-top: 0;
+  border-top: 0;
+}
+.report-score {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+.report-score b {
+  margin-left: auto;
+  font: 300 32px/1 var(--font-display);
+}
+.report-fold summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: auto;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-1) 0 0;
+  color: var(--ink);
+  font: var(--text-body);
+  text-decoration: none;
+}
+.report-fold summary::-webkit-details-marker {
+  display: none;
+}
+.report-fold summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.report-fold[open] summary::after {
+  transform: rotate(-135deg);
+}
+.report-fold summary:hover {
+  background: var(--surface);
+}
+.report-fold summary:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+.report-fold > div {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  overflow-x: auto;
+}
+
+/* The report already ends with this notice. */
+body:has(#work:not([hidden]) #panel-other:not([hidden]) .report-title) .foot {
+  justify-content: flex-end;
+
+  p {
+    display: none;
+  }
+}
+
+/* While a report is on screen: a wider rail and a video as tall as the window. */
+@media (min-width: 961px) {
+  .work:has(#panel-other:not([hidden]) .report-title) {
+    grid-template-columns: minmax(0, 1fr) clamp(400px, 41.4vw, 560px);
+
+    .frame {
+      aspect-ratio: auto;
+      max-height: none;
+      /* The window less the header, the stage's padding and the player. */
+      height: calc(100dvh - 178px);
+    }
+    .rail {
+      align-content: stretch;
+      padding-inline: var(--space-6);
+    }
+    #panel-other {
+      display: flex;
+      flex-direction: column;
+
+      > .ic-btn {
+        margin-top: auto;
+        flex: none;
+      }
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .strip button.is-marked {
+    forced-color-adjust: none;
+    background: CanvasText;
+    color: Canvas;
+    outline-color: Highlight;
+  }
+}

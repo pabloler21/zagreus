@@ -2,6 +2,7 @@
 import { ApiError, saveLoad } from "../lib/api";
 import {
   RANK_IDS,
+  farLabel,
   formatDecimal,
   missingLabel,
   parseMeasure,
@@ -10,6 +11,7 @@ import {
 } from "../lib/ranks";
 import type { Id, LoadResult, Placement, Report } from "../lib/types";
 import { $, busy, el, emblem, icon, messageOf, notice } from "./dom";
+import { rankBar } from "./rank-bar";
 import { signIns } from "./shell";
 
 /** One per report, so a repaint keeps what was typed and answered. */
@@ -17,26 +19,37 @@ const blocks = new WeakMap<Report, HTMLElement>();
 
 const position = (p: Placement) => `${p.position} de ${RANK_IDS.length}`;
 
-const missing = (p: Placement) =>
-  missingLabel(p) && `${missingLabel(p)}, de máximo estimado`;
-
 function placement({ season, after: p }: LoadResult): Node[] {
+  const head = el(
+    "p",
+    { className: "small muted" },
+    `Tu rango en la ${season.name}`,
+  );
+  if (!p) return [head, el("p", { className: "heading" }, "Sin rango")];
+  const far = farLabel(p);
+  const missing = missingLabel(p).replace(
+    " kg para ",
+    " kg de máximo estimado para ",
+  );
   return [
-    el("p", { className: "small muted" }, `Tu rango en la ${season.name}`),
-    p
-      ? el(
+    head,
+    el(
+      "div",
+      { className: "standing" },
+      emblem(p.id),
+      el(
+        "div",
+        {},
+        el(
           "div",
-          { className: "standing" },
-          emblem(p.id),
-          el(
-            "div",
-            {},
-            el("p", { className: "heading" }, rankLabel(p)),
-            el("p", { className: "small muted" }, position(p)),
-          ),
-        )
-      : el("p", { className: "heading" }, "Sin rango"),
-    ...(p && missing(p) ? [el("p", {}, missing(p))] : []),
+          { className: "standing__name" },
+          el("p", { className: "heading" }, rankLabel(p)),
+          far && el("p", { className: "small muted" }, far),
+        ),
+        rankBar(p),
+        missing && el("p", { className: "small" }, missing),
+      ),
+    ),
   ];
 }
 

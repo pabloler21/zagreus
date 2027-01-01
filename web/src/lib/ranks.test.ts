@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   RANK_IDS,
+  barSteps,
+  farLabel,
   formatDecimal,
   missingLabel,
   parseMeasure,
@@ -23,7 +25,9 @@ const at = (
   division,
   strength_kg: 100,
   reference_kg: 110,
+  progress: 0.5,
   next,
+  next_rank: null,
 });
 
 test("reads a comma or a point, and empty is null, not zero", () => {
@@ -59,6 +63,30 @@ test("says what is missing, agreeing with the number", () => {
     missingLabel(at(4, 1, { name: "Ámbar", division: 4, missing_kg: null })),
     "",
   );
+});
+
+test("names how far the rank above is, unless it is already the next step", () => {
+  const far = (next: string, missing_kg: number | null): Placement => ({
+    ...at(3, 2, { name: next, division: 1, missing_kg: 1.5 }),
+    next_rank: { name: "Oro", missing_kg },
+  });
+  assert.equal(farLabel(far("Plata", 6)), "Oro a 6 kg");
+  assert.equal(farLabel(far("Plata", 6.5)), "Oro a 6,5 kg");
+  assert.equal(farLabel(far("Oro", 6)), "");
+  assert.equal(farLabel(far("Plata", null)), "");
+  assert.equal(farLabel(at(9, null)), "");
+});
+
+test("fills one step per division, and one when there are none", () => {
+  const steps = (division: number | null, progress: number) =>
+    barSteps({ ...at(3, division), progress });
+  assert.deepEqual(steps(2, 0.6875), [1, 1, 0.75, 0]);
+  assert.deepEqual(steps(4, 0), [0, 0, 0, 0]);
+  assert.deepEqual(steps(3, 0.25), [1, 0, 0, 0]);
+  // A hair under the next rank: the last step is not full yet.
+  assert.ok(steps(1, 1 - 5e-8)[3] < 1);
+  assert.deepEqual(steps(null, 0.5), [0.5]);
+  assert.deepEqual(steps(null, 1), [1]);
 });
 
 test("rose only when the rank or the division went up", () => {
