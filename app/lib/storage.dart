@@ -5,7 +5,7 @@ import 'workout.dart';
 class LocalHistory extends History {
   late final Future<Database> _db = openDatabase(
     'zagreus.db',
-    version: 4,
+    version: 5,
     onUpgrade: (db, oldVersion, newVersion) => _run(db, migration(oldVersion)),
     onCreate: (db, version) => _run(db, migration(0)),
   );
@@ -32,6 +32,10 @@ class LocalHistory extends History {
       'CREATE TABLE profile(id INTEGER PRIMARY KEY CHECK(id=1),height_cm REAL,weight_kg REAL,weighed_at TEXT,age INTEGER,sex TEXT)',
     ],
     if (from < 4) 'ALTER TABLE sets ADD COLUMN coaching TEXT',
+    if (from < 5) ...[
+      'ALTER TABLE sets ADD COLUMN strength_kg REAL',
+      'ALTER TABLE sets ADD COLUMN reference_kg REAL',
+    ],
   ];
 
   static Future<void> _run(Database db, List<String> statements) async {
@@ -61,17 +65,27 @@ class LocalHistory extends History {
   }
 
   @override
-  Future<void> setLoad(String id, Load? load) async {
+  Future<void> setLoad(String id, Load? load) => _updateSet(id, {
+    'load_kg': load?.kg,
+    'per_side': load == null
+        ? null
+        : load.perSide
+        ? 1
+        : 0,
+    'strength_kg': null,
+    'reference_kg': null,
+  });
+
+  @override
+  Future<void> setMark(String id, RankMark mark) => _updateSet(id, {
+    'strength_kg': mark.strengthKg,
+    'reference_kg': mark.referenceKg,
+  });
+
+  Future<void> _updateSet(String id, Map<String, Object?> values) async {
     final count = await (await _db).update(
       'sets',
-      {
-        'load_kg': load?.kg,
-        'per_side': load == null
-            ? null
-            : load.perSide
-            ? 1
-            : 0,
-      },
+      values,
       where: 'id = ?',
       whereArgs: [id],
     );

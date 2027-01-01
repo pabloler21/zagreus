@@ -42,6 +42,9 @@ String decimalText(double? value) =>
     '';
 
 typedef Load = ({double kg, bool perSide});
+
+/// The estimated max of a set and the reference it was compared with.
+typedef RankMark = ({double strengthKg, double referenceKg});
 typedef Interval = ({int start, int turn, int end});
 
 class Entry {
@@ -52,6 +55,9 @@ class Entry {
   final String id;
   final bool manual;
   final Load? load;
+
+  /// Kept once computed: a later change of profile does not move it.
+  final RankMark? mark;
   final List<Interval> times;
 
   /// Rep measurements and patterns, never body points.
@@ -76,6 +82,7 @@ class Entry {
     String? id,
     this.manual = false,
     this.load,
+    this.mark,
     this.times = const [],
     this.coaching,
   }) : id =
@@ -121,7 +128,12 @@ class Entry {
     return '${formatDecimal(ms / 1000)} s en movimiento · ${formatDecimal(ms / 1000 / reps)} s/rep';
   }
 
-  Entry withLoad(Load? value) => Entry(
+  /// A mark belongs to the kilos it was computed with, so it goes with them.
+  Entry withLoad(Load? value) => _with(value, null);
+
+  Entry withMark(RankMark? value) => _with(load, value);
+
+  Entry _with(Load? load, RankMark? mark) => Entry(
     date,
     exercise,
     reps,
@@ -129,7 +141,8 @@ class Entry {
     id: id,
     manual: manual,
     times: times,
-    load: value,
+    load: load,
+    mark: mark,
     coaching: coaching,
   );
 
@@ -143,6 +156,10 @@ class Entry {
     if (load != null) ...{
       'load_kg': load!.kg,
       'per_side': load!.perSide ? 1 : 0,
+    },
+    if (mark != null) ...{
+      'strength_kg': mark!.strengthKg,
+      'reference_kg': mark!.referenceKg,
     },
     if (times.isNotEmpty)
       'times': jsonEncode([
@@ -163,6 +180,12 @@ class Entry {
         : (
             kg: (data['load_kg'] as num).toDouble(),
             perSide: data['per_side'] == 1,
+          ),
+    mark: data['strength_kg'] == null || data['reference_kg'] == null
+        ? null
+        : (
+            strengthKg: (data['strength_kg'] as num).toDouble(),
+            referenceKg: (data['reference_kg'] as num).toDouble(),
           ),
     times: [
       if (data['times'] != null)
@@ -215,10 +238,16 @@ class History {
   }
 
   Future<void> save(Entry item) async => _rows.insert(0, item);
-  Future<void> setLoad(String id, Load? load) async {
+  Future<void> setLoad(String id, Load? load) async =>
+      _update(id, (e) => e.withLoad(load));
+
+  Future<void> setMark(String id, RankMark mark) async =>
+      _update(id, (e) => e.withMark(mark));
+
+  void _update(String id, Entry Function(Entry) change) {
     final i = _rows.indexWhere((e) => e.id == id);
     if (i < 0) throw StateError('Missing set');
-    _rows[i] = _rows[i].withLoad(load);
+    _rows[i] = change(_rows[i]);
   }
 
   Future<List<Entry>> all() async => List.unmodifiable(_rows);
