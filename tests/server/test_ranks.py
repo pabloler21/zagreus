@@ -10,7 +10,8 @@ from server.quota import ARGENTINA
 from server.strength import estimate_max, reference, season
 from tests.server.conftest import Api, series
 
-YEAR = datetime.now(ARGENTINA).year
+NOW = datetime.now(ARGENTINA)
+YEAR = NOW.year
 EMPTY = dict.fromkeys(("weight_kg", "height_cm", "birth_year", "sex"))
 MAN = {"weight_kg": 70, "height_cm": 176, "birth_year": YEAR - 25, "sex": "male"}
 BASES = {
@@ -164,7 +165,9 @@ def test_kilos_and_the_rank_of_a_set(user, database_url):
 
     # A worse set does not move the rank of the season.
     worse = analyzed(user, n=1)
-    assert loaded(user, worse["id"], 80) == {"before": after, "after": after}
+    same = loaded(user, worse["id"], 80)
+    assert (same["before"], same["after"]) == (after, after)
+    assert same["season"] == {"name": season(NOW)[0], "current": True}
 
     # Correcting replaces, and a lower figure is not a first placement.
     corrected = loaded(user, report["id"], 90)
@@ -172,7 +175,6 @@ def test_kilos_and_the_rank_of_a_set(user, database_url):
     assert corrected["after"]["strength_kg"] == estimate_max(90, 6)
     assert lift(user)["current"] == corrected["after"] == lift(user)["best"]
 
-    # Comma aside, kilos keep two decimals.
     loaded(user, report["id"], 78.504)
     assert float(stored(database_url, report["id"])["load_kg"]) == 78.5
 
@@ -201,6 +203,38 @@ def test_the_profile_of_later_does_not_move_a_set(user):
     # Correcting the kilos takes the profile of now.
     again = loaded(user, entry, 100)["after"]
     assert again["reference_kg"] == reference("squat_side", "female", 140, 25)
+
+
+def test_a_profile_change_alone_is_not_a_climb(user):
+    save(user)
+    entry = analyzed(user)["id"]
+    loaded(user, entry, 100)
+    save(user, {**MAN, "weight_kg": 60})
+    same = loaded(user, entry, 100)
+    assert same["before"] == same["after"]
+    lower = loaded(user, entry, 90)
+    assert lower["before"] == same["after"]
+    assert lower["after"]["strength_kg"] < lower["before"]["strength_kg"]
+
+
+def test_saving_needs_the_current_terms(user, database_url):
+    save(user)
+    entry = analyzed(user)["id"]
+    loaded(user, entry, 100)
+    with db.connect(database_url) as conn:
+        conn.execute("UPDATE users SET terms_version = '2027-01-01'")
+    for response in (
+        user.client.post("/api/profile", json=MAN),
+        put(user, entry, 100),
+    ):
+        assert code(response) == (403, "terms")
+        assert "guardar estos datos" in response.json()["error"]["message"]
+    # Invalid bodies come first, and deleting never needs the terms.
+    assert code(put(user, entry, -1)) == (400, "load")
+    assert code(user.client.post("/api/profile", json={})) == (400, "profile")
+    save(user, EMPTY)
+    assert loaded(user, entry, None)["after"] is None
+    assert code(put(user, entry, 100)) == (403, "terms")  # before rank_profile
 
 
 def test_sending_the_same_points_keeps_the_kilos(user, database_url):
@@ -270,6 +304,9 @@ def test_a_past_season_stays_only_in_best(user, database_url):
     assert lift(user)["best"] == after
 
     # Each set counts in its own season.
+    past = loaded(user, entry, 100)["season"]
+    previous = season(start - timedelta(minutes=30))[0]
+    assert past == {"name": previous, "current": False}
     new = analyzed(user, n=1)["id"]
     assert loaded(user, new, 80)["before"] is None
     assert loaded(user, entry, 60)["before"] == after
@@ -313,7 +350,10 @@ def test_export_and_deleting_the_account(user, database_url):
     loaded(user, analyzed(user)["id"], 100)
     data = user.client.get("/api/account/export").json()
     assert data["profile"] == MAN
-    assert data["history"][0]["load_kg"] == 100
+    entry = data["history"][0]
+    assert entry["load_kg"] == 100
+    assert (entry["strength_kg"], entry["reference_kg"]) == (112.5, 170)
+    assert "strength_kg" not in user.client.get("/api/history").json()[0]
     assert user.client.delete("/api/account").status_code == 204
     with db.connect(database_url) as conn:
         assert conn.execute("SELECT * FROM profiles").fetchall() == []

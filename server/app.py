@@ -115,6 +115,11 @@ def _object(raw: bytes, code: str) -> dict:
     return data
 
 
+def _terms_to_save(user: dict) -> None:
+    if user["terms_version"] != TERMS_VERSION:
+        raise ApiError(403, "terms", "Aceptá los términos para guardar estos datos.")
+
+
 def _number(value, decimals: int, low: float, high: float, code: str) -> float:
     """A number within the limits once rounded like its column."""
     if type(value) in (int, float):
@@ -428,9 +433,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             answer["quota"] = quota.status(conn, s, user_id, anon_id, ip, now())
         return keep_anon(JSONResponse(answer), anon_id, new)
 
-    def entries(conn, user_id: int) -> list[dict]:
+    def entries(conn, user_id: int, stored: bool = False) -> list[dict]:
+        """`stored` adds what a rank keeps of each set, for the export."""
         found = conn.execute(
-            "SELECT id, created_at, report, load_kg FROM history WHERE user_id = %s"
+            "SELECT id, created_at, report, load_kg, strength_kg, reference_kg"
+            " FROM history WHERE user_id = %s"
             " ORDER BY created_at DESC, id",
             (user_id,),
         )
@@ -440,6 +447,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "created_at": row["created_at"].astimezone(UTC).isoformat(),
                 "load_kg": None if row["load_kg"] is None else float(row["load_kg"]),
                 "report": {**row["report"], "id": str(row["id"])},
+                **(
+                    {k: row[k] for k in ("strength_kg", "reference_kg")}
+                    if stored
+                    else {}
+                ),
             }
             for row in found
         ]
@@ -489,6 +501,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             load_kg, strength_kg, reference_kg = data["load_kg"], None, None
             if load_kg is not None:
                 load_kg = _number(load_kg, 2, 0.01, 600, "load")
+                _terms_to_save(user)
                 profile = _read_profile(conn, user["id"])
                 if any(profile[k] is None for k in RANK_FIELDS):
                     raise ApiError(409, "rank_profile")
@@ -503,6 +516,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
             same = [r for r in sets if r["exercise"] == found["exercise"]]
             same = _in_season(same, found["created_at"])
+            if reference_kg and found["strength_kg"] is not None:
+                # A change in the profile alone is not a climb.
+                found["reference_kg"] = reference_kg
             before = _best(same)
             found.update(strength_kg=strength_kg, reference_kg=reference_kg)
             conn.execute(
@@ -510,7 +526,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 " WHERE id = %s",
                 (load_kg, strength_kg, reference_kg, entry_id),
             )
-        return {"before": before, "after": _best(same)}
+        name, start, _ = ranking.season(found["created_at"])
+        return {
+            "season": {"name": name, "current": start == ranking.season(now())[1]},
+            "before": before,
+            "after": _best(same),
+        }
 
     @app.get("/api/profile")
     def profile(request: Request):
@@ -525,6 +546,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if all(v is None for v in data.values()):
                 conn.execute("DELETE FROM profiles WHERE user_id = %s", (user["id"],))
             else:
+                _terms_to_save(user)
                 conn.execute(
                     "INSERT INTO profiles (user_id, weight_kg, height_cm,"
                     " birth_year, sex) VALUES (%s, %s, %s, %s, %s)"
@@ -674,7 +696,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "SELECT created_at FROM uses WHERE user_id = %s ORDER BY created_at",
                 (user["id"],),
             ).fetchall()
-            history = entries(conn, user["id"])
+            history = entries(conn, user["id"], stored=True)
             profile = _read_profile(conn, user["id"])
         stamp = user["terms_at"]
         body = {
