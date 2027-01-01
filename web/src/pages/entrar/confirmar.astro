@@ -1,0 +1,22 @@
+---
+import App from "../../layouts/App.astro";
+---
+
+<App title="Entrar">
+  <main class="page page--narrow">
+    <h1 id="title">Entrar a Zagreus</h1>
+    <p class="muted" id="text" role="status"></p>
+    <div>
+      <button class="ic-btn ic-btn--primary" id="enter">
+        Entrar
+      </button>
+      <a class="ic-btn ic-btn--primary" id="next" href="/" hidden>
+        Analizar una serie
+      </a>
+    </div>
+  </main>
+</App>
+
+<script>
+  import "../../app/confirm";
+</script>

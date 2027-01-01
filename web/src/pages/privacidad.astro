@@ -1,0 +1,62 @@
+---
+// DRAFT: a lawyer reviews this text before publishing (see server/settings.py for the version).
+import App from "../layouts/App.astro";
+---
+
+<App title="Privacidad">
+  <main class="page">
+    <h1>Privacidad</h1>
+    <p class="muted">Versión de prueba, pendiente de revisión legal.</p>
+    <section>
+      <h2 class="heading">Tu video</h2>
+      <p>
+        Se procesa en tu navegador y no se envía. Cerrar la página lo descarta.
+        Zagreus nunca usa el micrófono.
+      </p>
+    </section>
+    <section>
+      <h2 class="heading">Los puntos de tu cuerpo</h2>
+      <p>
+        El navegador ubica 33 puntos del cuerpo en cada cuadro y los envía a
+        nuestro servidor, que calcula el informe. Se procesan en memoria: no se
+        guardan ni se usan para entrenar modelos.
+      </p>
+    </section>
+    <section>
+      <h2 class="heading">Lo que sí guardamos</h2>
+      <ul>
+        <li>
+          <strong>Sin cuenta:</strong> un identificador al azar en una cookie,
+          tu aceptación de los términos y una huella de cada serie analizada,
+          para contar el cupo, hasta 400 días. La dirección IP se guarda
+          transformada, para limitar abusos, y se borra al día siguiente.
+        </li>
+        <li>
+          <strong>Con cuenta:</strong> además, tu correo, el identificador de
+          Google si entrás con Google y el resumen de cada serie: ejercicio,
+          repeticiones, nota, tiempos y observaciones.
+        </li>
+        <li>
+          <strong>Al pedir un enlace para entrar:</strong> el correo, hasta que
+          el enlace vence, aunque no llegues a crear la cuenta.
+        </li>
+      </ul>
+    </section>
+    <section>
+      <h2 class="heading">Tus opciones</h2>
+      <p>
+        Desde <a href="/cuenta">tu cuenta</a> podés descargar tus datos, borrar
+        series o borrar la cuenta.
+      </p>
+      <p>
+        Al borrarla se eliminan tu correo, tu historial y tus accesos. Queda el
+        conteo de los análisis hechos sin cuenta, sin tu correo ni tus
+        resultados. Las copias de seguridad se eliminan a los 14 días.
+      </p>
+    </section>
+  </main>
+</App>
+
+<script>
+  import "../app/shell";
+</script>

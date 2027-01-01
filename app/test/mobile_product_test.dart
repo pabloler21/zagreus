@@ -57,7 +57,7 @@ void main() {
       data['replay'] = {'private': true};
       final entry = Entry.fromReport(Report.parse(data));
       expect(entry.activeMs, 3000);
-      expect(entry.tempo, contains('1.5 s/rep'));
+      expect(entry.tempo, contains('1,5 s/rep'));
       expect(entry.toJson().containsKey('replay'), isFalse);
       expect(Entry.parse(entry.toJson()).times, entry.times);
       data['reps'][1]['start_ms'] = 1400;

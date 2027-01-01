@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'coach.dart';
 import 'coaching.dart';
 import 'session.dart';
 
@@ -110,7 +111,7 @@ class Entry {
   String? get tempo {
     final ms = activeMs;
     if (ms == null) return null;
-    return '${(ms / 1000).toStringAsFixed(1)} s en movimiento · ${(ms / 1000 / reps).toStringAsFixed(1)} s/rep';
+    return '${formatDecimal(ms / 1000)} s en movimiento · ${formatDecimal(ms / 1000 / reps)} s/rep';
   }
 
   Entry withLoad(Load? value) => Entry(

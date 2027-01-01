@@ -97,14 +97,16 @@ String formatReps(List<int> reps) => reps.length < 2
     ? reps.join()
     : '${reps.sublist(0, reps.length - 1).join(', ')} y ${reps.last}';
 
+/// One decimal with a comma, as in every measurement. Only the score uses a point.
+String formatDecimal(num value) =>
+    value.toStringAsFixed(1).replaceAll('.', ',');
+
 /// [unit] as in a pattern: "0,8 s" for "ms", "18°" or "18,5°" for "deg" and,
 /// for "ratio", "42 % del largo del torso".
 String formatAmount(num value, String unit) {
   if (unit == 'ratio') return '${(value * 100).round()} % del largo del torso';
   final ms = unit == 'ms';
-  final text = (ms ? value / 1000 : value)
-      .toStringAsFixed(1)
-      .replaceAll('.', ',');
+  final text = formatDecimal(ms ? value / 1000 : value);
   if (ms) return '$text s';
   return '${text.endsWith(',0') ? text.substring(0, text.length - 2) : text}°';
 }

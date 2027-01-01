@@ -176,7 +176,7 @@ class Result extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'REP ${two(r.number)}  ·  ${bench ? _interval(r) : timestamp(r.time)}  ·  Δ ${r.excess!.toStringAsFixed(1)}°',
+                      'REP ${two(r.number)}  ·  ${bench ? _interval(r) : timestamp(r.time)}  ·  Δ ${formatDecimal(r.excess!)}°',
                       style: mono.copyWith(
                         color: r == cards.first ? ground : ink,
                       ),
@@ -391,12 +391,12 @@ class Result extends StatelessWidget {
   /// [measured] sets already show times and range from their measurements.
   static String _evidence(Rep r, {required bool measured}) {
     if (r.score == null) return 'No se ve el inicio o el final. Sin nota.';
-    String seconds(int ms) => (ms / 1000).toStringAsFixed(1);
+    String seconds(int ms) => formatDecimal(ms / 1000);
     return [
-      'Retorno ${measured ? formatAmount(r.value!, 'deg') : '${r.value!.toStringAsFixed(1)}°'}',
+      'Retorno ${measured ? formatAmount(r.value!, 'deg') : '${formatDecimal(r.value!)}°'}',
       if (!measured) ...[
         if (r.elbowRom case final rom?)
-          'Arco visible del codo ${rom.toStringAsFixed(1)}°',
+          'Arco visible del codo ${formatDecimal(rom)}°',
         'Bajada ${seconds(r.time - r.start!)} s · Subida ${seconds(r.end! - r.time)} s',
       ],
     ].join('\n');

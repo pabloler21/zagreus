@@ -1,16 +1,32 @@
 """Video reading and pose extraction: OpenCV and MediaPipe keypoint I/O (drawing lives in draw.py)."""
 
 import argparse
-import json
 import sys
 import time
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
 import mediapipe as mp
 from mediapipe.tasks.python import BaseOptions, vision
+
+from analysis.keypoints import (
+    Frame,
+    Keypoints,
+    Landmark,
+    load_keypoints,
+    parse_keypoints,
+    save_keypoints,
+)
+
+__all__ = [
+    "Frame",
+    "Keypoints",
+    "Landmark",
+    "load_keypoints",
+    "parse_keypoints",
+    "save_keypoints",
+]
 
 MODEL_PATH = Path("models/pose_landmarker_full.task")
 MODEL_URL = (
@@ -101,31 +117,6 @@ def _decoded(cap: cv2.VideoCapture) -> Iterator[tuple[float, "cv2.typing.MatLike
         yield cap.get(cv2.CAP_PROP_POS_MSEC), frame
 
 
-@dataclass(frozen=True)
-class Landmark:
-    """One MediaPipe landmark; x and y are normalised to the frame (0-1)."""
-
-    x: float
-    y: float
-    z: float
-    visibility: float
-
-
-@dataclass(frozen=True)
-class Frame:
-    t_ms: int
-    landmarks: list[Landmark] | None  # None: no person detected in this frame
-
-
-@dataclass(frozen=True)
-class Keypoints:
-    video: str
-    width: int
-    height: int
-    duration_ms: int
-    frames: list[Frame]
-
-
 class ModelMissingError(FileNotFoundError):
     pass
 
@@ -157,71 +148,6 @@ def extract(video: Path, model: Path = MODEL_PATH) -> Keypoints:
             )
             frames.append(Frame(t_ms, landmarks))
     return Keypoints(video.name, width, height, video_duration_ms(video), frames)
-
-
-def save_keypoints(kp: Keypoints, path: Path) -> None:
-    def lm(p: Landmark) -> list[float]:
-        return [round(p.x, 5), round(p.y, 5), round(p.z, 5), round(p.visibility, 5)]
-
-    data = {
-        "schema": 1,
-        "video": kp.video,
-        "width": kp.width,
-        "height": kp.height,
-        "duration_ms": kp.duration_ms,
-        "frames": [
-            {
-                "t_ms": f.t_ms,
-                "landmarks": [lm(p) for p in f.landmarks] if f.landmarks else None,
-            }
-            for f in kp.frames
-        ],
-    }
-    path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
-
-
-def _is_number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def load_keypoints(path: Path) -> Keypoints:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        raise ValueError(f"{path.name}: JSON inválido ({e.msg})") from e
-    if (
-        not isinstance(data, dict)
-        or data.get("schema") != 1
-        or not isinstance(data.get("frames"), list)
-        or not isinstance(data.get("video"), str)
-        or not _is_number(data.get("width"))
-        or not _is_number(data.get("height"))
-        or not _is_number(data.get("duration_ms"))
-    ):
-        raise ValueError(f"{path.name}: formato de keypoints inválido")
-    frames = []
-    for f in data["frames"]:
-        if not isinstance(f, dict) or not _is_number(f.get("t_ms")):
-            raise ValueError(f"{path.name}: frame inválido en keypoints")
-        lm = f.get("landmarks")
-        if lm is None:
-            frames.append(Frame(f["t_ms"], None))
-            continue
-        if (
-            not isinstance(lm, list)
-            or len(lm) < 17
-            or not all(
-                isinstance(p, list | tuple)
-                and len(p) == 4
-                and all(_is_number(v) for v in p)
-                for p in lm
-            )
-        ):
-            raise ValueError(f"{path.name}: landmarks inválidos en keypoints")
-        frames.append(Frame(f["t_ms"], [Landmark(*p) for p in lm]))
-    return Keypoints(
-        data["video"], data["width"], data["height"], data["duration_ms"], frames
-    )
 
 
 def main() -> None:

@@ -1,0 +1,63 @@
+name: Web
+on:
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'server/**'
+      - 'tests/server/**'
+      - 'analysis/**'
+      - 'rules/**'
+      - 'design/**'
+      - 'app/assets/catalog.yaml'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/workflows/web.yml'
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+      - run: uv sync --locked
+      - run: uv run pytest tests/server
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres
+      - name: The container has no video libraries and starts
+        run: |
+          docker build -f server/Dockerfile -t zagreus-api .
+          docker run --rm zagreus-api python -c "import sys, server.app; assert not {'cv2', 'mediapipe'} & set(sys.modules)"
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: node --version && npm ci
+      - run: npm run format:check
+      - run: npm run check
+      - run: npm test
+      - name: Build with the pose model
+        run: |
+          mkdir -p ../models
+          curl -fsSL --retry 3 https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task -o ../models/pose_landmarker_full.task
+          npm run build

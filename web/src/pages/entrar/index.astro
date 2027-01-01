@@ -1,0 +1,60 @@
+---
+import App from "../../layouts/App.astro";
+import Icon from "../../components/Icon.astro";
+---
+
+<App title="Entrar">
+  <main class="page page--narrow">
+    <h1>Entrar o crear cuenta</h1>
+    <p class="muted">
+      Con una cuenta tenés 3 análisis por día y se guarda el resumen de cada
+      serie.
+    </p>
+    <div id="google" hidden>
+      <a class="ic-btn ic-btn--secondary ic-btn--lg" id="google-link">
+        <Icon name="brand-google" />
+        Continuar con Google
+      </a>
+    </div>
+    <div class="or" id="or" hidden>
+      o
+    </div>
+    <form id="email-form">
+      <label class="ic-field">
+        <span>Correo</span>
+        <span class="ic-field__input">
+          <input
+            type="email"
+            id="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+          />
+        </span>
+      </label>
+      <p class="notice" id="email-error" role="alert" hidden></p>
+      <button class="ic-btn ic-btn--primary ic-btn--lg">
+        Recibir un enlace para entrar
+      </button>
+    </form>
+    <section id="sent" role="status" tabindex="-1" hidden>
+      <h2 class="heading">Revisá tu correo</h2>
+      <p class="muted">
+        Enviamos un enlace a <span id="sent-to"></span>. Sirve una vez y vence
+        en 15 minutos.
+      </p>
+      <div>
+        <button class="ic-btn ic-btn--ghost" id="again">
+          Usar otro correo
+        </button>
+      </div>
+    </section>
+    <template id="icon-alert">
+      <Icon name="alert-triangle" />
+    </template>
+  </main>
+</App>
+
+<script>
+  import "../../app/login";
+</script>

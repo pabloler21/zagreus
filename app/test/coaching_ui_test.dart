@@ -167,8 +167,8 @@ void main() {
     expect(find.text('QUÉ PASÓ EN LA SERIE'), findsNothing);
     expect(consult, findsNothing);
     expect(find.textContaining('Recorrido'), findsNothing);
-    expect(find.textContaining('Bajada 0.8 s'), findsWidgets);
-    expect(find.textContaining('Retorno 15.0°'), findsOneWidget);
+    expect(find.textContaining('Bajada 0,8 s'), findsWidgets);
+    expect(find.textContaining('Retorno 15,0°'), findsOneWidget);
   });
 
   testWidgets('each demo says what happened and covers repeated cards', (
