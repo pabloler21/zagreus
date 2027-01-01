@@ -24,7 +24,7 @@ import 'style.dart';
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-enum Mark { camera, history, adjustments, back, next, play }
+enum Mark { camera, history, adjustments, back, next, down, up }
 
 class Glyph extends StatelessWidget {
   final Mark mark;
@@ -108,12 +108,16 @@ class _GlyphPainter extends CustomPainter {
           ..moveTo(9, 6)
           ..lineTo(15, 12)
           ..lineTo(9, 18);
-      case Mark.play:
+      case Mark.down:
         path
-          ..moveTo(7, 4)
-          ..lineTo(7, 20)
-          ..lineTo(20, 12)
-          ..close();
+          ..moveTo(6, 9)
+          ..lineTo(12, 15)
+          ..lineTo(18, 9);
+      case Mark.up:
+        path
+          ..moveTo(6, 15)
+          ..lineTo(12, 9)
+          ..lineTo(18, 15);
     }
     canvas.drawPath(path, pen);
   }
@@ -121,6 +125,18 @@ class _GlyphPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GlyphPainter old) =>
       old.mark != mark || old.color != color;
+}
+
+/// The app bar's back button, without Material icons.
+class Back extends StatelessWidget {
+  const Back({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Volver',
+    onPressed: () => Navigator.maybePop(context),
+    icon: const Glyph(Mark.back),
+  );
 }
 
 class Wordmark extends StatelessWidget {

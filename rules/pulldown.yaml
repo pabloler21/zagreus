@@ -34,6 +34,7 @@ faults:
     trend: "El tirón se volvió más desparejo"
     phrase: "la diferencia entre los brazos fue de"
     cue: "Probá tirar con los dos brazos a la vez."
+    tip: "Los dos brazos terminan el tirón parejos"
   - id: short_pull
     measure: elbow
     at: turn
@@ -44,6 +45,7 @@ faults:
     trend: "El tirón se acortó"
     phrase: "los codos llegaron abajo a"
     cue: "Probá bajar la barra hasta el mismo punto en cada rep."
+    tip: "Cuánto se flexionan los codos en cada tirón"
   - id: lateral_lean
     measure: lateral
     at: turn
@@ -54,3 +56,4 @@ faults:
     trend: "El torso se inclinó más hacia un lado"
     phrase: "el torso se inclinó hacia un lado"
     cue: "Probá mantener el torso centrado durante el tirón."
+    tip: "El torso termina el tirón centrado"

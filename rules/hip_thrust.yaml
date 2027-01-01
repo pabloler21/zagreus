@@ -35,6 +35,7 @@ faults:
     trend: "La extensión de la cadera se acortó"
     phrase: "la cadera llegó arriba a"
     cue: "Probá subir hasta alinear hombros, cadera y rodillas."
+    tip: "Hombros, cadera y rodillas terminan alineados arriba"
   - id: short_range
     measure: hip
     at: change
@@ -45,6 +46,7 @@ faults:
     trend: "El recorrido de la cadera se acortó"
     phrase: "el recorrido de la cadera fue de"
     cue: "Probá bajar más la cadera antes de volver a subir."
+    tip: "La cadera baja lo suficiente antes de volver a subir"
   - id: foot_position
     measure: knee
     at: turn
@@ -55,3 +57,4 @@ faults:
     trend: "La posición de los pies se alejó del rango"
     phrase: "la rodilla llegó arriba a"
     cue: "Probá ubicar los pies para que la rodilla quede cerca de un ángulo recto arriba."
+    tip: "La rodilla queda cerca de un ángulo recto arriba"

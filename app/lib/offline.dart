@@ -18,6 +18,14 @@ Future<String> _coachingSource() =>
 /// Coaching limits, as comparePrevious takes them.
 Future<Map> loadCoaching() async => loadYaml(await _coachingSource()) as Map;
 
+/// The three things the card of [exercise] looks at, worded to read before.
+Future<List<String>> loadTips(String exercise) async {
+  final card = loadYaml(
+    await rootBundle.loadString('assets/local/$exercise.yaml'),
+  ) as Map;
+  return [for (final fault in card['faults'] as List) fault['tip'] as String];
+}
+
 /// A demo is evaluated as the exercise it simulates: [exercise], or the one its
 /// key starts with (`coach_<exercise>` and the older keys).
 Future<Report> example(String key, {String? exercise}) async {
@@ -33,6 +41,20 @@ Future<Report> example(String key, {String? exercise}) async {
             : exercises.where(name.startsWith).firstOrNull),
   );
 }
+
+/// [report] did not fit [chosen]: adds what [free], the same set evaluated
+/// without an exercise, says it does fit.
+Report alsoFits(Report report, Report free, String chosen) {
+  final others = [
+    ?free.exercise,
+    ...free.candidates,
+  ].where((id) => id != chosen).toList();
+  return others.isEmpty ? report : report.withCandidates(others);
+}
+
+/// Whether [report] still waits for the user to say which exercise it was.
+bool needsChoice(Report report, String? chosen) =>
+    report.candidates.isNotEmpty || chosen == null && report.exercise != null;
 
 class OnDevice implements Analyzer {
   static const channel = MethodChannel('zagreus/frames');
@@ -135,7 +157,19 @@ class OnDevice implements Analyzer {
       }
       if (width == null) throw const Failure('No pudimos leer el video.');
       track = {'width': width, 'height': height, 'frames': frames};
-      report = evaluate(track, rules, coaching: coaching, exercise: exercise);
+      final first = evaluate(
+        track,
+        rules,
+        coaching: coaching,
+        exercise: exercise,
+      );
+      report = exercise != null && first.exercise == null
+          ? alsoFits(
+              first,
+              evaluate(track, rules, coaching: coaching),
+              exercise,
+            )
+          : first;
     } finally {
       try {
         await channel.invokeMethod<void>('close');
@@ -144,11 +178,7 @@ class OnDevice implements Analyzer {
       }
     }
     // Kept only for choose(), and not if cancelled while closing.
-    if (run == _run &&
-        exercise == null &&
-        (report.exercise != null || report.candidates.isNotEmpty)) {
-      _track = track;
-    }
+    if (run == _run && needsChoice(report, exercise)) _track = track;
     return report;
   }
 }

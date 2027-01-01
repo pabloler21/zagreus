@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zagreus/history.dart';
@@ -111,6 +112,16 @@ class BenchAnalysis implements Analyzer {
   }
 }
 
+/// Assets over 50 kB are decoded on another isolate, which fake time never runs.
+Future<void> until(WidgetTester t, Finder finder) async {
+  for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await t.pump();
+  }
+}
+
 Future<void> tap(WidgetTester t, String text) async {
   final target = find.text(text);
   if (target.evaluate().isEmpty) {
@@ -133,10 +144,33 @@ void screen(WidgetTester t, Size size) {
   addTearDown(t.view.resetDevicePixelRatio);
 }
 
+/// Reduced motion: the moving figure of a card would never let a test settle.
+void still(WidgetTester t) {
+  t.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
+/// From home to the camera, without saying which exercise it is.
+Future<void> unsure(WidgetTester t) async {
+  await tap(t, 'Grabar serie');
+  await tap(t, 'No sé cuál es');
+}
+
+/// From home to the card of one exercise.
+Future<void> openCard(WidgetTester t, String group, String name) async {
+  still(t);
+  await tap(t, 'Grabar serie');
+  await tap(t, group);
+  await tap(t, name);
+}
+
 void main() {
   late History history;
   late BenchAnalysis analysis;
   setUp(() {
+    // A load left pending by fake time would stay cached for the next test.
+    rootBundle.clear();
     history = History();
     analysis = BenchAnalysis();
   });
@@ -163,7 +197,7 @@ void main() {
 
   Future<void> free(WidgetTester t) async {
     await home(t);
-    await tap(t, 'Grabar serie');
+    await unsure(t);
     await record(t);
   }
 
@@ -214,10 +248,8 @@ void main() {
 
   Future<void> fromCatalog(WidgetTester t, String group, String name) async {
     await home(t);
-    await tap(t, 'Ejercicios');
-    await tap(t, group);
-    await tap(t, name);
-    await tap(t, 'Grabar este ejercicio');
+    await openCard(t, group, name);
+    await tap(t, 'Abrir cámara');
   }
 
   testWidgets('bench chosen in the catalog is saved without a question', (
@@ -239,8 +271,8 @@ void main() {
 
   testWidgets('the bench example shows six reps and saves nothing', (t) async {
     await home(t);
-    await tap(t, 'Probar sin cámara');
-    await tap(t, 'Press de banca');
+    await openCard(t, 'Pecho', 'Press de banca');
+    await tap(t, 'Ver informe de ejemplo');
     await loaded(t);
     expect(find.text('SIMULACIÓN   /   SIN GUARDAR'), findsOneWidget);
     expect(find.text('6 repeticiones'), findsOneWidget);

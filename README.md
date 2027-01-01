@@ -72,9 +72,9 @@ The preparation command verifies the model hash and copies the YAML files and si
 
 With the appropriate platform toolchain installed, use `flutter doctor` and `flutter devices`, then run `flutter run -t lib/main.dart` from `app/`. For Android, use a device with Android 9 (API 28) or later and install the Android SDK with accepted licenses. iOS requires macOS, Xcode and device signing. The [mobile guide](app/README.md) lists the other development commands.
 
-1. Read the experimental feedback notice. Use **Probar sin cámara** first. Examples stay out of the history.
-2. When ready for a real trial, frame one person with the full body visible. Use the camera view in the table. Choose the exercise under **Ejercicios**, or record without choosing and confirm it afterwards.
-3. Open **Cómo ubicar la cámara** for framing instructions. **Grabar serie** opens the preview. Tap **Empezar a grabar** when ready, then **Terminar serie**. Recording stops automatically after 60 seconds. Keep the app in the foreground.
+1. Read the experimental feedback notice. **Grabar serie** lists your recent exercises and the 16 of the catalog by muscle group. Each one has a card with the camera view, framing instructions, a simulated movement and the three things the app looks at. **Ver informe de ejemplo** shows a simulated report. Examples stay out of the history.
+2. When ready for a real trial, frame one person with the full body visible. Place the phone as the exercise's card says and tap **Abrir cámara**. With **No sé cuál es** you record without choosing and confirm the exercise afterwards.
+3. Check the preview. Tap **Empezar a grabar** when ready, then **Terminar serie**. Recording stops automatically after 60 seconds. Keep the app in the foreground.
 4. Review the count, experimental score and technique cues. Play the video or tap a rep to jump to its turn. Use the top arrow, Android Back or **Volver al inicio** to leave the report. The video is temporary. **Historial** keeps summaries of recognized and manually logged sets.
 5. Try the flow in airplane mode and check that history survives a restart. The optional coach is under **Ajustes**. Local analysis works without it.
 
@@ -97,7 +97,7 @@ With the appropriate platform toolchain installed, use `flutter doctor` and `flu
 
 Every exercise has two more measurements that are reported and marked per rep without lowering the score, such as an incomplete extension or a torso that sways.
 
-**Ejercicios** groups the 16 exercises by muscle group. Choosing one before recording tells the engine what to check: the movement and the view must still fit it, otherwise there is no score and nothing is saved. Without a choice, the app lists the exercises that fit and asks which one it was before showing a score or saving, because several look alike on video. Every exercise can also be logged by hand. For example, select **Pecho → Press inclinado → Registrar serie manual** to record reps and optional load without a score.
+Choosing an exercise before recording tells the engine what to check: the movement and the view must still fit it. If they do not, the app says why and asks whether it was one of the exercises that do fit. Nothing is scored or saved before the answer. A similar exercise can still pass as the chosen one: sets of squats may be measured as lunges. Without a choice, the app lists the exercises that fit and asks which one it was before showing a score or saving, because several look alike on video. Every exercise can also be logged by hand. For example, open **Grabar serie → Pecho → Press inclinado → Registrar serie a mano** to record reps and optional load without a score.
 
 The bench press replay draws the path of the visible wrist, with separate strokes for the descent and the ascent. It follows the wrist, not the bar. It does not measure chest contact, bar position, symmetry or distance in centimeters. A rep keeps its count and loses its score when the start or end is hidden. The bench press, incline press and hip thrust rules have only been tested on synthetic keypoints, never on a usable video.
 

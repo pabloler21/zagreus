@@ -33,6 +33,7 @@ faults:
     trend: "El codo se movió más"
     phrase: "el brazo se desplazó"
     cue: "Probá dejar el codo quieto junto al torso."
+    tip: "El codo queda quieto junto al torso"
   - id: incomplete_extension
     measure: elbow
     at: turn
@@ -43,6 +44,7 @@ faults:
     trend: "La extensión se acortó"
     phrase: "el codo llegó abajo a"
     cue: "Probá extender el codo al final de cada empuje."
+    tip: "El codo termina extendido en cada empuje"
   - id: torso_swing
     measure: trunk
     at: change
@@ -53,3 +55,4 @@ faults:
     trend: "El torso se balanceó más"
     phrase: "el torso se movió"
     cue: "Probá mantener el torso quieto durante el empuje."
+    tip: "El torso termina el empuje como empezó"

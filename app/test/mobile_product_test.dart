@@ -8,6 +8,7 @@ import 'package:zagreus/rules.dart' show exercises;
 import 'package:zagreus/session.dart';
 import 'package:zagreus/style.dart';
 
+import 'bench_ui_test.dart' show openCard, unsure;
 import 'capture_test.dart' show FakeAnalysis, FakeCamera, sample;
 
 void main() {
@@ -102,11 +103,9 @@ void main() {
     'bench guide saves manual reps and load without invoking camera or score',
     (t) async {
       await home(t);
-      await tap(t, 'Ejercicios');
-      await tap(t, 'Pecho');
-      await tap(t, 'Press de banca');
-      expect(find.text('Grabar este ejercicio'), findsOneWidget);
-      await tap(t, 'Registrar serie manual');
+      await openCard(t, 'Pecho', 'Press de banca');
+      expect(find.text('Abrir cámara'), findsOneWidget);
+      await tap(t, 'Registrar serie a mano');
       await t.enterText(find.byType(TextField).first, '0');
       await tap(t, 'Guardar serie');
       expect(await history.all(), isEmpty);
@@ -120,8 +119,11 @@ void main() {
       expect(entry.manual, isTrue);
       expect(Entry.parse(entry.toJson()).load, (kg: 12.5, perSide: true));
       expect(camera.starts, 0);
-      await t.binding.handlePopRoute();
-      await t.pumpAndSettle();
+      // Card, list, home.
+      for (var i = 0; i < 2; i++) {
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+      }
       await t.scrollUntilVisible(find.text('Historial'), -150);
       await tap(t, 'Historial');
       expect(find.text('Registro manual · Sin nota'), findsOneWidget);
@@ -136,18 +138,17 @@ void main() {
     t,
   ) async {
     await home(t);
-    await tap(t, 'Ejercicios');
-    await tap(t, 'Hombros');
-    await tap(t, 'Press de hombros');
-    await tap(t, 'Grabar este ejercicio');
+    await openCard(t, 'Hombros', 'Press de hombros');
+    await tap(t, 'Abrir cámara');
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
     expect(find.textContaining('no coincide'), findsOneWidget);
     expect(find.textContaining('De frente. Dejá aire'), findsOneWidget);
     expect(find.text('NOTA / 10'), findsNothing);
     expect(await history.all(), isEmpty);
-    await tap(t, 'Volver al inicio');
-    await tap(t, 'Grabar serie');
+    await t.tap(find.byTooltip('Volver al inicio'));
+    await t.pumpAndSettle();
+    await unsure(t);
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
     expect(await history.all(), isEmpty);

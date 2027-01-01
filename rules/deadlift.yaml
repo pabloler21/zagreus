@@ -36,6 +36,7 @@ faults:
     trend: "La cadera se adelantó más"
     phrase: "al empezar a subir, el torso se inclinó otros"
     cue: "Probá subir la cadera y los hombros a la vez."
+    tip: "La cadera y los hombros suben a la vez"
   - id: incomplete_lockout
     measure: hip
     at: turn
@@ -46,6 +47,7 @@ faults:
     trend: "El cierre quedó menos completo"
     phrase: "la cadera llegó arriba a"
     cue: "Probá terminar cada rep con la cadera extendida."
+    tip: "La cadera termina extendida arriba"
   - id: bar_away
     measure: wrist_leg
     at: first_max
@@ -56,3 +58,4 @@ faults:
     trend: "La muñeca se alejó más de la pierna"
     phrase: "la muñeca se separó de la pierna un"
     cue: "Probá subir con las manos cerca de las piernas."
+    tip: "Las manos suben cerca de las piernas"

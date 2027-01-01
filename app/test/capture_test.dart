@@ -8,6 +8,8 @@ import 'package:zagreus/recorder.dart';
 import 'package:zagreus/session.dart';
 import 'package:zagreus/style.dart';
 
+import 'bench_ui_test.dart' show unsure;
+
 class FakeCamera implements Recorder {
   bool denied = false;
   int starts = 0, closes = 0;
@@ -142,7 +144,7 @@ void main() {
         home: Capture(recorder: camera, analyzer: analysis),
       ),
     );
-    await tap(tester, 'Grabar serie');
+    await unsure(tester);
   }
 
   testWidgets(
@@ -153,9 +155,11 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(camera.closes, 1);
-      await tap(tester, 'Grabar serie');
+      await tap(tester, 'No sé cuál es');
       expect(find.text('Vista previa'), findsOneWidget);
-      await tester.tap(find.byTooltip('Volver al inicio'));
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Grabá tu serie'), findsOneWidget);
       expect(camera.starts, 0);
@@ -210,7 +214,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     camera.opening = Completer<void>();
-    await tester.tap(find.text('Grabar serie'));
+    await tester.tap(find.text('No sé cuál es'));
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -231,7 +235,7 @@ void main() {
         home: Capture(recorder: camera, analyzer: pending),
       ),
     );
-    await tap(tester, 'Grabar serie');
+    await unsure(tester);
     await tap(tester, 'Empezar a grabar');
     await tap(tester, 'Terminar serie');
     expect(find.textContaining('25%'), findsOneWidget);
