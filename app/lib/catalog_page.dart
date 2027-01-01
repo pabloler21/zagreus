@@ -38,17 +38,101 @@ List<Widget> exerciseTiles(
   ];
 }
 
+/// A picked exercise, null inside for "No sé cuál es".
+typedef Choice = ({Exercise? exercise});
+
+/// Up to three different exercises, newest set first, manual sets included.
+List<String> recentExercises(List<Entry> entries) =>
+    ([...entries]..sort((a, b) => b.date.compareTo(a.date)))
+        .map((e) => e.exercise)
+        .toSet()
+        .take(3)
+        .toList();
+
+Widget _exerciseTile(Exercise e, ValueChanged<Exercise> onTap) => ListTile(
+  key: Key('coach_${e.id}'),
+  contentPadding: EdgeInsets.zero,
+  title: Text(e.name),
+  subtitle: Text(e.view, style: const TextStyle(color: muted)),
+  trailing: const Glyph(Mark.next),
+  onTap: () => onTap(e),
+);
+
+/// Exercises under their catalog group, one group open at a time.
+class ExerciseGroups extends StatefulWidget {
+  final Iterable<Exercise> exercises;
+  final ValueChanged<Exercise> onTap;
+  const ExerciseGroups(this.exercises, {required this.onTap, super.key});
+  @override
+  State<ExerciseGroups> createState() => _ExerciseGroupsState();
+}
+
+class _ExerciseGroupsState extends State<ExerciseGroups> {
+  String? open;
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = <String, List<Exercise>>{};
+    for (final e in widget.exercises) {
+      (groups[e.group] ??= []).add(e);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final MapEntry(key: group, value: items) in groups.entries) ...[
+          const Divider(height: 1),
+          MergeSemantics(
+            child: Semantics(
+              expanded: open == group,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(group),
+                subtitle: Text(
+                  '${items.length} ${items.length == 1 ? "ejercicio" : "ejercicios"}',
+                  style: const TextStyle(color: muted),
+                ),
+                trailing: Glyph(open == group ? Mark.up : Mark.down),
+                onTap: () =>
+                    setState(() => open = open == group ? null : group),
+              ),
+            ),
+          ),
+          if (open == group)
+            for (final e in items)
+              Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: _exerciseTile(e, widget.onTap),
+              ),
+        ],
+        const Divider(height: 1),
+      ],
+    );
+  }
+}
+
 class CatalogPage extends StatefulWidget {
   final History history;
-  final bool allowCapture;
-  const CatalogPage(this.history, {this.allowCapture = true, super.key});
+  const CatalogPage(this.history, {super.key});
   @override
   State<CatalogPage> createState() => _CatalogPageState();
 }
 
 class _CatalogPageState extends State<CatalogPage> {
-  late final catalog = loadCatalog();
-  String? group;
+  late Future<(Map<String, Exercise>, List<String>)> content = load();
+
+  Future<(Map<String, Exercise>, List<String>)> load() async {
+    final catalog = await loadCatalog();
+    var recent = const <String>[];
+    try {
+      recent = recentExercises([
+        for (final e in await widget.history.all())
+          if (catalog.containsKey(e.exercise)) e,
+      ]);
+    } catch (_) {
+      // The list works without recents.
+    }
+    return (catalog, recent);
+  }
 
   Future<void> details(Exercise exercise) async {
     final action = await showModalBottomSheet<String>(
@@ -81,13 +165,11 @@ class _CatalogPageState extends State<CatalogPage> {
                 style: const TextStyle(color: muted, height: 1.4),
               ),
               gap,
-              if (widget.allowCapture) ...[
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, 'capture'),
-                  child: const Text('Grabar este ejercicio'),
-                ),
-                gap,
-              ],
+              FilledButton(
+                onPressed: () => Navigator.pop(context, 'capture'),
+                child: const Text('Grabar este ejercicio'),
+              ),
+              gap,
               OutlinedButton(
                 onPressed: () => Navigator.pop(context, 'manual'),
                 child: const Text('Registrar serie manual'),
@@ -103,7 +185,7 @@ class _CatalogPageState extends State<CatalogPage> {
     );
     if (!mounted || action == null) return;
     if (action == 'capture') {
-      Navigator.pop(context, exercise);
+      Navigator.pop<Choice>(context, (exercise: exercise));
       return;
     }
     final saved = await Navigator.push<bool>(
@@ -113,6 +195,9 @@ class _CatalogPageState extends State<CatalogPage> {
       ),
     );
     if (mounted && saved == true) {
+      setState(() {
+        content = load();
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Serie guardada en el historial.')),
       );
@@ -121,10 +206,10 @@ class _CatalogPageState extends State<CatalogPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Ejercicios')),
+    appBar: AppBar(leading: const Back()),
     body: SafeArea(
-      child: FutureBuilder<Map<String, Exercise>>(
-        future: catalog,
+      child: FutureBuilder(
+        future: content,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const Center(child: Text('No se pudo abrir el catálogo.'));
@@ -132,45 +217,26 @@ class _CatalogPageState extends State<CatalogPage> {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final items = snapshot.data!.values;
-          final groups = items.map((e) => e.group).toSet();
-          final filtered = items.where(
-            (e) => group == null || e.group == group,
-          );
+          final (catalog, recent) = snapshot.data!;
           return ListView(
             padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
             children: [
-              Text('Elegí un ejercicio', style: heading.copyWith(fontSize: 38)),
-              gap,
-              const Text(
-                'Análisis experimental. También podés registrar series a mano.',
-                style: TextStyle(color: muted, height: 1.35),
-              ),
-              gap,
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final name in <String?>[null, ...groups])
-                    ChoiceChip(
-                      label: Text(name ?? 'Todos'),
-                      selected: group == name,
-                      selectedColor: ink,
-                      checkmarkColor: ground,
-                      labelStyle: TextStyle(
-                        color: group == name ? ground : ink,
-                      ),
-                      onSelected: (_) => setState(() => group = name),
-                    ),
-                ],
-              ),
-              gap,
-              ...exerciseTiles(
-                filtered,
-                subtitle: (e) => 'Experimental · ${e.view}',
+              Text('¿Qué vas a hacer?', style: heading.copyWith(fontSize: 38)),
+              if (recent.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                const Text('RECIENTES', style: mono),
+                for (final id in recent) _exerciseTile(catalog[id]!, details),
+              ],
+              const SizedBox(height: 24),
+              const Text('POR MÚSCULO', style: mono),
+              const SizedBox(height: 8),
+              ExerciseGroups(catalog.values, onTap: details),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('No sé cuál es'),
                 trailing: const Glyph(Mark.next),
-                onTap: details,
+                onTap: () => Navigator.pop<Choice>(context, (exercise: null)),
               ),
-              const Divider(height: 1),
             ],
           );
         },

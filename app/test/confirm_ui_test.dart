@@ -140,7 +140,9 @@ void main() {
     await home(t, analyzer);
     await record(t);
     await tap(t, 'Otro ejercicio');
+    await tap(t, 'Brazos');
     expect(find.byKey(const Key('coach_curl_side')), findsNothing);
+    await tap(t, 'Espalda');
     await tap(t, 'Remo con barra');
     expect(analyzer.asked, ['row']);
     analyzer.answers.single.complete(unscored('unknown'));
@@ -232,6 +234,7 @@ void main() {
     await record(t);
     expect(t.takeException(), isNull);
     await tap(t, 'Otro ejercicio');
+    await tap(t, 'Core');
     await t.ensureVisible(find.byKey(const Key('coach_leg_raise')));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);

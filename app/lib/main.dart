@@ -80,15 +80,12 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
 
   Exercise? expected;
   Future<void> catalog() async {
-    final selected = await Navigator.push<Exercise>(
+    final choice = await Navigator.push<Choice>(
       context,
-      MaterialPageRoute(
-        builder: (_) =>
-            CatalogPage(history, allowCapture: stage == Stage.setup),
-      ),
+      MaterialPageRoute(builder: (_) => CatalogPage(history)),
     );
-    if (!mounted || selected == null) return;
-    expected = selected;
+    if (!mounted || choice == null) return;
+    expected = choice.exercise;
     await open();
   }
 
@@ -433,11 +430,12 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: exerciseTiles(
-            exercisesById.values.where((e) => !candidates.contains(e.id)),
-            groups: true,
-            onTap: (e) => Navigator.pop(context, e.id),
-          ),
+          children: [
+            ExerciseGroups(
+              exercisesById.values.where((e) => !candidates.contains(e.id)),
+              onTap: (e) => Navigator.pop(context, e.id),
+            ),
+          ],
         ),
       ),
     );
