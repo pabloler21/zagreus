@@ -1,5 +1,12 @@
 name: Regression
-on: pull_request
+on:
+  pull_request:
+    # Changes only to the web app run web.yml, not Flutter.
+    paths-ignore:
+      - 'web/**'
+      - 'server/**'
+      - 'tests/server/**'
+      - '.github/workflows/web.yml'
 permissions:
   contents: read
 

@@ -56,6 +56,10 @@ Every exercise has two more measurements that are reported and marked per rep wi
 
 The bench press replay draws the path of the visible wrist, with separate strokes for the descent and the ascent. It follows the wrist, not the bar. It does not measure chest contact, bar position, symmetry or distance in centimeters. A rep keeps its count and loses its score when the start or end is hidden. The bench press, incline press and hip thrust rules have only been tested on synthetic keypoints, never on a usable video.
 
+## Web app
+
+[`web/`](web/README.md) is a desktop web app over the same analysis: film with the webcam or open a video, and see the reps, the score and what to correct. The video stays in the browser. Only the body points go to the API in [`server/`](server/README.md), which computes the report and does not store them. It has been tested on one Windows computer with Chrome and licensed clips. Safari, slower computers and recordings of people remain pending. It is not published.
+
 ## What the report describes
 
 Besides the scored signal, each repetition gets a lowering time, a lifting time, the pause at the turn and the range of the main joint angle. Side views add the torso lean, and exercises that use both arms add each arm's angle and which one stopped shorter. Each exercise also gets its three measurements per rep. The app then looks for patterns across the set: a measurement past its limit in every rep or in some, one that grows, one side shorter, a deviation that grows, a range that shrinks, a torso that sways, a short lowering or lifting phase, and a tempo that changes. It writes them in **Qué pasó en la serie** with the reps and numbers involved, offline. A set of four or more reps with nothing missing, no patterns and no flagged reps is described as even, which compares its beginning with its end. That is not a statement about good technique.
