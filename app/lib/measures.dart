@@ -113,15 +113,30 @@ double? _hipLine(Body body, int side, int sign) {
   return sign * (h.y - lineY) > 0 ? 180 - value : 0;
 }
 
-/// Distance from the wrist to the hip-ankle line, over the torso length.
+/// Python's math.dist.
+double distance(Point<double> a, Point<double> b) =>
+    hypot(a.x - b.x, a.y - b.y);
+
+/// From p to the segment a-b, which ends at its points.
+double _segmentDistance(Point<double> p, Point<double> a, Point<double> b) {
+  final dx = b.x - a.x, dy = b.y - a.y;
+  final length = dx * dx + dy * dy;
+  var along = length == 0
+      ? 0.0
+      : ((p.x - a.x) * dx + (p.y - a.y) * dy) / length;
+  along = max(0.0, min(1.0, along));
+  return distance(p, Point(a.x + along * dx, a.y + along * dy));
+}
+
+/// Distance from the wrist to the thigh or shin, over the torso length.
 double? _wristLeg(Body body, int side) {
   final s = body[11 + side], w = body[15 + side];
-  final h = body[23 + side], a = body[27 + side];
-  if (s == null || w == null || h == null || a == null || a == h || s == h) {
+  final h = body[23 + side], k = body[25 + side], a = body[27 + side];
+  if (s == null || w == null || h == null || k == null || a == null || s == h) {
     return null;
   }
-  final cross = (a.x - h.x) * (w.y - h.y) - (a.y - h.y) * (w.x - h.x);
-  return cross.abs() / h.distanceTo(a) / h.distanceTo(s);
+  final nearest = min(_segmentDistance(w, h, k), _segmentDistance(w, k, a));
+  return nearest / distance(h, s);
 }
 
 /// The value of one measure in one frame.
@@ -245,6 +260,16 @@ double? measureFault(
       final a = signed(start), b = signed(turn);
       return a == null || b == null ? null : (b - a).abs();
     default:
+      // A rep that ends with the recording may not have reached its rest.
+      final maxGap = cfg['signal']['max_gap_ms'];
+      if (!frames.entries.any(
+        (e) =>
+            e.key > end &&
+            e.key <= end + maxGap &&
+            jointAngle(e.value, joint, side) != null,
+      )) {
+        return null;
+      }
       final a = value(start), b = value(end);
       if (a == null || b == null) return null;
       return at == 'rest_min' ? min(a, b) : max(a, b);

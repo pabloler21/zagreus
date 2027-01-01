@@ -61,10 +61,6 @@ Json coachRequest(
 List<Json> _named(Report report, Coaching coaching, List<Pattern> patterns) {
   if (report.faults.isEmpty) return const [];
   final first = report.faults.first.id;
-  // The side gap fault is the one that measures exactly the gap of every rep.
-  bool isGap(String id) =>
-      coaching.reps.any((r) => r.sideGapDeg != null) &&
-      coaching.reps.every((r) => r.faults[id] == r.sideGapDeg);
   final ids = <String>{}, growing = <String>{};
   for (final p in patterns) {
     final dot = p.id.indexOf('.');
@@ -77,7 +73,7 @@ List<Json> _named(Report report, Coaching coaching, List<Pattern> patterns) {
     if (p.id == 'side_shorter' || p.id == 'previous_side_gap') {
       ids.addAll([
         for (final f in report.faults)
-          if (isGap(f.id)) f.id,
+          if (f.twin == 'side_shorter') f.id,
       ]);
     }
   }

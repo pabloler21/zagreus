@@ -110,47 +110,76 @@ double median(List<double> values) {
 bool _within(double? value, List limits) =>
     value != null && value >= limits[0] && value <= limits[1];
 
-/// Every check a posture card declares. A needed point that is missing fails it.
-bool _posture(FrameMap frames, Cycle cycle, int side, Map r) {
+/// Every movement check a posture card declares, on one rep.
+bool _posture(FrameMap frames, Cycle cycle, int side, Map r, num maxGap) {
   final (a, b, c) = cycle;
-  final start = frames[a]!, turn = frames[b]!, end = frames[c]!;
   final sides = side == 2 ? [0, 1] : [side];
+  final window = [
+    for (final e in frames.entries)
+      if (e.key >= a && e.key <= c) e,
+  ];
+
+  // For counting only: what [read] gives on the nearest frame that has it.
+  T? near<T>(int moment, T? Function(Body) read) {
+    final order = [...window]
+      ..sort((x, y) {
+        final closer = (x.key - moment).abs() - (y.key - moment).abs();
+        return closer != 0 ? closer : x.key - y.key;
+      });
+    for (final e in order) {
+      if ((e.key - moment).abs() > maxGap) break;
+      if (read(e.value) case final found?) return found;
+    }
+    return null;
+  }
+
+  // Per side, these points. Null if one is hidden.
+  List<List<Point<double>>>? onEverySide(Body p, List<int> indices) {
+    final found = <List<Point<double>>>[];
+    for (final s in sides) {
+      final points = [for (final i in indices) ?p[i + s]];
+      if (points.length != indices.length) return null;
+      found.add(points);
+    }
+    return found;
+  }
+
   if (r['trunk_deg'] case final List limits) {
-    for (final p in [start, turn, end]) {
-      if (!_within(torsoLean(p, side)?.abs(), limits)) return false;
+    for (final moment in [a, b, c]) {
+      if (!_within(near(moment, (p) => torsoLean(p, side))?.abs(), limits)) {
+        return false;
+      }
     }
   }
   if (r['wrists'] case final String wrists) {
     final sign = wrists == 'above' ? 1 : -1; // image y grows downwards
-    for (final p in [start, end]) {
-      for (final s in sides) {
-        final shoulder = p[11 + s], wrist = p[15 + s];
-        if (shoulder == null ||
-            wrist == null ||
-            sign * (shoulder.y - wrist.y) <= 0) {
-          return false;
-        }
+    for (final moment in [a, c]) {
+      final arms = near(moment, (p) => onEverySide(p, const [11, 15]));
+      if (arms == null ||
+          arms.any((arm) => sign * (arm[0].y - arm[1].y) <= 0)) {
+        return false;
       }
     }
   }
   for (final MapEntry(key: joint, value: moments)
       in ((r['joint_deg'] ?? const {}) as Map).entries) {
     for (final entry in (moments as Map).entries) {
-      for (final p in entry.key == 'rest' ? [start, end] : [turn]) {
-        if (!_within(jointAngle(p, joint, side), entry.value)) return false;
+      for (final moment in entry.key == 'rest' ? [a, c] : [b]) {
+        final angle = near(moment, (p) => jointAngle(p, joint, side));
+        if (!_within(angle, entry.value)) return false;
       }
     }
   }
   if (r['max_ankle_travel_ratio'] case final num ratio) {
-    for (final s in sides) {
-      final shoulder = start[11 + s], hip = start[23 + s];
-      final ankles = [start[27 + s], turn[27 + s], end[27 + s]];
-      if (shoulder == null || hip == null || ankles.contains(null)) {
-        return false;
-      }
-      final limit = ratio * shoulder.distanceTo(hip);
+    // The start position and the torso come from the same frame.
+    final first = near(a, (p) => onEverySide(p, const [11, 23, 27]));
+    final turn = near(b, (p) => onEverySide(p, const [27]));
+    final end = near(c, (p) => onEverySide(p, const [27]));
+    if (first == null || turn == null || end == null) return false;
+    for (final (i, [shoulder, hip, ankle]) in first.indexed) {
+      final limit = ratio * distance(shoulder, hip);
       if (limit == 0 ||
-          ankles.any((p) => p!.distanceTo(ankles.first!) > limit)) {
+          [turn, end].any((m) => distance(m[i][0], ankle) > limit)) {
         return false;
       }
     }
@@ -167,11 +196,11 @@ Map<int, double> _viewWidths(FrameMap frames) {
     if (left == null || right == null || hipLeft == null || hipRight == null) {
       continue;
     }
-    final torso = Point((left.x + right.x) / 2, (left.y + right.y) / 2)
-        .distanceTo(
-          Point((hipLeft.x + hipRight.x) / 2, (hipLeft.y + hipRight.y) / 2),
-        );
-    if (torso != 0) widths[t] = left.distanceTo(right) / torso;
+    final torso = distance(
+      Point((left.x + right.x) / 2, (left.y + right.y) / 2),
+      Point((hipLeft.x + hipRight.x) / 2, (hipLeft.y + hipRight.y) / 2),
+    );
+    if (torso != 0) widths[t] = distance(left, right) / torso;
   }
   return widths;
 }
@@ -191,6 +220,7 @@ Json _card(Map cfg) {
           for (final key in ['id', 'title', 'trend', 'phrase', 'cue'])
             key: f[key],
           'unit': unitOf(f['measure']),
+          'twin': f['twin'],
         },
     ],
   };
@@ -273,38 +303,40 @@ Report evaluate(
       for (final e in poses.entries) (e.key, jointAngle(e.value, joint, side)),
     ];
     final r = cfg['recognition'] as Map;
-    final widths = r['family'] == 'posture'
-        ? _viewWidths(poses)
-        : const <int, double>{};
-    (bool, bool) check(Cycle cycle) {
-      switch (r['family']) {
-        case 'lying_press':
-          return w > 0 && h > 0
-              ? benchMatches(poses, cycle, side, cfg)
-              : (false, false);
-        case 'posture':
-          if (!_posture(poses, cycle, side, r)) return (false, false);
-          final seen = [
-            for (final e in widths.entries)
-              if (e.key >= cycle.$1 && e.key <= cycle.$3) e.value,
-          ];
-          if (seen.isEmpty) return (true, false);
-          final width = median(seen);
-          return (
-            true,
-            width >= (r['min_shoulder_width_ratio'] ?? 0) &&
-                width <= (r['max_shoulder_width_ratio'] ?? double.infinity),
-          );
-        default:
-          return _matches(poses, cycle, side, cfg);
+    final found = [
+      for (final group in segments(samples, signal))
+        ...cycles(
+          smooth(group, signal['smooth_window_ms']),
+          axis['rep_starts_at'],
+          cfg['reps'],
+        ),
+    ];
+    var reps = <Cycle>[];
+    if (r['family'] == 'posture') {
+      final moving = [
+        for (final cycle in found)
+          if (_posture(poses, cycle, side, r, signal['max_gap_ms'])) cycle,
+      ];
+      candidate = candidate || moving.isNotEmpty;
+      // The view is a property of the set: one median, all reps or none.
+      final seen = [
+        for (final e in _viewWidths(poses).entries)
+          if (moving.any((m) => e.key >= m.$1 && e.key <= m.$3)) e.value,
+      ];
+      if (seen.isNotEmpty) {
+        final width = median(seen);
+        if (width >= (r['min_shoulder_width_ratio'] ?? 0) &&
+            width <= (r['max_shoulder_width_ratio'] ?? double.infinity)) {
+          reps = moving;
+        }
       }
-    }
-
-    final reps = <Cycle>[];
-    for (final group in segments(samples, signal)) {
-      final points = smooth(group, signal['smooth_window_ms']);
-      for (final cycle in cycles(points, axis['rep_starts_at'], cfg['reps'])) {
-        final (motion, view) = check(cycle);
+    } else {
+      for (final cycle in found) {
+        final (motion, view) = r['family'] != 'lying_press'
+            ? _matches(poses, cycle, side, cfg)
+            : w > 0 && h > 0
+            ? benchMatches(poses, cycle, side, cfg)
+            : (false, false);
         candidate = candidate || motion;
         if (motion && view) reps.add(cycle);
       }

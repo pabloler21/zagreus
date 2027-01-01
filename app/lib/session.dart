@@ -10,6 +10,9 @@ typedef Fault = ({
   String phrase,
   String cue,
   String unit,
+
+  /// The older pattern that tells the same story, such as `side_shorter`.
+  String? twin,
 });
 
 class Failure implements Exception {
@@ -115,7 +118,9 @@ class Report {
         throw invalid;
       }
       for (final f in card['faults']) {
-        if (f is! Map || !const {'deg', 'ms', 'ratio'}.contains(f['unit'])) {
+        if (f is! Map ||
+            !const {'deg', 'ms', 'ratio'}.contains(f['unit']) ||
+            f['twin'] is! String?) {
           throw invalid;
         }
         faults.add((
@@ -125,6 +130,7 @@ class Report {
           phrase: text(f['phrase']),
           cue: text(f['cue']),
           unit: f['unit'],
+          twin: f['twin'],
         ));
       }
       noun = text(card['noun']);
