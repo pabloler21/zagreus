@@ -23,6 +23,8 @@ from tests.test_coaching_golden import close
 # The demo is a file check: the four original ones live in coaching_cases.
 KINDS = {"correct", "hidden", "view", "mirrored", "vertical"}
 FAULT_KINDS = {"always", "grows", "some", "limit"}
+# No usable open clip was found: these still wait for a real recording.
+NO_CLIP = {"bench_side", "incline_press", "hip_thrust"}
 
 
 @pytest.mark.parametrize("name", specs())
@@ -65,7 +67,7 @@ def test_every_exercise_is_equally_covered():
             found = {s["kind"] for s in own if s.get("fault") == fault.id}
             assert found == FAULT_KINDS, (exercise, fault.id)
         assert (GOLDEN / f"coach_{exercise}.json").exists(), exercise
-        assert f'"{exercise}"' in clips, exercise
+        assert (f'"{exercise}"' in clips) != (exercise in NO_CLIP), exercise
 
 
 def test_saved_fixtures_are_reproducible(tmp_path):

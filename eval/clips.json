@@ -1,0 +1,148 @@
+{
+  "push_up": {
+    "url": "https://d34w7g4gy10iej.cloudfront.net/video/1905/DOD_106741427/DOD_106741427-640x480-922k.mp4",
+    "sha256": "830dd116a54cc6fe315880e439ae8c3d6cd68ad59fd640d19472f3a64e7761ce",
+    "start_ms": 0,
+    "end_ms": 9900,
+    "reps": 5,
+    "crop": [
+      0,
+      63,
+      640,
+      354
+    ],
+    "note": "DVIDS video 679662 'Dumbbell Pushup' (https://www.dvidshub.net/video/679662), video by Capt. Matthew Holfinger, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Variant: hands on dumbbells. Near side view, slightly turned. Static camera, no cut in interval."
+  },
+  "pull_up": {
+    "url": "https://d34w7g4gy10iej.cloudfront.net/video/1811/DOD_106211182/DOD_106211182-1024x576-1769k.mp4",
+    "sha256": "fbbac4b03b70ff2b405de409ee90b558b68078461e7013c45ded51383131ef7e",
+    "start_ms": 8000,
+    "end_ms": 18800,
+    "reps": 3,
+    "crop": [
+      268,
+      294,
+      520,
+      282
+    ],
+    "note": "DVIDS video 639937 'Dead Hang Pullup' (https://www.dvidshub.net/video/639937), video by Capt. Matthew Holfinger, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Front view panel of a two-camera video; head leaves the panel at the top. No cut in interval."
+  },
+  "row": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Half_rack_resistance_exercise_workout.webm",
+    "sha256": "08a2d33d3b2a6d5440979e606db002310e7ac7d1cab1cca6aa39dc30b9cc7a11",
+    "start_ms": 101100,
+    "end_ms": 104100,
+    "reps": 1,
+    "crop": [
+      0,
+      0,
+      1280,
+      720
+    ],
+    "note": "Wikimedia Commons 'Half rack resistance exercise workout.webm' (https://commons.wikimedia.org/wiki/File:Half_rack_resistance_exercise_workout.webm), by FitnessScape (https://www.youtube.com/@FitnessScapeFitness), CC BY 3.0 (attribution required). Variant: standing two-arm cable bent-over row, not a barbell. Side view turned about 30 degrees to the back. The video has cuts; none inside the interval."
+  },
+  "pulldown": {
+    "url": "https://d34w7g4gy10iej.cloudfront.net/video/1811/DOD_106210974/DOD_106210974-1024x576-1769k.mp4",
+    "sha256": "ba0fb98978453e5e6b518a8f0bfa371925c9650b581913c0e9f6eb431b44514b",
+    "start_ms": 10500,
+    "end_ms": 21300,
+    "reps": 3,
+    "crop": [
+      268,
+      294,
+      520,
+      282
+    ],
+    "note": "DVIDS video 639891 'Band Lat Pulldown' (https://www.dvidshub.net/video/639891), video by Capt. Matthew Holfinger, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Variant: resistance band, seated on the floor. Front view panel of a two-camera video. No cut in interval."
+  },
+  "squat_side": {
+    "url": "https://d34w7g4gy10iej.cloudfront.net/video/1709/DOD_104808542/DOD_104808542-1024x576-1769k.mp4",
+    "sha256": "a2b4ceeaaa71f951c5ea363567220db7e5261a0d3143a13d7cda423490e9ef40",
+    "start_ms": 25000,
+    "end_ms": 47600,
+    "reps": 7,
+    "note": "DVIDS video 548426 'Barbell back squat' (https://www.dvidshub.net/video/548426), video by Capt. Matthew Holfinger, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Side view turned about 30 degrees to the back; rack uprights cross the body. No cut in interval."
+  },
+  "deadlift": {
+    "url": "https://d34w7g4gy10iej.cloudfront.net/video/1709/DOD_104808562/DOD_104808562-1024x576-1769k.mp4",
+    "sha256": "e9fc05fcfc6845b2664a207a5a4a23466e18274c5967127da101dfad0e645390",
+    "start_ms": 17000,
+    "end_ms": 33600,
+    "reps": 5,
+    "note": "DVIDS video 548431 'Barbell Deadlift' (https://www.dvidshub.net/video/548431), video by Capt. Matthew Holfinger, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Near side view; plates hide part of the shins. No cut in interval."
+  },
+  "lunge": {
+    "url": "https://d34w7g4gy10iej.cloudfront.net/video/1704/DOD_104245282/DOD_104245282-1024x576-1769k.mp4",
+    "sha256": "38eb43a044c940fefa4d93a6099ae6229cebff4c7b57f581c6d337ea723a468b",
+    "start_ms": 12000,
+    "end_ms": 32700,
+    "reps": 5,
+    "note": "DVIDS video 517522 'Dumbbell Split Squat' (https://www.dvidshub.net/video/517522), video by Capt. Joshua Pena, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Variant: split squat. Side view turned about 30 degrees to the front. No cut in interval."
+  },
+  "shoulder_press_front": {
+    "url": "https://d34w7g4gy10iej.cloudfront.net/video/1811/DOD_106211170/DOD_106211170-1024x576-1769k.mp4",
+    "sha256": "e2a0cd91910e7a50ed8b96a7fe7646d8520a29f1e0868b0edc54b47d094d6947",
+    "start_ms": 10500,
+    "end_ms": 23500,
+    "reps": 3,
+    "crop": [
+      268,
+      294,
+      520,
+      282
+    ],
+    "note": "DVIDS video 639931 'Barbell Standing Press' (https://www.dvidshub.net/video/639931), video by Capt. Matthew Holfinger, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Front view panel of a two-camera video; bar leaves the panel at lockout. No cut in interval."
+  },
+  "lateral_raise": {
+    "url": "https://raw.githubusercontent.com/namnq/workout-free-videos/40ec65fc6587397f1b026e14319780ff7424eb58/media/video/two-arm-cable-lateral-raise.mp4",
+    "sha256": "bbe5565fdfdc1be0b6a13156f505d6cfc74abea133d6aec0bba8964be95d983e",
+    "start_ms": 0,
+    "end_ms": 4000,
+    "reps": 1,
+    "note": "namnq/workout-free-videos 'two-arm-cable-lateral-raise', CC0 1.0, synthetic (AI generated) clip. Variant: cables. Front view. No cuts."
+  },
+  "curl_side": {
+    "url": "https://raw.githubusercontent.com/namnq/workout-free-videos/40ec65fc6587397f1b026e14319780ff7424eb58/media/video/cable-curl.mp4",
+    "sha256": "784f3bc1c6a2f1f3c95f0cc32dac382bcb29885a0d4659f22e383e6eb17d130f",
+    "start_ms": 0,
+    "end_ms": 4100,
+    "reps": 1,
+    "note": "namnq/workout-free-videos 'cable-curl', CC0 1.0, synthetic (AI generated) clip. Variant: cable. Side view turned about 30 degrees to the front. No cuts."
+  },
+  "triceps_pushdown": {
+    "url": "https://d34w7g4gy10iej.cloudfront.net/video/1811/DOD_106211008/DOD_106211008-1024x576-1769k.mp4",
+    "sha256": "4af95210f12f2f6ef139fb800c1eb99b2f10bd79d3ca4803d6ef26f535f62891",
+    "start_ms": 14000,
+    "end_ms": 24100,
+    "reps": 3,
+    "crop": [
+      268,
+      294,
+      520,
+      282
+    ],
+    "note": "DVIDS video 639904 'Band Tricep Pressdown' (https://www.dvidshub.net/video/639904), video by Capt. Matthew Holfinger, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Variant: resistance band. Side view panel of a two-camera video. No cut in interval."
+  },
+  "crunch": {
+    "url": "https://d34w7g4gy10iej.cloudfront.net/video/1811/DOD_106210954/DOD_106210954-1024x576-1769k.mp4",
+    "sha256": "0b8f9922aa5466f62aafc71e4c9d8f9db52fc7f90ad7dcbe553e3bb0b2152e64",
+    "start_ms": 2000,
+    "end_ms": 8500,
+    "reps": 3,
+    "crop": [
+      268,
+      294,
+      520,
+      282
+    ],
+    "note": "DVIDS video 639889 'Abdominal Crunch' (https://www.dvidshub.net/video/639889), video by Capt. Matthew Holfinger, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Side view panel of a two-camera video. No cut in interval."
+  },
+  "leg_raise": {
+    "url": "https://raw.githubusercontent.com/namnq/workout-free-videos/40ec65fc6587397f1b026e14319780ff7424eb58/media/video/lying-floor-leg-raise.mp4",
+    "sha256": "00d60f108cf9e28b55ca1871c777d78359f6bfb070ca604ee8074a2028f36716",
+    "start_ms": 0,
+    "end_ms": 4700,
+    "reps": 1,
+    "note": "namnq/workout-free-videos 'lying-floor-leg-raise', CC0 1.0, synthetic (AI generated) clip. Lying on the floor. True side view. No cuts."
+  }
+}
