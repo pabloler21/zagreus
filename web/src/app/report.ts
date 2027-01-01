@@ -8,9 +8,6 @@ import {
 import type { Report } from "../lib/types";
 import { el } from "./dom";
 
-export const repsLabel = (r: Report): string =>
-  r.total === 1 ? "1 repetición" : `${r.total} repeticiones`;
-
 /** One card per error, with every rep it happened on. The first, the main one, is inverted. */
 export function flagCards(flags: Report["flags"]): HTMLElement[] {
   const byTitle = new Map<string, Report["flags"][number]>();

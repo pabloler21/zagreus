@@ -277,74 +277,6 @@ button:disabled {
   font: var(--text-small);
 }
 
-/* Reps on the video's own clock: where each one starts and ends, and its score. */
-.timeline {
-  position: relative;
-  height: 96px;
-  margin-top: var(--space-2);
-  border-bottom: 1px solid var(--line-strong);
-}
-.timeline button {
-  position: absolute;
-  bottom: 0;
-  height: 100%;
-  min-width: 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-muted);
-  cursor: pointer;
-}
-.timeline button > span {
-  position: absolute;
-  inset: auto 1px 0;
-  height: calc(var(--h) * 0.7);
-  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
-  background: var(--rep-neutral);
-  transform-origin: bottom;
-  animation: grow 200ms ease-out;
-}
-.timeline button:hover > span {
-  background: var(--ink-muted);
-}
-.timeline button b {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--h) * 0.7 + 4px);
-  font: 400 12px/16px var(--font-mono);
-}
-.timeline .is-flagged > span {
-  background: var(--signal);
-}
-.timeline .is-flagged b {
-  color: var(--ink);
-}
-.timeline .is-flagged b::before {
-  content: "";
-  display: block;
-  width: 6px;
-  height: 6px;
-  margin: 0 auto 3px;
-  background: var(--signal);
-  transform: rotate(45deg);
-}
-.timeline button[aria-current="true"] > span {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-.timeline__head {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 1px;
-  background: var(--ink);
-  pointer-events: none;
-}
-@keyframes grow {
-  from {
-    transform: scaleY(0);
-  }
-}
 .scrub {
   flex: 1;
   min-width: 120px;
@@ -481,29 +413,6 @@ button:disabled {
 }
 
 /* Report */
-.result {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: end;
-  gap: var(--space-4);
-}
-.result .score-xl {
-  color: var(--signal);
-}
-.result dl {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding-bottom: 6px;
-}
-.result dt {
-  color: var(--ink-muted);
-  font: var(--text-small);
-}
-.result dd {
-  margin: 0;
-  font: var(--text-data);
-}
 .findings {
   display: grid;
   margin: 0;
@@ -625,16 +534,20 @@ form {
 }
 .sets__line {
   display: grid;
-  grid-template-columns: 72px 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3) 0;
 }
 .sets__score {
   font: 300 40px/1 var(--font-display);
+  text-align: right;
 }
 .sets details {
   padding-bottom: var(--space-3);
+}
+.sets details > * + * {
+  margin-top: var(--space-3);
 }
 .sets .ic-btn {
   min-height: 32px;
@@ -667,20 +580,9 @@ dialog::backdrop {
   align-items: center;
   gap: var(--space-4);
 }
-.standing .emblem {
-  width: 72px;
-  height: 72px;
-}
 .ranks {
   display: grid;
   gap: var(--space-4);
-}
-.ranks__head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3) var(--space-5);
 }
 .ranks__season {
   display: grid;
@@ -695,15 +597,8 @@ dialog::backdrop {
 }
 .lifts li {
   display: grid;
-  grid-template-columns: 40px 1.2fr 1fr 2fr;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) 0;
   border-top: 1px solid var(--line);
-}
-.lifts .emblem {
-  width: 40px;
-  height: 40px;
 }
 .ladder {
   grid-template-columns: repeat(9, minmax(0, 1fr));
@@ -870,19 +765,20 @@ dialog::backdrop {
     display: none;
   }
   .bar {
+    flex-wrap: wrap;
     gap: var(--space-2);
+    height: auto;
+    min-height: 64px;
+    padding-block: var(--space-2);
+  }
+  .bar nav {
+    margin-left: auto;
   }
   .bar .ic-btn {
     padding: 0 var(--space-2);
   }
   .ranks__season {
     justify-items: start;
-  }
-  .lifts li {
-    grid-template-columns: 40px 1fr auto;
-  }
-  .lifts li > div {
-    grid-column: 2 / -1;
   }
   .ladder {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -906,15 +802,10 @@ dialog::backdrop {
     border-color: CanvasText;
     background: CanvasText;
   }
-  .timeline button > span,
-  .timeline .is-flagged > span,
-  .timeline .is-flagged b::before,
-  .timeline__head,
   .meter span {
     forced-color-adjust: none;
     background: CanvasText;
   }
-  .timeline button[aria-current="true"] > span,
   .exercises input:checked {
     forced-color-adjust: none;
     border-color: Highlight;
