@@ -31,7 +31,7 @@ class Preview extends StatelessWidget {
       MaterialPageRoute(
         builder: (context) => Scaffold(
           appBar: AppBar(title: const Text('Simulación')),
-          body: Result(report, '', () => Navigator.pop(context), null),
+          body: Result(report, '', () => Navigator.pop(context)),
         ),
       ),
     );

@@ -708,8 +708,6 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         report!,
         path,
         open,
-        showHistory,
-        home: leave,
         changeExercise: pick,
         tempo: saved?.tempo,
         loadLabel: saved?.loadLabel,

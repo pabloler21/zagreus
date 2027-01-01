@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
 import 'catalog_page.dart';
-import 'history.dart';
 import 'marks.dart';
 import 'offline.dart';
 import 'pose_track.dart';
@@ -12,6 +11,7 @@ import 'result.dart';
 import 'session.dart';
 import 'set_editor.dart';
 import 'style.dart';
+import 'workout.dart';
 
 /// One exercise before filming it: where the phone goes and what is looked at.
 class ExercisePage extends StatefulWidget {
@@ -53,12 +53,6 @@ class _ExercisePageState extends State<ExercisePage> {
                 report,
                 '',
                 () => Navigator.pop(context),
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ProgressPage(widget.history),
-                  ),
-                ),
                 store: widget.history,
                 coach: widget.coach,
               ),
@@ -107,7 +101,7 @@ class _ExercisePageState extends State<ExercisePage> {
               const SizedBox(height: 8),
               Text(exercise.name, style: heading.copyWith(fontSize: 38)),
               gap,
-              _Movement(exercise.id),
+              Movement(exercise.id),
               const Text('CÁMARA', style: mono),
               const SizedBox(height: 8),
               Text(exercise.view, style: const TextStyle(fontSize: 17)),
@@ -155,14 +149,14 @@ class _ExercisePageState extends State<ExercisePage> {
 
 /// One fault-free repetition from the middle of a simulated set, in a loop.
 /// It shows where the phone sees the body, not how the exercise has to be done.
-class _Movement extends StatefulWidget {
+class Movement extends StatefulWidget {
   final String exercise;
-  const _Movement(this.exercise);
+  const Movement(this.exercise, {super.key});
   @override
-  State<_Movement> createState() => _MovementState();
+  State<Movement> createState() => _MovementState();
 }
 
-class _MovementState extends State<_Movement>
+class _MovementState extends State<Movement>
     with SingleTickerProviderStateMixin {
   late final AnimationController motion;
   (Report, PoseTrack, Rep)? shown;

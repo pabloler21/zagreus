@@ -16,8 +16,7 @@ typedef CoachRequest = Future<List<CoachPoint>> Function(Json request);
 class Result extends StatelessWidget {
   final Report report;
   final VoidCallback again;
-  final VoidCallback? history;
-  final VoidCallback? home, changeExercise, editLoad;
+  final VoidCallback? changeExercise, editLoad;
   final String? tempo, loadLabel;
   final String path;
 
@@ -33,10 +32,8 @@ class Result extends StatelessWidget {
   const Result(
     this.report,
     this.path,
-    this.again,
-    this.history, {
+    this.again, {
     super.key,
-    this.home,
     this.changeExercise,
     this.tempo,
     this.loadLabel,
@@ -282,10 +279,6 @@ class Result extends StatelessWidget {
             onPressed: changeExercise,
             child: const Text('Cambiar ejercicio'),
           ),
-        if (!simulation && home != null)
-          TextButton(onPressed: home, child: const Text('Volver al inicio')),
-        if (history != null)
-          TextButton(onPressed: history, child: const Text('Historial')),
         if (!simulation)
           const Text(
             'El video es temporal. El historial conserva solo el resumen.',

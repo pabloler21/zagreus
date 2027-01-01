@@ -141,7 +141,6 @@ void main() {
             report,
             path,
             () {},
-            null,
             store: history,
             entryId: entryId,
             coach: fake.call,

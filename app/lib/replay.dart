@@ -13,12 +13,18 @@ import 'style.dart';
 class Replay extends StatefulWidget {
   final Report report;
   final String path;
-  const Replay(this.report, this.path, {super.key});
+
+  /// The rep on screen, null between reps.
+  final ValueNotifier<int?>? active;
+
+  /// Called once, when the video cannot be shown.
+  final VoidCallback? onFailed;
+  const Replay(this.report, this.path, {this.active, this.onFailed, super.key});
   @override
-  State<Replay> createState() => _ReplayState();
+  State<Replay> createState() => ReplayState();
 }
 
-class _ReplayState extends State<Replay> with WidgetsBindingObserver {
+class ReplayState extends State<Replay> with WidgetsBindingObserver {
   static const channel = MethodChannel('zagreus/replay');
   late final PoseTrack track;
   Timer? clock;
@@ -108,6 +114,11 @@ class _ReplayState extends State<Replay> with WidgetsBindingObserver {
   Future<void> review(Rep rep) async {
     await seek(rep.start!);
     if (mounted && !playing && !failed) await toggle();
+  }
+
+  /// Stops on a rep: at its turn when that is what shows the fault.
+  Future<void> showRep(int n) async {
+    await seek(widget.report.reps[n - 1].start ?? 0);
   }
 
   Future<void> toggle() async {

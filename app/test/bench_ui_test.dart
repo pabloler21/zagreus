@@ -286,7 +286,7 @@ void main() {
         theme: night,
         home: MediaQuery(
           data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-          child: Scaffold(body: Result(Report.parse(data), '', () {}, null)),
+          child: Scaffold(body: Result(Report.parse(data), '', () {})),
         ),
       ),
     );
