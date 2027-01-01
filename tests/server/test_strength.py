@@ -60,6 +60,30 @@ def test_next_is_the_following_division_or_rank():
     assert place(0, None, None)["next"]["name"] == "Bronce"
 
 
+@pytest.mark.parametrize(
+    ("pct", "progress"),
+    [(40, 0), (46.875, 0.6875), (49.999, 0.9999), (50, 0), (15, 0.5),
+     (85, 0.5), (100, 0.5), (110, 1), (140, 1)],
+)  # fmt: skip
+def test_progress_inside_the_rank(pct, progress):
+    assert place(pct, None, None)["progress"] == pytest.approx(progress, abs=1e-4)
+
+
+def test_progress_is_not_full_before_the_next_rank():
+    assert place(49.999999, None, None)["progress"] < 1
+
+
+def test_next_rank_skips_the_divisions():
+    p = place(46.875, 84.375, 180)
+    assert p["next"] == {"name": "Plata", "division": 1, "missing_kg": 1.5}
+    assert p["next_rank"] == {"name": "Oro", "missing_kg": 6.0}
+    assert place(46.875, None, None)["next_rank"] == {
+        "name": "Oro",
+        "missing_kg": None,
+    }
+    assert place(120, 120, 100)["next_rank"] is None
+
+
 def test_missing_kilos_round_up_to_half_and_are_never_zero():
     # 100 kg of reference: the cut of Oro III is 52.5 kg.
     assert place(51.9, 51.9, 100)["next"]["missing_kg"] == 1.0

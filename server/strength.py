@@ -127,13 +127,23 @@ def place(pct: float, strength_kg: float | None, reference_kg: float | None) -> 
     if after is None and above:
         cut = above["from_pct"]
         after = (above["name"], 4 if above["divisions"] else None)
+
+    def missing_kg(target: float) -> float | None:
+        if reference_kg is None:
+            return None
+        short = target * reference_kg / 100 - strength_kg
+        # Up to the next half kilo; the rounding keeps 21.0 from being 21.5.
+        return max(math.ceil(round(short * 2, 6)), 1) / 2
+
     if after:
-        missing = None
-        if reference_kg is not None:
-            short = cut * reference_kg / 100 - strength_kg
-            # Up to the next half kilo; the rounding keeps 21.0 from being 21.5.
-            missing = max(math.ceil(round(short * 2, 6)), 1) / 2
-        after = {"name": after[0], "division": after[1], "missing_kg": missing}
+        after = {"name": after[0], "division": after[1], "missing_kg": missing_kg(cut)}
+    progress, next_rank = 1, None
+    if above:
+        progress = (pct - rank["from_pct"]) / (above["from_pct"] - rank["from_pct"])
+        next_rank = {
+            "name": above["name"],
+            "missing_kg": missing_kg(above["from_pct"]),
+        }
     return {
         "id": rank["id"],
         "name": rank["name"],
@@ -141,7 +151,9 @@ def place(pct: float, strength_kg: float | None, reference_kg: float | None) -> 
         "division": division,
         "strength_kg": strength_kg,
         "reference_kg": reference_kg,
+        "progress": progress,
         "next": after,
+        "next_rank": next_rank,
     }
 
 
