@@ -114,6 +114,56 @@ void main() {
     expect(calls.last.method, 'close');
   });
 
+  testWidgets('keeps its place while opening and obeys the last rep asked', (
+    tester,
+  ) async {
+    screen(tester, const Size(390, 900));
+    final seeks = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('zagreus/replay'),
+      (call) async {
+        if (call.method == 'seek') seeks.add(call.arguments);
+        if (call.method == 'position') return [100, true];
+        if (call.method == 'open' || call.method == 'pause') {
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        }
+        return call.method == 'open' ? {'id': 3, 'duration': 9000} : null;
+      },
+    );
+    final report = Report.parse(bench(drift: const [4, 4, 4]));
+    final replay = GlobalKey<ReplayState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                Replay(report, 'clip.mp4', key: replay),
+                const Text('abajo'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final before = tester.getTopLeft(find.text('abajo'));
+    await replay.currentState!.showRep(2);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('abajo')), before);
+    expect(seeks, [report.reps[1].start]);
+
+    await tester.tap(find.byTooltip('Reproducir'));
+    await tester.pump();
+    final first = replay.currentState!.showRep(2);
+    await tester.pump(const Duration(milliseconds: 60));
+    await replay.currentState!.showRep(3);
+    await tester.pump(const Duration(milliseconds: 200));
+    await first;
+    expect(seeks.last, report.reps[2].start);
+  });
+
   testWidgets('a video that cannot be shown is reported once', (tester) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('zagreus/replay'),

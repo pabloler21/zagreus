@@ -35,6 +35,9 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
   int ms = 0, duration = 0;
   bool failed = false, playing = false, reading = false;
   int seekVersion = 0;
+
+  /// The last rep asked for, also while the video opens.
+  int? wanted;
   bool showTrail = true;
   bool get bench => widget.report.family == 'lying_press';
 
@@ -90,7 +93,7 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
   Future<void> showWorst() async {
     final first = widget.report.reps.firstOrNull;
     if (first != null) {
-      await showRep(widget.report.main?.worst ?? first.number);
+      await showRep(wanted ?? widget.report.main?.worst ?? first.number);
     }
   }
 
@@ -138,9 +141,14 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
   /// Stops on a rep: at its turn when that is what shows the fault.
   Future<void> showRep(int n) async {
     final rep = widget.report.reps.where((r) => r.number == n).firstOrNull;
-    if (rep == null || texture == null || failed) return;
+    if (rep == null || failed) return;
+    wanted = n;
+    if (texture == null) {
+      widget.active?.value = n;
+      return;
+    }
     if (playing) await toggle();
-    if (!mounted || failed) return;
+    if (!mounted || failed || wanted != n) return;
     final main = widget.report.main;
     final atTurn = main != null && main.pauseAtTurn && main.reps.contains(n);
     await seek(atTurn ? rep.time : rep.start ?? 0);
@@ -199,7 +207,8 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
         'El video local no está disponible. Podés ver el informe.',
       );
     }
-    if (texture == null) return const LinearProgressIndicator();
+    // The layout is the final one while it opens: nothing below may jump.
+    final ready = texture != null;
     final rep = bench ? activeRep : null;
     final main = widget.report.main;
     // A fault that is not of a joint, as the torso's, highlights none.
@@ -208,67 +217,74 @@ class ReplayState extends State<Replay> with WidgetsBindingObserver {
       children: [
         SizedBox(
           height: (MediaQuery.sizeOf(context).height * .38).clamp(220, 360),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (widget.path.isNotEmpty)
-                Center(
-                  child: AspectRatio(
-                    aspectRatio: track.source.aspectRatio,
-                    child: defaultTargetPlatform == TargetPlatform.iOS
-                        ? const UiKitView(viewType: 'zagreus/player')
-                        : RotatedBox(
-                            quarterTurns: quarterTurns,
-                            child: Texture(textureId: texture!),
-                          ),
-                  ),
-                ),
-              IgnorePointer(
-                child: CustomPaint(
-                  // Skeleton draws the body; the measured joint goes on top.
-                  painter: Skeleton(track, ms),
-                  foregroundPainter: joint == null
-                      ? null
-                      : Joint(track, ms, widget.report.raw['side'], joint),
-                ),
-              ),
-              if (bench && showTrail)
-                IgnorePointer(
-                  child: CustomPaint(
-                    painter: Trail(
-                      track,
-                      rep == null
-                          ? const []
-                          : track.trail(
-                              // Wrists 15 and 16 in the 11..32 track.
-                              widget.report.raw['side'] == 'left' ? 4 : 5,
-                              rep.start ?? rep.time,
-                              rep.time,
-                              min(ms, rep.end ?? rep.time),
-                            ),
+          child: !ready
+              ? const Center(child: CircularProgressIndicator())
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (widget.path.isNotEmpty)
+                      Center(
+                        child: AspectRatio(
+                          aspectRatio: track.source.aspectRatio,
+                          child: defaultTargetPlatform == TargetPlatform.iOS
+                              ? const UiKitView(viewType: 'zagreus/player')
+                              : RotatedBox(
+                                  quarterTurns: quarterTurns,
+                                  child: Texture(textureId: texture!),
+                                ),
+                        ),
+                      ),
+                    IgnorePointer(
+                      child: CustomPaint(
+                        // Skeleton draws the body; the measured joint goes on top.
+                        painter: Skeleton(track, ms),
+                        foregroundPainter: joint == null
+                            ? null
+                            : Joint(
+                                track,
+                                ms,
+                                widget.report.raw['side'],
+                                joint,
+                              ),
+                      ),
                     ),
-                  ),
+                    if (bench && showTrail)
+                      IgnorePointer(
+                        child: CustomPaint(
+                          painter: Trail(
+                            track,
+                            rep == null
+                                ? const []
+                                : track.trail(
+                                    // Wrists 15 and 16 in the 11..32 track.
+                                    widget.report.raw['side'] == 'left' ? 4 : 5,
+                                    rep.start ?? rep.time,
+                                    rep.time,
+                                    min(ms, rep.end ?? rep.time),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    IgnorePointer(
+                      child: CustomPaint(
+                        painter: LimitAngle(track, ms, widget.report),
+                      ),
+                    ),
+                  ],
                 ),
-              IgnorePointer(
-                child: CustomPaint(
-                  painter: LimitAngle(track, ms, widget.report),
-                ),
-              ),
-            ],
-          ),
         ),
         Row(
           children: [
             IconButton(
               tooltip: playing ? 'Pausar' : 'Reproducir',
-              onPressed: toggle,
+              onPressed: ready ? toggle : null,
               icon: Glyph(playing ? Mark.pause : Mark.play),
             ),
             Expanded(
               child: Slider(
                 value: ms.toDouble(),
                 max: duration.toDouble(),
-                onChanged: (v) => seek(v.round()),
+                onChanged: ready ? (v) => seek(v.round()) : null,
                 semanticFormatterCallback: (v) => timestamp(v.round()),
               ),
             ),

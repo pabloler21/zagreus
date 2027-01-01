@@ -264,6 +264,21 @@ void main() {
     expect(find.text('Volver'), findsOneWidget);
   });
 
+  testWidgets('a correction never sits next to "nothing to point out"', (
+    t,
+  ) async {
+    final data = bench(drift: [4, 4])
+      ..['coaching'] = {
+        'version': 1,
+        'reps': [for (var i = 1; i <= 2; i++) RepEvidence(repId: i).toJson()],
+        'patterns': <Object>[],
+      };
+    await show(t, Report.parse(data, main: fault()));
+    await tap(t, 'Todas las observaciones');
+    expect(find.text(advice), findsOneWidget);
+    expect(find.textContaining('No hubo cambios'), findsNothing);
+  });
+
   testWidgets('the coach sits under its own fold', (t) async {
     final data = bench(drift: [4, 4])
       ..['coaching'] = {

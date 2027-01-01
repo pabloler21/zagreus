@@ -263,7 +263,10 @@ class _ResultState extends State<Result> {
         Text(cue, style: const TextStyle(height: 1.35)),
       for (final r in cards) _card(r, bench, r == cards.first),
       for (final f in feedback) _finding(f),
-      if (coaching != null && feedback.isEmpty && flags.isEmpty)
+      if (coaching != null &&
+          report.main == null &&
+          feedback.isEmpty &&
+          flags.isEmpty)
         const Text(
           'No hubo cambios para destacar con lo que se pudo medir.',
           style: TextStyle(color: muted, height: 1.35),

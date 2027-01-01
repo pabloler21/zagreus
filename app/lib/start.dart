@@ -123,6 +123,7 @@ class _StartPageState extends State<StartPage> {
                         entry.exercise,
                         key: ValueKey(entry.exercise),
                         height: double.infinity,
+                        cycles: 2,
                       ),
                     ),
                   ),

@@ -50,26 +50,33 @@ class RepStrip extends StatelessWidget {
       label: 'Repetición ${r.number}, $score${marked ? ', con una marca' : ''}',
       onTap: tap,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: tap,
-        borderRadius: radius,
-        // The gap keeps the border visible around a marked, light cell.
-        child: Container(
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: current ? ink : Colors.transparent,
-              width: 2,
-            ),
-            borderRadius: radius,
-          ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: tap,
+          borderRadius: radius,
+          // The gap keeps the border visible around a marked, light cell.
           child: Container(
-            constraints: const BoxConstraints(minHeight: 40),
-            alignment: Alignment.center,
-            color: marked ? ink : raised,
-            child: Text(
-              two(r.number),
-              style: mono.copyWith(color: marked ? ground : muted),
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: current ? ink : Colors.transparent,
+                width: 2,
+              ),
+              borderRadius: radius,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Ink(
+                color: marked ? ink : raised,
+                child: Center(
+                  heightFactor: 1,
+                  child: Text(
+                    two(r.number),
+                    style: mono.copyWith(color: marked ? ground : muted),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

@@ -147,14 +147,17 @@ class _ExercisePageState extends State<ExercisePage> {
   }
 }
 
-/// One fault-free repetition from the middle of a simulated set, in a loop.
+/// One fault-free repetition from the middle of a simulated set.
 /// It shows where the phone sees the body, not how the exercise has to be done.
 class Movement extends StatefulWidget {
   final String exercise;
 
   /// Height of the figure, which shrinks when its parent gives less.
   final double? height;
-  const Movement(this.exercise, {this.height, super.key});
+
+  /// Repetitions shown before it rests; null never stops.
+  final int? cycles;
+  const Movement(this.exercise, {this.height, this.cycles, super.key});
   @override
   State<Movement> createState() => _MovementState();
 }
@@ -202,7 +205,7 @@ class _MovementState extends State<Movement>
         motion.stop();
         motion.value = (rep.time - rep.start!) / (rep.end! - rep.start!);
       } else if (!motion.isAnimating) {
-        motion.repeat();
+        motion.repeat(count: widget.cycles);
       }
     }
   }
@@ -251,7 +254,11 @@ class _MovementState extends State<Movement>
           children: [
             widget.height == null ? figure : Flexible(child: figure),
             const SizedBox(height: 8),
-            const Text('Ejemplo del movimiento', style: mono),
+            const Text(
+              'Ejemplo del movimiento',
+              style: mono,
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),

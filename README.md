@@ -64,7 +64,7 @@ flutter build web --no-web-resources-cdn -t lib/preview.dart
 python -m http.server 58741 --bind 127.0.0.1 --directory build/web
 ```
 
-Open [the local preview](http://127.0.0.1:58741/). Choose **Press de hombros**, play the motion and jump to **Rep 02**. The example has two reps, an uneven extension on the second and an experimental mean of 9.2. **Sin persona** shows the abstention path. The web preview uses synthetic points and skips camera capture, video decoding, pose estimation and storage.
+Open [the local preview](http://127.0.0.1:58741/). Choose **Press de hombros**, play the motion and jump to rep **02**. The example has two reps, an uneven extension on the second and an experimental mean of 9.2. **Sin persona** shows the abstention path. The web preview uses synthetic points and skips camera capture, video decoding, pose estimation and storage.
 
 The preparation command verifies the model hash and copies the YAML files and simulation fixtures into ignored app assets. Run it after changing any of these inputs. Avoid putting videos in the repository.
 
@@ -75,7 +75,7 @@ With the appropriate platform toolchain installed, use `flutter doctor` and `flu
 1. Read the experimental feedback notice. **Grabar serie** lists your recent exercises and the 16 of the catalog by muscle group. Each one has a card with the camera view, framing instructions, a simulated movement and the three things the app looks at. **Ver informe de ejemplo** shows a simulated report. Examples stay out of the history.
 2. When ready for a real trial, frame one person with the full body visible. Place the phone as the exercise's card says and tap **Abrir cámara**. With **No sé cuál es** you record without choosing and confirm the exercise afterwards.
 3. Check the preview. Tap **Empezar a grabar** when ready, then **Terminar serie**. Recording stops automatically after 60 seconds. Keep the app in the foreground.
-4. The report opens with the main thing to correct and the video stopped on the rep that went furthest past the limit. Tap a rep to move the video there. The score, the other observations and each rep's measurements are below. Use the top arrow or Android Back to leave. The home screen then shows what to try in the next set. The video is temporary. **Historial** keeps summaries of recognized and manually logged sets.
+4. When a limit was passed, the report opens with the main thing to correct and the video stopped on the rep that went furthest past it. Tap a rep to move the video there. The score, the other observations and each rep's measurements are below. Use the top arrow or Android Back to leave. The home screen then shows what to try in the next set, or the last set when there was nothing to correct. The video is temporary. **Historial** keeps summaries of recognized and manually logged sets.
 5. Try the flow in airplane mode and check that history survives a restart. The optional coach is under **Perfil**. Local analysis works without it.
 
 | Exercise | Camera | Scored signal (experimental) |
@@ -119,7 +119,7 @@ The scale lives in [rules/strength.yaml](rules/strength.yaml) and is rebuilt wit
 
 ## What the report describes
 
-Besides the scored signal, each repetition gets a lowering time, a lifting time, the pause at the turn and the range of the main joint angle. Side views add the torso lean, and exercises that use both arms add each arm's angle and which one stopped shorter. Each exercise also gets its three measurements per rep. The app then looks for patterns across the set: a measurement past its limit in every rep or in some, one that grows, one side shorter, a deviation that grows, a range that shrinks, a torso that sways, a short lowering or lifting phase, and a tempo that changes. It writes them in **Qué pasó en la serie** with the reps and numbers involved, offline. A set of four or more reps with nothing missing, no patterns and no flagged reps is described as even, which compares its beginning with its end. That is not a statement about good technique.
+Besides the scored signal, each repetition gets a lowering time, a lifting time, the pause at the turn and the range of the main joint angle. Side views add the torso lean, and exercises that use both arms add each arm's angle and which one stopped shorter. Each exercise also gets its three measurements per rep. The app then looks for patterns across the set: a measurement past its limit in every rep or in some, one that grows, one side shorter, a deviation that grows, a range that shrinks, a torso that sways, a short lowering or lifting phase, and a tempo that changes. It writes them in **Todas las observaciones** with the reps and numbers involved, offline. A set of four or more reps with nothing missing, no patterns and no flagged reps is described as even, which compares its beginning with its end. That is not a statement about good technique.
 
 None of this changes the score. The limits live in [rules/coaching.yaml](rules/coaching.yaml) and are development hypotheses tested on synthetic points only. At 15 frames per second a phase time can be off by up to about 0.13 s, so patterns need larger changes over several reps. A hidden joint leaves the affected value empty instead of zero.
 

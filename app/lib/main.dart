@@ -98,8 +98,6 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     if (!mounted) return;
     if (choice == null) {
       setState(() => visit++);
-      // The history opened from an example may have edited this set.
-      if (saved case final entry?) await refreshEntry(entry.id);
       return;
     }
     expected = choice.exercise;

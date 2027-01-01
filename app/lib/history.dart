@@ -142,7 +142,10 @@ class _ProgressPageState extends State<ProgressPage> {
       },
       children: [
         if (fault != null) Text(fault.phrase),
-        if (e.manual) const Text('Registro manual, sin nota'),
+        if (e.manual)
+          const Text('Registro manual, sin nota')
+        else if (e.score == null)
+          const Text('Sin nota'),
         if (e.tempo case final tempo?)
           Text(tempo, style: const TextStyle(color: muted)),
         Align(

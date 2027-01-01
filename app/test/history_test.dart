@@ -136,6 +136,7 @@ void main() {
     await open(t, [
       Entry(DateTime(thisYear, 3, 2, 8), 'curl_side', 5, 8),
       Entry(DateTime(thisYear, 3, 1, 8), 'gone', 4, null, manual: true),
+      Entry(DateTime(thisYear, 2, 1, 8), 'curl_side', 3, null),
     ]);
     expect(find.text('Serie sin identificar'), findsNWidgets(2)); // chip, row
     await tap(t, '2 de marzo a las 08:00 · 5 reps');
@@ -143,6 +144,8 @@ void main() {
     expect(find.text('Registro manual, sin nota'), findsNothing);
     await tap(t, '1 de marzo a las 08:00 · 4 reps');
     expect(find.text('Registro manual, sin nota'), findsOneWidget);
+    await tap(t, '1 de febrero a las 08:00 · 3 reps');
+    expect(find.text('Sin nota'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
