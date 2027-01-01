@@ -19,13 +19,14 @@ typedef _Last = ({Entry entry, String name, String? cue, Placement? rank});
 
 class StartPage extends StatefulWidget {
   final History history;
-  final VoidCallback capture;
+  final VoidCallback capture, openRanks;
 
   /// Changes when a set may have been written down: home reads it again.
   final int visit;
   const StartPage(
     this.history, {
     required this.capture,
+    required this.openRanks,
     this.visit = 0,
     super.key,
   });
@@ -134,22 +135,16 @@ class _StartPageState extends State<StartPage> {
                 Expanded(
                   child: Center(
                     child: ConstrainedBox(
-                      // Under a rank the figure gives up its room first.
-                      constraints: BoxConstraints(
-                        minHeight: rank == null ? 144 : 0,
+                      constraints: const BoxConstraints(
+                        minHeight: 144,
                         maxHeight: 344,
                       ),
-                      // Large text and a rank would leave it a few pixels.
-                      child:
-                          rank != null &&
-                              MediaQuery.textScalerOf(context).scale(1) > 1.3
-                          ? null
-                          : Movement(
-                              entry.exercise,
-                              key: ValueKey(entry.exercise),
-                              height: double.infinity,
-                              cycles: 2,
-                            ),
+                      child: Movement(
+                        entry.exercise,
+                        key: ValueKey(entry.exercise),
+                        height: double.infinity,
+                        cycles: 2,
+                      ),
                     ),
                   ),
                 ),
@@ -161,8 +156,13 @@ class _StartPageState extends State<StartPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(cue ?? '$name, $reps', style: headline),
-                gap,
-                if (rank != null) ...[RankView(rank), gap],
+                if (rank == null)
+                  gap
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: rankLink(rank, name),
+                  ),
                 record,
               ],
             ),
@@ -171,6 +171,33 @@ class _StartPageState extends State<StartPage> {
       ],
     );
   }
+
+  /// Quiet on purpose: what a rank is and how far the next one is belong to
+  /// the profile, where this leads.
+  Widget rankLink(Placement rank, String name) => TextButton(
+    onPressed: widget.openRanks,
+    style: TextButton.styleFrom(
+      foregroundColor: muted,
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(0, 48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+    ),
+    child: Row(
+      spacing: 10,
+      children: [
+        Emblem(rank.id, size: 24),
+        Expanded(
+          child: Text(
+            'Tu rango en ${name.toLowerCase()}',
+            semanticsLabel:
+                'Tu rango en ${name.toLowerCase()}: '
+                '${rankLabel(rank.name, rank.division)}',
+          ),
+        ),
+        const Glyph(Mark.next),
+      ],
+    ),
+  );
 
   Widget empty(BuildContext context) {
     final height = MediaQuery.sizeOf(context).height;
@@ -248,11 +275,6 @@ class _ProfileTabState extends State<ProfileTab> {
     return [
       if (overall == null) ...[
         const Text('Sin rango general', style: title),
-        const SizedBox(height: 4),
-        const Text(
-          'Aparece con un rango en los tres ejercicios.',
-          style: TextStyle(color: muted),
-        ),
       ] else
         Row(
           spacing: 16,
@@ -277,6 +299,11 @@ class _ProfileTabState extends State<ProfileTab> {
             ),
           ],
         ),
+      const SizedBox(height: 8),
+      const Text(
+        'Cada ejercicio tiene su rango, según tu mejor serie. El general es el promedio de los tres.',
+        style: TextStyle(color: muted, height: 1.4),
+      ),
       if (found.missing.isNotEmpty) ...[gap, Text(needed(found.missing))],
       if (found.noTable) ...[
         gap,
@@ -295,6 +322,7 @@ class _ProfileTabState extends State<ProfileTab> {
         'Qué es este rango',
         children: [
           for (final text in [
+            'De menor a mayor: ${found.scale.names.join(', ')}.',
             'Compara tu máximo estimado con el de quienes compiten sin equipo de ayuda y con control antidoping, del mismo sexo, peso corporal y edad.',
             'Es una aproximación, no un nivel certificado ni un dato médico.',
             'Los kilos son los que declarás: la cámara no los comprueba.',

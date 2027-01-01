@@ -738,7 +738,12 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       Stage.setup => switch (tab) {
         1 => ProgressPage(history),
         2 => ProfileTab(history),
-        _ => StartPage(history, capture: pick, visit: visit),
+        _ => StartPage(
+          history,
+          capture: pick,
+          openRanks: () => setState(() => tab = 2),
+          visit: visit,
+        ),
       },
       _ => progress(),
     };

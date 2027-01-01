@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zagreus/coaching.dart';
-import 'package:zagreus/exercise_page.dart';
 import 'package:zagreus/history.dart';
 import 'package:zagreus/main.dart';
 import 'package:zagreus/rank.dart';
@@ -253,12 +252,18 @@ void main() {
     await history.setProfile(full);
     await history.save(ranked());
     await home(t);
+    expect(find.byType(RankView), findsNothing);
+    // It leads to the ranks, and back returns to home.
+    await tap(t, 'Tu rango en sentadilla');
+    expect(find.text('Sin rango general'), findsOneWidget);
     expect(find.byType(RankView), findsOneWidget);
+    await back(t);
+    expect(find.text('Tu rango en sentadilla'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     // Newer, without a rank.
     await history.save(Entry(DateTime.utc(2026, 5), 'curl_side', 5, 8));
     await home(t);
-    expect(find.byType(RankView), findsNothing);
+    expect(find.textContaining('Tu rango en'), findsNothing);
   });
 
   // The longest squat cue, and the longest of any exercise with a rank.
@@ -274,7 +279,7 @@ void main() {
       await home(t, size: const Size(360, 640));
       await until(t, find.text('Ejemplo del movimiento'));
       await t.pumpAndSettle();
-      expect(find.byType(RankView), findsOneWidget);
+      expect(find.textContaining('Tu rango en'), findsOneWidget);
       expect(t.takeException(), isNull);
       expect(find.text('Grabar serie').hitTestable(), findsOneWidget);
       expect(
@@ -288,10 +293,8 @@ void main() {
     await history.setProfile(full);
     await history.save(ranked(exercise: 'bench_side'));
     await home(t, size: const Size(320, 640), scale: 2);
-    await until(t, find.byType(RankView));
+    await until(t, find.text('Ejemplo del movimiento'));
     await t.pumpAndSettle();
-    expect(find.byType(RankView), findsOneWidget);
-    expect(find.byType(Movement), findsNothing);
     expect(t.takeException(), isNull);
     await t.scrollUntilVisible(
       find.text('Grabar serie'),
@@ -315,7 +318,7 @@ void main() {
     await profileTab(t);
     expect(find.text(none), findsOneWidget);
     expect(
-      find.text('Aparece con un rango en los tres ejercicios.'),
+      find.textContaining('El general es el promedio de los tres.'),
       findsOneWidget,
     );
     expect(find.text('Sin rango'), findsNWidgets(3));
@@ -328,6 +331,7 @@ void main() {
     );
     await tap(t, 'Qué es este rango');
     expect(find.textContaining('openpowerlifting.org'), findsOneWidget);
+    expect(find.textContaining('De menor a mayor: '), findsOneWidget);
     expect(find.text('Tus datos'), findsOneWidget);
     expect(find.text('Ajustes del coach'), findsOneWidget);
   });

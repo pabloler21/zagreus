@@ -46,6 +46,9 @@ class Strength {
 
   int get ranks => _ranks.length;
 
+  /// From the lowest to the highest.
+  List<String> get names => [for (final r in _ranks) r['name'] as String];
+
   /// Those with a rank.
   Iterable<String> get exercises => _reference.keys.cast<String>();
 
