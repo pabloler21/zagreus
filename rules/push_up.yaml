@@ -35,6 +35,7 @@ faults:
     trend: "La cadera cayó más"
     phrase: "respecto de la línea del cuerpo, la cadera cayó"
     cue: "Probá mantener hombros, cadera y tobillos en línea."
+    tip: "La cadera no cae por debajo de hombros y tobillos"
   - id: hip_pike
     measure: hip_pike
     at: turn
@@ -45,6 +46,7 @@ faults:
     trend: "La cadera subió más"
     phrase: "respecto de la línea del cuerpo, la cadera subió"
     cue: "Probá bajar la cadera hasta alinearla con hombros y tobillos."
+    tip: "La cadera no queda por encima de hombros y tobillos"
   - id: shallow_depth
     measure: elbow
     at: turn
@@ -55,3 +57,4 @@ faults:
     trend: "La flexión perdió profundidad"
     phrase: "el codo llegó abajo a"
     cue: "Probá bajar hasta la misma altura en cada rep."
+    tip: "Todas las bajadas llegan a la misma altura"

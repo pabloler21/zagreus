@@ -34,6 +34,7 @@ faults:
     trend: "El brazo se movió más hacia el final"
     phrase: "el brazo se desplazó"
     cue: "Probá mantener el brazo más estable junto al torso durante el curl."
+    tip: "El brazo queda estable junto al torso"
   - id: torso_swing
     measure: trunk
     at: change
@@ -45,6 +46,7 @@ faults:
     trend: "El torso se balanceó más"
     phrase: "el torso se movió"
     cue: "Probá apoyar la espalda en la pared."
+    tip: "El torso no se balancea"
   - id: short_range
     measure: elbow
     at: change
@@ -55,3 +57,4 @@ faults:
     trend: "El recorrido del codo se acortó"
     phrase: "el recorrido del codo fue de"
     cue: "Probá extender y flexionar el codo hasta los mismos puntos en cada rep."
+    tip: "El codo recorre lo mismo en todas las reps"

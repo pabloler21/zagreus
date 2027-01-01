@@ -33,6 +33,7 @@ faults:
     trend: "La subida se acortó"
     phrase: "los codos llegaron arriba a"
     cue: "Probá subir hasta la misma altura en cada rep."
+    tip: "Todas las subidas llegan a la misma altura"
   - id: incomplete_hang
     measure: elbow
     at: rest_min
@@ -43,6 +44,7 @@ faults:
     trend: "La extensión abajo se acortó"
     phrase: "los codos llegaron abajo a"
     cue: "Probá extender los brazos antes de volver a subir."
+    tip: "Los brazos se extienden abajo antes de volver a subir"
   - id: uneven_pull
     measure: side_gap
     at: turn
@@ -54,3 +56,4 @@ faults:
     trend: "El tirón se volvió más desparejo"
     phrase: "la diferencia entre los brazos fue de"
     cue: "Probá tirar con los dos brazos a la vez."
+    tip: "Los dos brazos tiran a la vez"

@@ -37,6 +37,7 @@ faults:
     trend: "La muñeca terminó más corrida hacia el final"
     phrase: "al volver arriba, la muñeca se corrió"
     cue: "Compará el inicio y el final de la repetición. Intentá volver con la muñeca a la misma posición respecto del hombro."
+    tip: "La muñeca vuelve al mismo lugar en cada rep"
   - id: short_range
     measure: elbow
     at: turn
@@ -47,6 +48,7 @@ faults:
     trend: "La bajada se acortó"
     phrase: "el codo llegó abajo a"
     cue: "Probá bajar hasta la misma altura en cada rep."
+    tip: "Todas las bajadas llegan a la misma altura"
   - id: incomplete_extension
     measure: elbow
     at: rest_min
@@ -57,3 +59,4 @@ faults:
     trend: "La extensión se acortó"
     phrase: "el codo llegó arriba a"
     cue: "Probá extender el codo al final de cada subida."
+    tip: "El codo termina extendido arriba"

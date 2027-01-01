@@ -32,6 +32,7 @@ faults:
     trend: "La zancada quedó menos profunda"
     phrase: "la rodilla de adelante llegó abajo a"
     cue: "Probá bajar hasta la misma altura en cada rep."
+    tip: "Todas las bajadas llegan a la misma altura"
   - id: torso_lean
     measure: trunk
     at: turn
@@ -42,6 +43,7 @@ faults:
     trend: "El torso se inclinó más"
     phrase: "el torso llegó abajo con una inclinación de"
     cue: "Probá mantener el pecho más alto al bajar."
+    tip: "El pecho se mantiene alto al bajar"
   - id: incomplete_rise
     measure: knee
     at: rest_min
@@ -52,3 +54,4 @@ faults:
     trend: "La subida quedó menos completa"
     phrase: "la rodilla llegó arriba a"
     cue: "Probá terminar cada rep con la rodilla extendida."
+    tip: "La rodilla termina extendida arriba"

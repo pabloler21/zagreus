@@ -35,6 +35,7 @@ faults:
     trend: "El torso se movió más"
     phrase: "la inclinación del torso cambió"
     cue: "Probá mantener la misma inclinación del torso durante el tirón."
+    tip: "El torso mantiene la inclinación durante el tirón"
   - id: short_pull
     measure: elbow
     at: turn
@@ -45,6 +46,7 @@ faults:
     trend: "El tirón se acortó"
     phrase: "el codo llegó arriba a"
     cue: "Probá llevar la barra hasta el mismo punto en cada rep."
+    tip: "La barra llega siempre hasta el mismo punto"
   - id: knee_drive
     measure: knee
     at: change
@@ -55,3 +57,4 @@ faults:
     trend: "Las rodillas se movieron más"
     phrase: "la rodilla se movió"
     cue: "Probá dejar las rodillas quietas durante el tirón."
+    tip: "Las rodillas quedan quietas durante el tirón"

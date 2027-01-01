@@ -135,6 +135,7 @@ class Fault:
     trend: str  # title when it gets worse, even within the limit
     phrase: str  # goes right before the amount
     cue: str
+    tip: str  # the same check, worded to read before recording
     score: Score | None = None  # only the first fault
     noun: str | None = None  # only the first fault
     grows: float | None = None  # only the others
@@ -327,7 +328,7 @@ def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
         return family, out
 
     def fault(node, first: bool) -> Fault:
-        texts = ("id", "title", "trend", "phrase", "cue")
+        texts = ("id", "title", "trend", "phrase", "cue", "tip")
         section(
             node,
             "faults",
@@ -335,6 +336,8 @@ def load_exercise(name: str, rules_dir: Path = RULES_DIR) -> ExerciseConfig:
             + (("score", "noun") if first else ("grows",)),
             ("twin",),
         )
+        if len(text(node, "tip")) > 60:
+            fail("tip tiene que tener como máximo 60 caracteres")
         measure = choice(node, "measure", UNITS)
         at = choice(
             node,

@@ -6,7 +6,8 @@ import shutil
 from pathlib import Path
 
 from analysis.config import EXERCISES, load_coaching, load_exercise
-from analysis.pose import MODEL_PATH
+from analysis.pose import MODEL_PATH, save_keypoints
+from tests.catalog_cases import build
 
 
 def prepare():
@@ -23,6 +24,9 @@ def prepare():
     for name in EXERCISES:
         load_exercise(name)
         shutil.copyfile(Path("rules") / (name + ".yaml"), directory / (name + ".yaml"))
+        # The example movement is a simulated set without faults.
+        moves, _ = build(f"cat_{name}_correct")
+        save_keypoints(moves, directory / f"move_{name}.json")
     load_coaching()
     shutil.copyfile(Path("rules/coaching.yaml"), directory / "coaching.yaml")
     for name in (

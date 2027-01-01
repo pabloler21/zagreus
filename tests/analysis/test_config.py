@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -29,6 +30,12 @@ def test_every_exercise_yaml_loads(name):
     # Older side patterns read the limit from this fault.
     gaps = [f for f in cfg.faults if f.measure == "side_gap"]
     assert len(gaps) == (cfg.side == "both_mean")
+    # Read before recording: what is measured, never a promise about technique.
+    assert len({f.tip for f in cfg.faults}) == 3
+    assert not re.search(
+        r"correct|perfect|lesi|dolor|salud|segur|médic",
+        " ".join(f.tip for f in cfg.faults),
+    )
 
 
 def test_scored_ids_are_unique():
@@ -62,6 +69,8 @@ def test_the_sixteen_exercises_are_the_catalog():
         (1, {"flag": "outside", "limit": [75, float("inf")]}, "limit"),
         (1, {"title": " "}, "title"),
         (1, {"cue": None}, "cue"),
+        (1, {"tip": None}, "tip"),
+        (1, {"tip": "a" * 61}, "tip"),
         (1, {"id": "upper_arm_drift"}, "id repetido"),
         (1, {"score": {"penalty_per_deg": 1, "max_penalty": 4}}, "score"),
         (1, {"noun": "el torso"}, "noun"),
@@ -83,7 +92,13 @@ def test_invalid_faults_are_rejected(tmp_path, index, change, match):
 
 
 def test_exactly_three_complete_faults(tmp_path):
-    for index, key in ((0, "score"), (0, "noun"), (1, "grows"), (2, "phrase")):
+    for index, key in (
+        (0, "score"),
+        (0, "noun"),
+        (1, "grows"),
+        (2, "phrase"),
+        (2, "tip"),
+    ):
         data = yaml.safe_load(CURL_YAML)
         del data["faults"][index][key]
         rejects(tmp_path, data, key)

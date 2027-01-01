@@ -58,6 +58,14 @@ def test_engine(name):
         close(pattern, expected)
 
 
+@pytest.mark.parametrize("exercise", EXERCISES)
+def test_the_example_movement_has_no_fault(exercise):
+    # prepare_app copies this set to the app as the exercise's figure.
+    _, label = build(f"cat_{exercise}_correct")
+    assert len(label["reps"]) == 5
+    assert not any(r["flags"] for r in label["reps"])
+
+
 def test_every_exercise_is_equally_covered():
     clips = Path("eval/clips.json").read_text(encoding="utf-8")
     for exercise in EXERCISES:

@@ -34,6 +34,7 @@ faults:
     trend: "La diferencia entre brazos creció"
     phrase: "la diferencia entre los brazos fue de"
     cue: "Probá subir los dos brazos a la vez."
+    tip: "Los dos brazos suben a la vez"
   - id: raise_height
     measure: armpit
     at: turn
@@ -44,6 +45,7 @@ faults:
     trend: "La altura se alejó del rango"
     phrase: "los brazos llegaron arriba a"
     cue: "Probá llegar con los brazos a la altura de los hombros."
+    tip: "Los brazos llegan a la altura de los hombros"
   - id: bent_elbows
     measure: elbow
     at: turn
@@ -54,3 +56,4 @@ faults:
     trend: "Los codos se flexionaron más"
     phrase: "los codos quedaron arriba en"
     cue: "Probá mantener una flexión leve y constante de los codos."
+    tip: "Los codos mantienen una flexión leve y constante"
