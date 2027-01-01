@@ -601,12 +601,20 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         if (recording)
           LinearProgressIndicator(value: elapsed / 60, backgroundColor: line),
         const SizedBox(height: 12),
-        Text(
-          recording
-              ? 'Terminá cuando completes la serie.'
-              : expected?.guide ??
-                    'Alejate hasta que se vean las manos y los pies.',
-          textAlign: TextAlign.center,
+        // A long guide with large text scrolls instead of hiding the preview.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .2,
+          ),
+          child: SingleChildScrollView(
+            child: Text(
+              recording
+                  ? 'Terminá cuando completes la serie.'
+                  : expected?.guide ??
+                        'Alejate hasta que se vean las manos y los pies.',
+              textAlign: TextAlign.center,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         FilledButton(

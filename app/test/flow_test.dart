@@ -44,11 +44,20 @@ void main() {
     analysis = Asked();
   });
 
-  Future<void> home(WidgetTester t) async {
-    screen(t, const Size(390, 880));
+  Future<void> home(
+    WidgetTester t, {
+    Size size = const Size(390, 880),
+    double scale = 1,
+  }) async {
+    screen(t, size);
     await t.pumpWidget(
       MaterialApp(
         theme: night,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
         home: Capture(recorder: camera, analyzer: analysis, history: history),
       ),
     );
@@ -111,6 +120,22 @@ void main() {
     expect(atList, findsOneWidget);
     await back(t);
     expect(atHome, findsOneWidget);
+  });
+
+  testWidgets('the longest guide leaves room for the preview', (t) async {
+    await home(t, size: const Size(320, 568), scale: 2);
+    await openCard(t, 'Pecho', 'Press de banca');
+    await tap(t, 'Abrir cámara');
+    expect(t.takeException(), isNull);
+    final space = find.ancestor(
+      of: find.byType(ClipRRect),
+      matching: find.byType(Center),
+    );
+    expect(t.getSize(space.first).height, greaterThan(120));
+    expect(find.text('Empezar a grabar').hitTestable(), findsOneWidget);
+    await tap(t, 'Empezar a grabar');
+    expect(t.takeException(), isNull);
+    await tap(t, 'Terminar serie');
   });
 
   testWidgets('back from the preview without an exercise goes to the list', (
