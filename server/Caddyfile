@@ -1,0 +1,8 @@
+# HTTPS is automatic for a real domain. The API's own limit is 5 MB and answers
+# with a message the web can show; this one only stops what is far beyond it.
+{$API_DOMAIN} {
+	request_body {
+		max_size 6MB
+	}
+	reverse_proxy api:8000
+}

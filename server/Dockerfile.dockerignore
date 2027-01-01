@@ -1,0 +1,9 @@
+# Only what the image needs.
+**
+!pyproject.toml
+!uv.lock
+!analysis/*.py
+!rules/*.yaml
+!app/assets/catalog.yaml
+!server/*.py
+!server/schema.sql
