@@ -135,14 +135,22 @@ def cause(expected, truth, video) -> str | None:
     if video["count"] != expected["count"]:
         return "not_detected" if hidden else "count"
     pairs = list(zip(expected["reps"], video["reps"], strict=True))
-    for want, got in pairs:
-        if any(
-            v is not None and got["faults"][k] is None
+    # A value the app left out is not a wrong flag: compare only what it measured.
+    missing = [
+        {
+            k
             for k, v in want["faults"].items()
-        ):
-            return "not_detected"
-    if any(set(want["flags"]) != set(got["flags"]) for want, got in pairs):
+            if v is not None and got["faults"][k] is None
+        }
+        for want, got in pairs
+    ]
+    if any(
+        set(want["flags"]) - gone != set(got["flags"])
+        for (want, got), gone in zip(pairs, missing, strict=True)
+    ):
         return "measure_error"
+    if any(missing):
+        return "not_detected" if hidden else "not_assessed"
     return None
 
 
@@ -268,9 +276,10 @@ def summarize(rows: list[dict]) -> dict:
 
 WHY = {
     "not_detected": "el detector no vio a la persona o un punto necesario",
-    "view_rejected": "la app rechazó la vista, con los puntos a la vista",
+    "view_rejected": "la app no aceptó el movimiento o la vista, con los puntos a la vista",
     "count": "contó otra cantidad de repeticiones",
     "measure_error": "midió distinto y cruzó el límite",
+    "not_assessed": "contó bien, pero dejó sin medir algún dato con los puntos a la vista",
 }
 
 

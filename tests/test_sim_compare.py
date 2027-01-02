@@ -46,7 +46,8 @@ def test_label_read_back(exercise):
         (reading("unsupported_view", ()), "view_rejected"),
         (reading(reps=((20.0, []), (20.0, []))), "count"),
         (reading(reps=((20.0, []), (20.0, [])), seen=0.5), "not_detected"),
-        (reading(reps=((None, []),)), "not_detected"),
+        (reading(reps=((None, []),)), "not_assessed"),
+        (reading(reps=((None, []),), seen=0.5), "not_detected"),
         (reading(reps=((40.0, ["deep"]),)), "measure_error"),
     ],
 )
