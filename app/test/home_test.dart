@@ -277,7 +277,7 @@ void main() {
       await history.setProfile(full);
       await history.save(ranked(exercise: exercise, fault: fault));
       await home(t, size: const Size(360, 640));
-      await until(t, find.text('Ejemplo del movimiento'));
+      await until(t, find.textContaining('Ejemplo: '));
       await t.pumpAndSettle();
       expect(find.textContaining('Tu rango en'), findsOneWidget);
       expect(t.takeException(), isNull);
@@ -293,7 +293,7 @@ void main() {
     await history.setProfile(full);
     await history.save(ranked(exercise: 'bench_side'));
     await home(t, size: const Size(320, 640), scale: 2);
-    await until(t, find.text('Ejemplo del movimiento'));
+    await until(t, find.textContaining('Ejemplo: '));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     await t.scrollUntilVisible(
@@ -413,9 +413,9 @@ void main() {
         if (entry != null) await history.save(entry);
         await home(t, size: size);
         if (entry != null) {
-          await until(t, find.text('Ejemplo del movimiento'));
+          await until(t, find.textContaining('Ejemplo: '));
           await t.pumpAndSettle();
-          expect(find.text('Ejemplo del movimiento'), findsOneWidget);
+          expect(find.textContaining('Ejemplo: '), findsOneWidget);
         }
         expect(t.takeException(), isNull);
         expect(find.text('Grabar serie').hitTestable(), findsOneWidget);
@@ -435,7 +435,7 @@ void main() {
         if (entry != null) await history.save(entry);
         await home(t, size: Size(width, 640), scale: 2);
         if (entry != null) {
-          await until(t, find.text('Ejemplo del movimiento'));
+          await until(t, find.textContaining('Ejemplo: '));
           await t.pumpAndSettle();
         }
         expect(t.takeException(), isNull);

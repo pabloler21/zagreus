@@ -4,6 +4,8 @@ Prepare the full pose model in the repository root as described in the [setup gu
 Run `uv run python -m analysis.prepare_app` from the root each time the rules,
 model, example data or rank emblems (`web/src/ranks`) change. This verifies the model hash and copies the
 shared inputs into the ignored local assets folder.
+For the real examples on home, also run `uv run python -m eval.clips` and `uv run python -m eval.demos`.
+Without them home draws a plain figure.
 
 The bundled MediaPipe runtime requires Android 9 (API 28) or later.
 After preparing the assets, use `flutter build apk --debug` from this directory to generate

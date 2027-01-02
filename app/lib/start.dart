@@ -15,7 +15,26 @@ import 'strength.dart';
 import 'style.dart';
 import 'workout.dart';
 
-typedef _Last = ({Entry entry, String name, String? cue, Placement? rank});
+typedef _Last = ({
+  Entry entry,
+  String name,
+  String? cue,
+  Placement? rank,
+  (String, String) demo,
+});
+
+/// The exercises with a clip of a real person, made by eval/demos.py.
+const _clips = {
+  'squat_side',
+  'deadlift',
+  'lunge',
+  'push_up',
+  'pull_up',
+  'pulldown',
+  'shoulder_press_front',
+  'triceps_pushdown',
+  'crunch',
+};
 
 class StartPage extends StatefulWidget {
   final History history;
@@ -56,7 +75,11 @@ class _StartPageState extends State<StartPage> {
       final entries = await widget.history.all();
       if (entries.isNotEmpty) {
         final entry = entries.reduce((a, b) => b.date.isAfter(a.date) ? b : a);
-        final name = (await loadCatalog())[entry.exercise]?.name;
+        final catalog = await loadCatalog();
+        final name = catalog[entry.exercise]?.name;
+        final demo = _clips.contains(entry.exercise)
+            ? entry.exercise
+            : 'deadlift';
         if (name != null) {
           final coaching = entry.manual ? null : entry.coaching;
           final card = coaching == null
@@ -68,6 +91,7 @@ class _StartPageState extends State<StartPage> {
             name: name,
             cue: fault?.cue,
             rank: await rankOf(entry.exercise),
+            demo: (demo, catalog[demo]!.name),
           );
         }
       }
@@ -119,7 +143,7 @@ class _StartPageState extends State<StartPage> {
 
   /// The figure takes what the text leaves; with large text the page scrolls.
   Widget lastSet(_Last last) {
-    final (:entry, :name, :cue, :rank) = last;
+    final (:entry, :name, :cue, :rank, :demo) = last;
     final reps = '${entry.reps} ${entry.reps == 1 ? "rep" : "reps"}';
     return CustomScrollView(
       slivers: [
@@ -139,12 +163,7 @@ class _StartPageState extends State<StartPage> {
                         minHeight: 144,
                         maxHeight: 344,
                       ),
-                      child: Movement(
-                        entry.exercise,
-                        key: ValueKey(entry.exercise),
-                        height: double.infinity,
-                        cycles: 2,
-                      ),
+                      child: Tracked(demo, key: ValueKey(demo)),
                     ),
                   ),
                 ),
@@ -226,6 +245,59 @@ class _StartPageState extends State<StartPage> {
         const SizedBox(height: 24),
         record,
       ],
+    );
+  }
+}
+
+/// A real person being tracked, with the points our own model found.
+/// The image itself stops for reduced motion and rests after a few reps.
+class Tracked extends StatelessWidget {
+  final (String, String) exercise;
+  const Tracked(this.exercise, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final (id, name) = exercise;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        children: [
+          // Positioned: the picture takes what is left and never asks for more.
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: Image.asset(
+                        'assets/local/demo_$id.webp',
+                        excludeFromSemantics: true,
+                        // The clips are not in the repository.
+                        errorBuilder: (_, _, _) => ExcludeSemantics(
+                          child: Movement(
+                            id,
+                            height: double.infinity,
+                            cycles: 2,
+                            caption: false,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Ejemplo: ${name.toLowerCase()}',
+            style: mono,
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 }
