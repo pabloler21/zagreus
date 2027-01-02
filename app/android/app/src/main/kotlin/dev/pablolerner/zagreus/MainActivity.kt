@@ -10,6 +10,14 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        // Recordings outlive the app if the system kills it. Once per process: a second
+        // activity must not delete the one that the first is still showing.
+        if (!cleared) {
+            cleared = true
+            runCatching {
+                cacheDir.listFiles()?.filter { it.isFile && it.extension == "mp4" }?.forEach { it.delete() }
+            }
+        }
         frames = Frames()
         MethodChannel(engine.dartExecutor.binaryMessenger, "zagreus/frames")
             .setMethodCallHandler(frames)
@@ -24,5 +32,9 @@ class MainActivity : FlutterActivity() {
         frames = null
         replay = null
         super.cleanUpFlutterEngine(engine)
+    }
+
+    private companion object {
+        var cleared = false
     }
 }

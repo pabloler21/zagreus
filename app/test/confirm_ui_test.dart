@@ -108,7 +108,9 @@ void main() {
     await home(t, analyzer);
     await record(t);
     expect(analyzer.analyzedAs, isNull);
-    expect(find.text('¿Qué ejercicio fue?'), findsOneWidget);
+    expect(find.text('¿Es este ejercicio?'), findsOneWidget);
+    expect(find.textContaining('Elegiste'), findsNothing);
+    expect(find.textContaining('No, fue'), findsNothing);
     expect(find.text('Curl de bíceps'), findsOneWidget);
     expect(find.text('Otro ejercicio'), findsOneWidget);
     expect(find.byType(Result), findsNothing);
@@ -127,6 +129,9 @@ void main() {
     );
     await home(t, analyzer);
     await record(t);
+    expect(find.text('¿Es uno de estos ejercicios?'), findsOneWidget);
+    expect(find.textContaining('Elegiste'), findsNothing);
+    expect(find.textContaining('No, fue'), findsNothing);
     expect(
       t.getTopLeft(find.text('Sentadilla')).dy,
       lessThan(t.getTopLeft(find.text('Curl de bíceps')).dy),
@@ -274,10 +279,16 @@ void main() {
     final analyzer = Choosing(fitsOthers());
     await misfit(t, analyzer);
     expect(analyzer.analyzedAs, 'squat_side');
-    expect(find.text('¿Fue otro ejercicio?'), findsOneWidget);
-    expect(find.text('Sin nota.'), findsOneWidget);
+    expect(find.text('¿Es uno de estos ejercicios?'), findsOneWidget);
+    expect(
+      find.text('Elegiste sentadilla, pero el video parece otro.'),
+      findsOneWidget,
+    );
+    expect(find.text('No, fue sentadilla'), findsOneWidget);
+    expect(find.text('Sin nota.'), findsNothing);
     final squats = catalog['squat_side']!;
-    expect(find.text('${squats.view}. ${squats.guide}'), findsOneWidget);
+    expect(find.textContaining(squats.guide), findsNothing);
+    expect(find.text('Grabar de nuevo'), findsNothing);
     // Recent ones first.
     expect(
       t.getTopLeft(find.text('Curl de bíceps')).dy,
@@ -302,19 +313,37 @@ void main() {
     expect(find.text('Curl de bíceps · De costado'), findsOneWidget);
   });
 
-  testWidgets('recording again drops the points and keeps the exercise', (
+  testWidgets('a single other candidate asks about this one', (t) async {
+    await misfit(
+      t,
+      Choosing(unscored('unsupported_view').withCandidates(['curl_side'])),
+    );
+    expect(find.text('¿Es este ejercicio?'), findsOneWidget);
+    expect(find.text('No, fue sentadilla'), findsOneWidget);
+  });
+
+  testWidgets('keeping the chosen exercise shows its guide, saves nothing', (
     t,
   ) async {
+    await history.save(Entry(DateTime.utc(2026), 'curl_side', 6, 9));
     final analyzer = Choosing(fitsOthers());
     await misfit(t, analyzer);
+    // Left pending: it answers after the question is gone.
     await tap(t, 'Curl de bíceps');
-    await tap(t, 'Grabar de nuevo');
+    await tap(t, 'No, fue sentadilla');
+    final squats = catalog['squat_side']!;
+    final guide = 'Sin nota.\n\nSentadilla · ${squats.view}. ${squats.guide}';
+    expect(find.byType(Result), findsOneWidget);
+    expect(find.text(guide), findsOneWidget);
     expect(analyzer.cancels, 1);
-    expect(find.text('Sentadilla · De costado'), findsOneWidget);
     analyzer.answers.single.complete(curl);
     await t.pumpAndSettle();
+    expect(find.text(guide), findsOneWidget);
+    expect(await history.all(), hasLength(1));
+    // Without a video file, "Volver" is the button that records another set.
+    await tap(t, 'Volver');
     expect(find.text('Vista previa'), findsOneWidget);
-    await nothingYet();
+    expect(find.text('Sentadilla · De costado'), findsOneWidget);
   });
 
   testWidgets('leaving the other-exercise question drops the points', (
@@ -341,7 +370,7 @@ void main() {
 
   testWidgets('without another exercise it ends with the guide', (t) async {
     await misfit(t, Choosing(unscored('unknown')));
-    expect(find.text('¿Fue otro ejercicio?'), findsNothing);
+    expect(find.textContaining('No, fue'), findsNothing);
     expect(find.byType(Result), findsOneWidget);
     final squats = catalog['squat_side']!;
     expect(
@@ -369,7 +398,7 @@ void main() {
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     await t.pumpAndSettle();
     await t.scrollUntilVisible(
-      find.text('Grabar de nuevo'),
+      find.text('No, fue sentadilla'),
       150,
       scrollable: find.byType(Scrollable).first,
     );

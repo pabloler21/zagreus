@@ -256,7 +256,7 @@ void main() {
         'reps': [],
       }),
     );
-    expect(find.text('Serie sin identificar'), findsOneWidget);
+    expect(find.text('No pudimos medir la serie'), findsOneWidget);
     expect(find.text('No reconocimos el movimiento.'), findsOneWidget);
     expect(find.byType(RepStrip), findsNothing);
     expect(shown('Nota experimental'), findsNothing);
