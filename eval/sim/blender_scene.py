@@ -229,12 +229,18 @@ class Clip:
             {k: Vector(v).normalized() for k, v in f["bones"].items()}
             for f in case["frames"]
         ]
+        self.drawn = frames
+        self.bend = self.hinges(frames)
+        self.repose(frames)
+        self.floor = None
+
+    def repose(self, frames):
+        """Pose every frame with these bone directions."""
         self.directions = frames
-        hinges = self.hinges(frames)
         self.turns, self.full, self.head, self.offset = [], [], [], []
-        for f, bones in zip(case["frames"], frames):
-            turns = self.pose(bones, hinges)
-            head, full = body.heads(turns)
+        for f, bones in zip(self.case["frames"], frames):
+            turns = self.pose(bones, self.bend)
+            head, full = self.body.heads(turns)
             hip = (head["upperleg01.L"] + head["upperleg01.R"]) / 2
             offset = Vector(f["root"]) - hip
             head = {k: v + offset for k, v in head.items()}
@@ -242,7 +248,42 @@ class Clip:
             self.full.append(full)
             self.head.append(head)
             self.offset.append(offset)
-        self.floor = None
+
+    def undo_perspective(self, camera):
+        """Re-aim the arms that come towards a front camera.
+
+        A nearer joint looks further from the axis. Elbow and wrist are moved so
+        that in the picture they are where the drawing puts them, as if the arm
+        lay at the depth of its shoulder.
+        """
+        rest = self.body.rest
+        eye = camera.location
+        frames = []
+        for i, drawn in enumerate(self.drawn):
+            bones = dict(drawn)
+            for s, k in (("L", "l"), ("R", "r")):
+                shoulder = self.head[i][f"upperarm01.{s}"]
+                far = shoulder.y - eye.y
+                flat, joint, near = shoulder.copy(), shoulder.copy(), 0.0
+                for key in ("upper_arm", "forearm"):
+                    a, b = SEGMENTS[key]
+                    length = (rest[f"{b}.{s}"] - rest[f"{a}.{s}"]).length
+                    way = drawn[f"{key}_{k}"]
+                    if way.y == 0:
+                        break
+                    flat += Vector((way.x, 0, way.z)) * length
+                    d = near - way.y * length
+                    for _ in range(8):
+                        end = eye.lerp(flat, (far - d) / far)
+                        end.y = shoulder.y - d
+                        across = (end.x - joint.x) ** 2 + (end.z - joint.z) ** 2
+                        d = near + math.sqrt(max(length**2 - across, 0))
+                    end = eye.lerp(flat, (far - d) / far)
+                    end.y = shoulder.y - d
+                    bones[f"{key}_{k}"] = (end - joint).normalized()
+                    joint, near = end, d
+            frames.append(bones)
+        self.repose(frames)
 
     def limb(self, bones, key, s):
         return bones[f"{key}_{'l' if s == 'L' else 'r'}"]
@@ -496,6 +537,12 @@ class Gear:
         else:
             clip.floor = min(ankles) - body.drop
 
+    def remove(self):
+        for obj in [o for o, _ in self.moving] + self.fixed:
+            me = obj.data
+            bpy.data.objects.remove(obj)
+            bpy.data.meshes.remove(me)
+
     def nothing(self):
         pass
 
@@ -710,7 +757,7 @@ def stage(background):
     return floor, camera
 
 
-def frame_camera(camera, clip, gear):
+def frame_camera(camera, clip, gear, yaw_deg):
     """One fixed framing per clip that holds the body and gear in every frame."""
     cloud = []
     body = clip.body
@@ -726,7 +773,7 @@ def frame_camera(camera, clip, gear):
             cloud.append(corners @ m[:3, :3].T + m[:3, 3])
     cloud = np.concatenate(cloud)
     target = (cloud.max(axis=0) + cloud.min(axis=0)) / 2
-    yaw = math.radians(clip.case["yaw_deg"])
+    yaw = math.radians(yaw_deg)
     toward = Vector((0, -1, 0)) if clip.front else Vector((-1, 0, 0))
     toward = Matrix.Rotation(yaw, 3, "Z") @ toward
     right = np.array(Vector((0, 0, 1)).cross(toward))
@@ -798,7 +845,15 @@ def render(case_path, out_dir, background="light", frames=None):
     body.grip(clip.implement is not None)
     gear = Gear(clip)
     floor.location.z = clip.floor
-    frame_camera(camera, clip, gear)
+    if clip.front:
+        # The camera axis moves a little with the arms, hence twice. The angled
+        # view films the same movement, corrected for the camera straight ahead.
+        for _ in range(2):
+            frame_camera(camera, clip, gear, 0)
+            clip.undo_perspective(camera)
+            gear.remove()
+            gear = Gear(clip)
+    frame_camera(camera, clip, gear, case["yaw_deg"])
     scene = bpy.context.scene
     count = len(case["frames"])
 
@@ -813,6 +868,7 @@ def render(case_path, out_dir, background="light", frames=None):
             clip.apply(i)
             bpy.context.view_layer.update()
             truth.append(check(clip, camera, i))
+        write_truth(out, clip_name, truth)
         settings = scene.render.image_settings
         if frames is not None:
             settings.media_type = "IMAGE"
@@ -824,7 +880,6 @@ def render(case_path, out_dir, background="light", frames=None):
                 scene.render.filepath = str(out / "stills" / f"{clip_name}_{n}.png")
                 bpy.ops.render.render(write_still=True)
             return
-        write_truth(out, clip_name, truth)
         settings.media_type = "VIDEO"
         settings.file_format = "FFMPEG"
         ffmpeg = scene.render.ffmpeg
@@ -842,10 +897,7 @@ def render(case_path, out_dir, background="light", frames=None):
             bpy.app.handlers.frame_change_pre.remove(show)
         os.replace(part, out / "videos" / f"{clip_name}.mp4")
     finally:
-        for obj in [o for o, _ in gear.moving] + gear.fixed:
-            me = obj.data
-            bpy.data.objects.remove(obj)
-            bpy.data.meshes.remove(me)
+        gear.remove()
 
 
 def write_truth(out, clip_name, landmarks):
