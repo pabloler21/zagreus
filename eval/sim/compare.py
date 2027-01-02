@@ -325,7 +325,7 @@ def report_text(results: dict, notes: str | None) -> str:
             ["Qué", "Clips"],
             [
                 ["Comparados (sin la cámara girada)", s["clips"]],
-                ["Coinciden", s["ok"]],
+                ["Coinciden en cantidad y avisos", s["ok"]],
                 ["No coinciden", s["clips"] - s["ok"]],
                 *(
                     [f"- `{name}`: {WHY[name]}", n]
@@ -388,7 +388,7 @@ def report_text(results: dict, notes: str | None) -> str:
             ],
         ),
         "## La animación no da la etiqueta",
-        "Estos hay que corregirlos antes de creer en su video.",
+        "Ver si falla la animación o si el caso cae justo en un límite de la app.",
         _table(
             ["Clip", "Esperado", "Con las articulaciones reales"],
             [

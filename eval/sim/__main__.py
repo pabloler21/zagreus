@@ -193,9 +193,8 @@ def compare_all(only: str, fresh: bool) -> int:
         if not is_done(OUT, clip):
             missing.append(clip)
             continue
-        label = poses.translate(
-            poses.source(exercise, case)[1], exercise in poses.FRONT
-        )
+        # The label the video was made from, not today's catalog.
+        label = json.loads(_read(OUT / "cases" / f"{clip}.json"))["label"]
         truth = load_keypoints(OUT / "truth" / f"{clip}.json")
         row = compare.compare_clip(clip, label, truth, keypoints(OUT, clip, fresh))
         rows.append(row)

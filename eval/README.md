@@ -34,7 +34,7 @@ This exercises the native MediaPipe runtime on the host and the Dart rules. The 
 
 ## Simulated videos
 
-`eval/sim` films a mannequin in Blender doing the `cat_*` movements, so the right answer of every video is known. There are 224 clips: 16 exercises, 7 cases each (correct, each of the 3 faults, near the limit, a fault in some reps and a turned camera) and 2 bodies. Each is read three times: the label of the case, the engine on the mannequin's real joints and the engine on what MediaPipe sees in the video.
+`eval/sim` films a mannequin in Blender doing the `cat_*` movements, so the right answer of every video is known. There are 224 clips: 16 exercises, 7 cases each (correct, each of the 3 faults, near the limit, a fault in some reps and a turned camera) and 2 bodies. Each is read three times: the label of the case, the engine on the mannequin's real joints and the engine on what MediaPipe sees in the video. A clip agrees when the count and the flags are the label's; the angles may still differ, and the report lists them. The bones are posed to reproduce the label, so the second reading checks the animation, not the rules. In side views the far joints are written with visibility 0.8, so the engine reads the near side.
 
 It tests whether the pose model and the rules find a known movement in a real video file. It is not validation with people: one mannequin, drawn angles, plain clothes and a clean scene say nothing about other bodies, rooms, cameras or how people move. It does not set or confirm any limit.
 
@@ -54,7 +54,7 @@ uv run python -m eval.sim compare   # MediaPipe and the engine
 uv run python -m eval.sim report
 ```
 
-`--only TEXT` limits a command to the clips whose name contains the text. Videos and intermediate files go to `out/sim/`, which is ignored; the summary is `eval/sim/results.json`.
+`--only TEXT` limits a command to the clips whose name contains the text. The detected points are kept while the video does not change; after changing the pose model use `compare --fresh`. Videos and intermediate files go to `out/sim/`, which is ignored; the summary is `eval/sim/results.json`.
 
 ## Independent evaluation
 
