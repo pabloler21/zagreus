@@ -13,8 +13,12 @@ from analysis.config import EXERCISES
 from tests.catalog_cases import FAULTS, FRONT, card, generate, sometimes, to_segment
 
 FIXED_HAND = ("bench_side", "incline_press", "push_up", "pull_up")
-BAR_IN_FRONT = ("shoulder_press_front", "pull_up", "pulldown")
-HAND_DEPTH = 0.16  # metres in front of the shoulders, so a bar misses the head
+# Seen from the front: a bar would cross the head and dumbbells sink in the thighs.
+HANDS_IN_FRONT = ("shoulder_press_front", "pull_up", "pulldown", "lateral_raise")
+HAND_DEPTH = 0.16  # metres in front of the shoulders
+# The push-up is drawn with the ankle at wrist level; a body rests on its toes.
+ANKLE_OVER_WRIST = 0.09  # metres
+BAR_OFF_HIPS = 0.14  # metres from the hip centre to the hip thrust's wrists
 
 # What must not slide; "ankle" for the rest.
 ANCHORS = {
@@ -196,8 +200,8 @@ def crunch_legs(bones, points, first, scale, rig):
     bones["torso", 0] = (bones["torso", 0][0] * turn, 0)
 
 
-def push_up_line(bones, points, scale, rig):
-    """Turn shoulder-hip-knee-ankle so the ankle keeps its height over the wrist."""
+def push_up_line(bones, rig):
+    """Turn shoulder-hip-knee-ankle so the ankle ends just over the wrist."""
     body = (
         -rig["torso"] * bones["torso", 0][0]
         + rig["thigh"] * bones["thigh", 0][0]
@@ -205,13 +209,23 @@ def push_up_line(bones, points, scale, rig):
     )
     upper, fore = bones["upper_arm", 0][0], bones["forearm", 0][0]
     wrist = rig["upper_arm"] * upper + rig["forearm"] * fore
-    height = wrist.imag + (points[27] - points[15]).imag * scale
+    height = wrist.imag - ANKLE_OVER_WRIST  # below the shoulder
     turned = complex(
         math.copysign(math.sqrt(abs(body) ** 2 - height**2), body.real), height
     )
     turn = unit(turned / body)
     for key in [("torso", 0)] + [(b, s) for b in ("thigh", "shank") for s in (0, 1)]:
         bones[key] = (bones[key][0] * turn, 0)
+
+
+def hold_the_bar_on_the_hips(bones, rig):
+    """Straight arms to just in front of the hip crease. The card does not read
+    them, and the drawn ones leave the bar in the air or through the hips."""
+    torso = bones["torso", 0][0]
+    front = torso * 1j  # the way the body faces
+    arm = (unit(BAR_OFF_HIPS * front - rig["torso"] * torso), 0)
+    for side in (0, 1):
+        bones["upper_arm", side] = bones["forearm", side] = arm
 
 
 def turn_arms_with_the_side(bones, points, rig):
@@ -248,15 +262,17 @@ def frame_bones(exercise, points, first, scale, rig):
     if exercise in FIXED_HAND:
         fix_hands(bones, points, rig)
     if exercise == "push_up":
-        push_up_line(bones, points, scale, rig)
+        push_up_line(bones, rig)
     elif exercise == "deadlift":
         unlock_knees(bones)
         deadlift_arm(bones, points, rig)
     elif exercise == "crunch":
         crunch_legs(bones, points, first, scale, rig)
+    elif exercise == "hip_thrust":
+        hold_the_bar_on_the_hips(bones, rig)
     elif exercise == "lateral_raise":
         turn_arms_with_the_side(bones, points, rig)
-    if exercise in BAR_IN_FRONT:
+    if exercise in HANDS_IN_FRONT:
         depth = HAND_DEPTH / (rig["upper_arm"] + rig["forearm"])
         for bone in ("upper_arm", "forearm"):
             for side in (0, 1):

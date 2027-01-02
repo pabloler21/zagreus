@@ -7,16 +7,18 @@ from analysis.config import EXERCISES
 from eval.sim import poses
 from tests.catalog_cases import FRONT, card
 
-RIG = {
-    "torso": 0.50,
-    "upper_arm": 0.28,
-    "forearm": 0.25,
-    "thigh": 0.42,
-    "shank": 0.42,
-    "shoulder_width": 0.34,
-    "hip_width": 0.2,
-}
-LONG_ARMS = RIG | {"upper_arm": 0.28 * 1.15, "forearm": 0.25 * 1.15}
+
+def rig(*metres):
+    keys = ("torso", "upper_arm", "forearm", "thigh", "shank")
+    return dict(zip((*keys, "shoulder_width", "hip_width"), metres, strict=True))
+
+
+# The two mannequins, and one with longer arms.
+RIG = rig(0.451, 0.234, 0.212, 0.376, 0.381, 0.309, 0.190)
+MALE = rig(0.475, 0.262, 0.274, 0.440, 0.446, 0.380, 0.222)
+LONG_ARMS = RIG | {k: RIG[k] * 1.15 for k in ("upper_arm", "forearm")}
+RIGS = [RIG, MALE, LONG_ARMS]
+RIG_IDS = ["f", "m", "long_arms"]
 ALL = [(e, c) for e in EXERCISES for c in poses.cases(e)]
 FIXED_HAND = ("bench_side", "incline_press", "push_up", "pull_up")
 JOINT = {"ankle": 27, "front_ankle": 27, "shoulder": 11, "wrist": 15, "hip": 23}
@@ -85,6 +87,8 @@ def check_angles(exercise, case, rig):
         del joints["hip"]  # legs are not read from the front
     if exercise in (*FIXED_HAND, "deadlift", "shoulder_press_front", "pulldown"):
         del joints["armpit"]
+    if exercise == "hip_thrust":
+        del joints["elbow"], joints["armpit"]  # the arms hold the bar on the hips
     if exercise == "pulldown":
         del joints["knee"]  # it sits
     for n, (points, frame) in enumerate(zip(drawn, frames, strict=True)):
@@ -107,13 +111,13 @@ def check_angles(exercise, case, rig):
                 assert turned < 0.1, (exercise, case, n, "hand")
 
 
-@pytest.mark.parametrize("rig", [RIG, LONG_ARMS], ids=["usual", "long_arms"])
+@pytest.mark.parametrize("rig", RIGS, ids=RIG_IDS)
 def test_directions_keep_every_joint_angle(rig):
     for exercise, case in ALL:
         check_angles(exercise, case, rig)
 
 
-@pytest.mark.parametrize("rig", [RIG, LONG_ARMS], ids=["usual", "long_arms"])
+@pytest.mark.parametrize("rig", RIGS, ids=RIG_IDS)
 def test_anchor_does_not_slide(rig):
     for exercise, case in ALL:
         data = poses.bone_case(exercise, case, "f", rig)
@@ -217,20 +221,31 @@ def test_crunch_hip_lifts_by_torsos_over_a_still_ankle():  # R3
         assert abs(want - got) < 0.002
 
 
-def test_push_up_feet_keep_their_height_over_the_hands():  # R4
-    for case in ("correct", "hip_sag"):
-        drawn = poses.drawn_points("push_up", case)
-        data = poses.bone_case("push_up", case, "f", LONG_ARMS)
-        for points, frame in zip(drawn, data["frames"], strict=True):
-            real = body(frame, LONG_ARMS, "push_up", 0)
-            torso = abs(points[11] - points[23])
-            want = (points[15] - points[27]).imag / torso
-            got = (real[15] - real[27]).imag / LONG_ARMS["torso"]
-            assert abs(want - got) < 0.002
+def test_push_up_rests_on_its_toes():  # R4
+    for rig_ in RIGS:
+        for case in ("correct", "hip_sag"):
+            for frame in poses.bone_case("push_up", case, "f", rig_)["frames"]:
+                real = body(frame, rig_, "push_up", 0)
+                assert abs((real[15] - real[27]).imag - 0.09) < 1e-6
 
 
-@pytest.mark.parametrize("exercise", ["shoulder_press_front", "pull_up", "pulldown"])
-def test_bar_passes_in_front_of_the_head(exercise):  # R5
+@pytest.mark.parametrize("rig", RIGS, ids=RIG_IDS)
+def test_hip_thrust_hands_hold_the_bar_in_front_of_the_hips(rig):
+    for case in poses.cases("hip_thrust"):
+        for frame in poses.bone_case("hip_thrust", case, "f", rig)["frames"]:
+            torso = plane(frame["bones"]["torso"], False)
+            for side in (0, 1):
+                wrist = body(frame, rig, "hip_thrust", side)[15]
+                along = (wrist / torso).real
+                front = (wrist / torso).imag  # clockwise of the torso
+                assert front >= 0.1, (case, side, front)
+                assert abs(along) < 0.1, (case, side, along)
+
+
+@pytest.mark.parametrize(
+    "exercise", ["shoulder_press_front", "pull_up", "pulldown", "lateral_raise"]
+)
+def test_hands_stay_in_front_of_the_body(exercise):  # R5
     for frame in poses.bone_case(exercise, "correct", "f", LONG_ARMS)["frames"]:
         for side in "lr":
             depth = sum(
