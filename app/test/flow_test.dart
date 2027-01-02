@@ -225,7 +225,7 @@ void main() {
     await home(t);
     await unsure(t);
     await record(t);
-    expect(find.text('Serie sin identificar'), findsOneWidget);
+    expect(find.text('No pudimos medir la serie'), findsOneWidget);
     expect(find.text('Elegir ejercicio del catálogo'), findsNothing);
     await tap(t, 'Cambiar ejercicio');
     expect(atList, findsOneWidget);

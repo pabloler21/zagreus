@@ -114,7 +114,7 @@ class _ResultState extends State<Result> {
           if (report.exercise == null) ...[
             Semantics(
               header: true,
-              child: const Text('Serie sin identificar', style: headline),
+              child: const Text('No pudimos medir la serie', style: headline),
             ),
             const SizedBox(height: 12),
             Text(
