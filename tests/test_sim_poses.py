@@ -242,6 +242,22 @@ def test_hip_thrust_hands_hold_the_bar_in_front_of_the_hips(rig):
                 assert abs(along) < 0.1, (case, side, along)
 
 
+@pytest.mark.parametrize("rig", RIGS, ids=RIG_IDS)
+def test_hip_thrust_shoulders_stay_on_the_bench(rig):
+    low, high = card("hip_thrust").recognition["trunk_deg"]
+    heights, upright = [], 0
+    for case in poses.cases("hip_thrust"):
+        for frame in poses.bone_case("hip_thrust", case, "f", rig)["frames"]:
+            real = body(frame, rig, "hip_thrust", 0)
+            heights.append((real[27] - real[11]).imag)  # shoulder over ankle
+            trunk = abs(math.degrees(cmath.phase(real[11] / -1j)))
+            assert low + 5 < trunk < high - 5, (case, trunk)
+            shank = plane(frame["bones"]["shank_r"], False)
+            upright += case == "correct" and abs(shank - 1j) < 1e-6
+    assert max(heights) - min(heights) < 0.001
+    assert upright  # the drawing's top, shank vertical, is the height kept
+
+
 @pytest.mark.parametrize(
     "exercise", ["shoulder_press_front", "pull_up", "pulldown", "lateral_raise"]
 )

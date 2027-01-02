@@ -200,22 +200,43 @@ def crunch_legs(bones, points, first, scale, rig):
     bones["torso", 0] = (bones["torso", 0][0] * turn, 0)
 
 
-def push_up_line(bones, rig):
-    """Turn shoulder-hip-knee-ankle so the ankle ends just over the wrist."""
-    body = (
-        -rig["torso"] * bones["torso", 0][0]
-        + rig["thigh"] * bones["thigh", 0][0]
-        + rig["shank"] * bones["shank", 0][0]
+def ankle_to_shoulder(bones, rig):
+    return (
+        rig["torso"] * bones["torso", 0][0]
+        - rig["thigh"] * bones["thigh", 0][0]
+        - rig["shank"] * bones["shank", 0][0]
     )
+
+
+def turn_the_line(bones, line, height):
+    """Turn shank, thigh and torso as one piece until `line`, one of its ends
+    seen from the other, drops `height` (negative: rises)."""
+    across = abs(line) ** 2 - height**2
+    if across < 0:
+        raise ValueError("the body is too short to reach that height")
+    turn = unit(complex(math.copysign(math.sqrt(across), line.real), height) / line)
+    for key in [("torso", 0)] + [(b, s) for b in ("thigh", "shank") for s in (0, 1)]:
+        bones[key] = (bones[key][0] * turn, 0)
+
+
+def push_up_line(bones, rig):
+    """The ankle ends just over the wrist."""
     upper, fore = bones["upper_arm", 0][0], bones["forearm", 0][0]
     wrist = rig["upper_arm"] * upper + rig["forearm"] * fore
     height = wrist.imag - ANKLE_OVER_WRIST  # below the shoulder
-    turned = complex(
-        math.copysign(math.sqrt(abs(body) ** 2 - height**2), body.real), height
-    )
-    turn = unit(turned / body)
-    for key in [("torso", 0)] + [(b, s) for b in ("thigh", "shank") for s in (0, 1)]:
-        bones[key] = (bones[key][0] * turn, 0)
+    turn_the_line(bones, -ankle_to_shoulder(bones, rig), height)
+
+
+def hip_thrust_line(bones, rig):
+    """The shoulders stay on the bench: as high over the ankle as at the top of
+    the correct set. Drawn with the shank always upright, they would ride it."""
+
+    def hip_angle(p):
+        return abs(cmath.phase((p[25] - p[23]) / (p[11] - p[23])))
+
+    top = max(drawn_points("hip_thrust", "correct"), key=hip_angle)
+    height = -ankle_to_shoulder(drawn_bones("hip_thrust", top), rig).imag
+    turn_the_line(bones, ankle_to_shoulder(bones, rig), -height)
 
 
 def hold_the_bar_on_the_hips(bones, rig):
@@ -269,6 +290,7 @@ def frame_bones(exercise, points, first, scale, rig):
     elif exercise == "crunch":
         crunch_legs(bones, points, first, scale, rig)
     elif exercise == "hip_thrust":
+        hip_thrust_line(bones, rig)
         hold_the_bar_on_the_hips(bones, rig)
     elif exercise == "lateral_raise":
         turn_arms_with_the_side(bones, points, rig)
