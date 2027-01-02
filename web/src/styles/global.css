@@ -339,50 +339,152 @@ button:disabled {
   gap: var(--space-3);
 }
 
-/* Exercise list: native radios, one column, grouped by muscle. */
+/* Until there is something to read beside it, the video has the whole width and
+   the first screen to itself. It keeps its size from the preview to the recording. */
+.work:has(#panel-other[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+
+  .rail {
+    display: none;
+  }
+  .stage {
+    position: static;
+    grid-template-rows: minmax(320px, 1fr);
+    align-content: stretch;
+    min-height: calc(100dvh - 65px);
+  }
+  .frame {
+    aspect-ratio: auto;
+    max-height: none;
+  }
+}
+.chosen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-height: 84px;
+}
+.chosen > div {
+  display: grid;
+  gap: var(--space-1);
+}
+.chosen.is-open:has(#open-list:not([hidden])) {
+  cursor: pointer;
+}
+.chosen.is-open:hover .ic-btn {
+  border-color: var(--ink);
+  background: var(--surface-raised);
+}
+.chosen .ic-btn {
+  flex: none;
+}
+
+/* Exercise list: native radios in cards, below the video. */
+.list {
+  grid-column: 1 / -1;
+  min-width: 0;
+  min-height: 100dvh;
+  padding: 0 var(--space-5) var(--space-5);
+  outline: none;
+}
+.list__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+.list__bar .ic-btn {
+  flex: none;
+  min-height: 44px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.filter {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: var(--text-small);
+  cursor: pointer;
+}
+.filter span {
+  margin-left: var(--space-2);
+  color: var(--ink-muted);
+  font: var(--text-data);
+}
+.filter:hover {
+  background: var(--surface-raised);
+}
+.filter[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.filter[aria-pressed="true"] span {
+  color: inherit;
+}
 .exercises {
   display: grid;
-  gap: var(--space-4);
-  max-height: calc(100dvh - 210px);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-3);
   margin: 0;
-  padding: 2px var(--space-3) var(--space-3) 2px;
+  padding: var(--space-5) 0 0;
   border: 0;
-  overflow-y: auto;
 }
 .exercises > div {
+  position: relative;
   display: grid;
-}
-.exercises h3 {
-  padding-bottom: var(--space-1);
-  color: var(--ink-muted);
-  font: var(--text-small);
 }
 .exercises label {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border-top: 1px solid var(--line);
+  min-height: 80px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
-.exercises label span:last-child {
-  margin-left: auto;
+.exercises div:has(.see) label {
+  padding-right: 64px;
+}
+.exercises label span {
+  display: grid;
+  font: var(--text-body-strong);
+}
+.exercises small {
   color: var(--ink-muted);
   font: var(--text-small);
-  text-align: right;
 }
 .exercises label:hover {
+  border-color: var(--line-strong);
   background: var(--surface);
 }
 .exercises label:has(:checked) {
+  border-color: var(--ink);
   background: var(--surface-raised);
+  outline: 1px solid var(--ink);
+  outline-offset: -2px;
 }
 .exercises label:has(:focus-visible) {
   outline: 2px solid var(--signal);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 .exercises input {
+  flex: none;
   appearance: none;
   width: 14px;
   height: 14px;
@@ -390,9 +492,92 @@ button:disabled {
   border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-full);
   outline: none;
+  pointer-events: none; /* the card takes the click */
 }
 .exercises input:checked {
   border: 4px solid var(--ink);
+}
+/* 32 px to see, 46 px to press. */
+.see {
+  position: absolute;
+  top: calc(50% - 16px);
+  right: var(--space-4);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--ground);
+  color: var(--ink);
+  cursor: pointer;
+}
+.see::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.see svg {
+  width: 14px;
+  height: 14px;
+}
+.see:hover {
+  border-color: var(--ink);
+  background: var(--surface-raised);
+}
+
+/* ---- How an exercise moves ---- */
+.preview {
+  width: min(880px, calc(100vw - 48px));
+  padding: 0;
+}
+.preview__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.preview figure {
+  display: grid;
+  grid-template-rows: min(340px, 45dvh) auto;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-6) var(--space-5) var(--space-4);
+  background: var(--ground);
+}
+.preview figure:is([hidden]) + .preview__text {
+  grid-column: 1 / -1;
+}
+.preview figure svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.preview .is-rest {
+  stroke: var(--rep-neutral);
+}
+.preview figcaption {
+  grid-row: 2;
+  color: var(--ink-muted);
+  font: var(--text-data);
+  text-align: center;
+}
+.preview__text {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5) var(--space-5);
+}
+.preview h2 {
+  padding-right: var(--space-7);
+}
+#preview-close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
 }
 
 /* Progress */
@@ -745,12 +930,10 @@ dialog::backdrop {
     border-left: 0;
     border-top: 1px solid var(--line);
   }
-  .exercises {
-    max-height: 320px;
-  }
   .bar,
   .stage,
-  .rail {
+  .rail,
+  .list {
     padding-inline: var(--space-4);
   }
   .stage {
@@ -760,7 +943,19 @@ dialog::backdrop {
     font-size: 140px;
   }
 }
+@media (max-width: 560px) {
+  .preview__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview figure {
+    grid-template-rows: min(220px, 35dvh) auto;
+  }
+}
 @media (max-width: 640px) {
+  .chosen {
+    flex-direction: column;
+    align-items: stretch;
+  }
   .bar__quota {
     display: none;
   }
