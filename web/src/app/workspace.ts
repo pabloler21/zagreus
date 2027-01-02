@@ -17,6 +17,7 @@ import { VideoError } from "../lib/frames";
 import type { Analysis, Exercise, Points, Session } from "../lib/types";
 import { $, busy, button, el, icon, messageOf, notice } from "./dom";
 import { Player } from "./player";
+import { preview } from "./preview";
 import { rankBlock } from "./rank";
 import { repStrip, reportView } from "./report";
 import {
@@ -75,22 +76,10 @@ function show(next: View): void {
   $("file-controls").hidden = !is("file");
   $("film-again").hidden = !set?.filmed;
   $<HTMLButtonElement>("analyze").disabled = false;
-  $("guide").hidden = !is("setup", "live", "file");
-  // While filming or measuring, the exercise stays as it was chosen.
-  const choosing = is("setup", "live", "file");
-  $("panel-exercise").hidden = !choosing;
-  other.hidden = choosing;
+  other.hidden = !is("working", "done");
+  $("list").hidden = true;
+  paintChosen();
   if (is("setup", "file", "working")) player.close();
-  if (is("countdown", "recording")) {
-    rail(
-      el(
-        "h2",
-        { className: "heading" },
-        chosenExercise()?.name ?? "Ejercicio sin elegir",
-      ),
-      el("p", { className: "muted" }, guideText()),
-    );
-  }
 }
 
 /** Back to the first screen, without what was on it. */
@@ -108,59 +97,146 @@ function rail(...nodes: Node[]): void {
 function railAndFocus(...nodes: (Node | false)[]): void {
   rail(...nodes.filter((n) => n !== false));
   other.hidden = false;
-  $("panel-exercise").hidden = true;
+  paintChosen();
   other.focus({ preventScroll: true });
 }
 
 const chosenExercise = () => exercises.find((e) => e.id === chosen);
 
-const guideText = () =>
-  chosenExercise()?.guide ??
-  "Dejá la cámara fija y que se vea el cuerpo entero, de la cabeza a los pies.";
-
-function paintGuide(): void {
-  const e = chosenExercise();
-  $("guide").replaceChildren(
-    ...(e ? [el("strong", {}, `${e.view}. `)] : []),
-    guideText(),
-  );
-}
-
 // ---- exercises ----
 
+const ALL = "Todos";
+let filter = ALL;
+
+// While filming or measuring, the exercise stays as it was chosen.
+const choosing = () => other.hidden && ["setup", "live", "file"].includes(view);
+
+/** What was chosen and where the camera goes, below the video. */
+function paintChosen(): void {
+  const e = chosenExercise();
+  const open = choosing();
+  $("chosen").hidden = !other.hidden;
+  $("chosen").classList.toggle("is-open", open);
+  $("chosen-name").textContent =
+    e?.name ?? (open ? "Elegí el ejercicio" : "Ejercicio sin elegir");
+  $("guide").replaceChildren(
+    ...(e
+      ? [el("strong", {}, `${e.view}. `), e.guide]
+      : view === "setup" || view === "file"
+        ? ["O lo reconocemos en el video."]
+        : [
+            "Dejá la cámara fija y que se vea el cuerpo entero, de la cabeza a los pies.",
+          ]),
+  );
+  $("open-list").hidden = !open || !$("list").hidden;
+  $("open-list-text").textContent = e
+    ? "Cambiar"
+    : `Ver los ${exercises.length}`;
+  $("open-list").ariaLabel = e
+    ? "Cambiar el ejercicio"
+    : `Ver los ${exercises.length} ejercicios`;
+}
+
+function openList(): void {
+  if (!choosing() || !$("list").hidden) return;
+  filter = ALL;
+  paintExercises();
+  $("list").hidden = false;
+  paintChosen();
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("list").scrollIntoView({ behavior: still ? "auto" : "smooth" });
+  $("list").focus({ preventScroll: true });
+}
+
+function closeList(): void {
+  $("list").hidden = true;
+  paintChosen();
+  scrollTo(0, 0);
+  $("open-list").focus({ preventScroll: true });
+}
+
+function setExercise(id: string): void {
+  chosen = id || null;
+  paintChosen();
+}
+
+function pick(id: string): void {
+  setExercise(id);
+  closeList();
+}
+
 function paintExercises(): void {
+  const groups = [ALL, ...new Set(exercises.map((e) => e.group))];
+  const inGroup = (group: string) =>
+    exercises.filter((e) => group === ALL || e.group === group);
+  $("filters").replaceChildren(
+    ...groups.map((group) => {
+      const chip = el(
+        "button",
+        {
+          type: "button",
+          className: "filter",
+          onclick: () => {
+            filter = group;
+            for (const other of $("filters").children)
+              other.ariaPressed = String(other === chip);
+            paintOptions();
+          },
+        },
+        group,
+        el("span", {}, String(inGroup(group).length)),
+      );
+      chip.ariaPressed = String(group === filter);
+      return chip;
+    }),
+  );
+
   const option = (id: string, name: string, view: string) =>
     el(
       "label",
-      {},
+      {
+        // A click chooses and closes. The arrow keys only move the choice.
+        onclick: (event) => {
+          if (event.target instanceof HTMLInputElement) return;
+          event.preventDefault();
+          pick(id);
+        },
+      },
       el("input", {
         type: "radio",
         name: "exercise",
         value: id,
         checked: (chosen ?? "") === id,
-        onchange: () => {
-          chosen = id || null;
-          paintGuide();
+        onchange: () => setExercise(id),
+        onkeydown: (event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault(); // or it presses the button that gets the focus
+          pick(id);
         },
       }),
-      el("span", {}, name),
-      el("span", {}, view),
+      el("span", {}, name, view && el("small", {}, view)),
     );
-  const groups = new Map<string, Exercise[]>();
-  for (const e of exercises)
-    groups.set(e.group, [...(groups.get(e.group) ?? []), e]);
-  $("exercises").replaceChildren(
-    el("div", {}, option("", "Reconocerlo en el video", "")),
-    ...[...groups].map(([group, list]) =>
-      el(
-        "div",
-        {},
-        el("h3", {}, group),
-        ...list.map((e) => option(e.id, e.name, e.view)),
-      ),
-    ),
-  );
-  paintGuide();
+  const card = (e: Exercise) => {
+    const play = el(
+      "button",
+      {
+        type: "button",
+        className: "see",
+        ariaLabel: `Ver el movimiento: ${e.name}`,
+        onclick: () => void preview(e, () => pick(e.id)),
+      },
+      icon("play"),
+    );
+    return el("div", {}, option(e.id, e.name, e.view), play);
+  };
+  const paintOptions = () =>
+    $("exercises").replaceChildren(
+      ...(filter === ALL
+        ? [el("div", {}, option("", "Reconocerlo en el video", ""))]
+        : []),
+      ...inGroup(filter).map(card),
+    );
+  paintOptions();
 }
 
 // ---- quota ----
@@ -653,6 +729,8 @@ function showFailure(error: unknown): void {
 
 // ---- start ----
 
+$("chosen").onclick = openList;
+$("close-list").onclick = closeList;
 $("use-camera").onclick = () =>
   void busy($<HTMLButtonElement>("use-camera"), () => startCamera());
 $("cameras").onchange = (e) =>
@@ -761,7 +839,6 @@ function bootFromCache(): boolean {
   if (!known?.terms_accepted || !catalog) return false;
   session = known;
   exercises = JSON.parse(catalog);
-  paintExercises();
   enter();
   return true;
 }
@@ -784,7 +861,6 @@ async function boot(first?: Promise<Session>): Promise<void> {
   }
   if (session.user) signIns.postMessage("in"); // Google lands here after signing in
   if (painted && session.terms_accepted) return;
-  paintExercises();
   enter();
 }
 

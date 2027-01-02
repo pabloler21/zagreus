@@ -128,22 +128,46 @@ import RankTemplates from "../components/RankTemplates.astro";
           </button>
         </div>
       </div>
-      <p class="guide" id="guide" aria-live="polite"></p>
+      <div class="chosen" id="chosen">
+        <div>
+          <h2 class="heading" id="chosen-name"></h2>
+          <p class="guide" id="guide"></p>
+        </div>
+        <button class="ic-btn ic-btn--secondary" id="open-list">
+          <span id="open-list-text"></span>
+          <Icon name="chevron-down" />
+        </button>
+      </div>
     </section>
 
-    <aside class="rail" aria-label="Ejercicio y resultado">
-      <div class="panel" id="panel-exercise">
-        <h2 class="heading" id="exercise-title">
-          Ejercicio
-        </h2>
-        <fieldset
-          class="exercises"
-          id="exercises"
-          aria-labelledby="exercise-title"
-        ></fieldset>
-      </div>
+    <aside class="rail" aria-label="Resultado">
       <div class="panel" id="panel-other" tabindex="-1" hidden></div>
     </aside>
+
+    <section
+      class="list"
+      id="list"
+      tabindex="-1"
+      aria-label="Ejercicios"
+      hidden
+    >
+      <div class="list__bar">
+        <div
+          class="filters"
+          id="filters"
+          role="group"
+          aria-label="Filtrar por músculo"
+        ></div>
+        <button class="ic-btn ic-btn--secondary" id="close-list">
+          Cerrar
+        </button>
+      </div>
+      <fieldset
+        class="exercises"
+        id="exercises"
+        aria-label="Ejercicio"
+      ></fieldset>
+    </section>
   </main>
 
   <main class="page page--narrow" id="offline" hidden>
@@ -155,6 +179,32 @@ import RankTemplates from "../components/RankTemplates.astro";
       </button>
     </div>
   </main>
+
+  <dialog id="preview" class="preview" aria-labelledby="preview-title">
+    <div class="preview__columns">
+      <figure id="preview-figure">
+        <svg aria-hidden="true">
+          <path class="is-rest"></path>
+          <path class="is-body"></path>
+        </svg>
+        <figcaption>Ejemplo del movimiento</figcaption>
+      </figure>
+      <div class="preview__text">
+        <h2 class="heading" id="preview-title"></h2>
+        <p class="guide" id="preview-guide"></p>
+        <button class="ic-btn ic-btn--primary" id="preview-choose" autofocus>
+          Elegir
+        </button>
+      </div>
+    </div>
+    <button
+      class="icon-btn icon-btn--quiet"
+      id="preview-close"
+      aria-label="Cerrar"
+    >
+      <Icon name="x" />
+    </button>
+  </dialog>
 
   <dialog id="rank-up" aria-labelledby="rank-up-title">
     <form method="dialog" class="rank-up">
@@ -169,6 +219,9 @@ import RankTemplates from "../components/RankTemplates.astro";
     </form>
   </dialog>
 
+  <template id="icon-play">
+    <Icon name="player-play" />
+  </template>
   <template id="icon-alert">
     <Icon name="alert-triangle" />
   </template>
