@@ -7,6 +7,9 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Recordings outlive the app if the system kills it; the camera plugin recreates this folder.
+    try? FileManager.default.removeItem(
+      at: FileManager.default.temporaryDirectory.appendingPathComponent("camera"))
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
