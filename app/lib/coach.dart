@@ -35,7 +35,8 @@ Json coachRequest(
   return {
     'exercise': report.exercise,
     'goal': goal?.name,
-    'phases': report.phases,
+    // The model copies them as written, in the middle of a sentence.
+    'phases': report.phases.map((k, v) => MapEntry(k, v.toLowerCase())),
     'faults': _named(report, coaching, patterns),
     'reps': [for (final r in coaching.reps) r.toJson()],
     'patterns': [

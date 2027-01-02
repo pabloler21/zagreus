@@ -226,8 +226,8 @@ void main() {
       'incomplete_extension': 'La extensión se acortó',
     });
     expect(demo('pulldown')['phases'], {
-      'lifting': 'Tirón',
-      'lowering': 'Vuelta',
+      'lifting': 'tirón',
+      'lowering': 'vuelta',
     });
 
     // The side gap is pull_up's third fault, here even and never flagged.
@@ -528,7 +528,13 @@ void main() {
     );
     final body = coachBody('a/b', 'prompt', schema, {'exercise': 'curl_side'});
     expect(body['model'], 'a/b');
-    expect(body['max_tokens'], 900);
+    expect(body['max_tokens'], 3000);
+    expect(body['reasoning'], {'effort': 'low'});
+    // For a model that does not reason.
+    expect(
+      coachBody('a/b', 'prompt', schema, {}, reasoning: false),
+      isNot(contains('reasoning')),
+    );
     expect(body['provider'], {
       'data_collection': 'deny',
       'require_parameters': true,
