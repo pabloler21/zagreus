@@ -23,8 +23,15 @@ from tests.test_coaching_golden import close
 # The demo is a file check: the four original ones live in coaching_cases.
 KINDS = {"correct", "hidden", "view", "mirrored", "vertical"}
 FAULT_KINDS = {"always", "grows", "some", "limit"}
-# No usable open clip was found: these still wait for a real recording.
-NO_CLIP = {"bench_side", "incline_press", "hip_thrust"}
+# No open clip of a real person: these still wait for a real recording.
+NO_CLIP = {
+    "bench_side",
+    "incline_press",
+    "hip_thrust",
+    "curl_side",
+    "lateral_raise",
+    "leg_raise",
+}
 
 
 @pytest.mark.parametrize("name", specs())

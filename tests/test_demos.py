@@ -17,5 +17,5 @@ def test_box_keeps_the_body_inside_the_picture():
 
 def test_only_public_domain_clips():
     assert "squat_side" in sources()
-    # A licence with attribution, and a clip made with AI.
-    assert not {"row", "curl_side"} & set(sources())
+    # A licence with attribution.
+    assert "row" not in sources()

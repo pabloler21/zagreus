@@ -93,22 +93,6 @@
     ],
     "note": "DVIDS video 639931 'Barbell Standing Press' (https://www.dvidshub.net/video/639931), video by Capt. Matthew Holfinger, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Front view panel of a two-camera video; bar leaves the panel at lockout. No cut in interval."
   },
-  "lateral_raise": {
-    "url": "https://raw.githubusercontent.com/namnq/workout-free-videos/40ec65fc6587397f1b026e14319780ff7424eb58/media/video/two-arm-cable-lateral-raise.mp4",
-    "sha256": "bbe5565fdfdc1be0b6a13156f505d6cfc74abea133d6aec0bba8964be95d983e",
-    "start_ms": 0,
-    "end_ms": 4000,
-    "reps": 1,
-    "note": "namnq/workout-free-videos 'two-arm-cable-lateral-raise', CC0 1.0, synthetic (AI generated) clip. Variant: cables. Front view. No cuts."
-  },
-  "curl_side": {
-    "url": "https://raw.githubusercontent.com/namnq/workout-free-videos/40ec65fc6587397f1b026e14319780ff7424eb58/media/video/cable-curl.mp4",
-    "sha256": "784f3bc1c6a2f1f3c95f0cc32dac382bcb29885a0d4659f22e383e6eb17d130f",
-    "start_ms": 0,
-    "end_ms": 4100,
-    "reps": 1,
-    "note": "namnq/workout-free-videos 'cable-curl', CC0 1.0, synthetic (AI generated) clip. Variant: cable. Side view turned about 30 degrees to the front. No cuts."
-  },
   "triceps_pushdown": {
     "url": "https://d34w7g4gy10iej.cloudfront.net/video/1811/DOD_106211008/DOD_106211008-1024x576-1769k.mp4",
     "sha256": "4af95210f12f2f6ef139fb800c1eb99b2f10bd79d3ca4803d6ef26f535f62891",
@@ -136,13 +120,5 @@
       282
     ],
     "note": "DVIDS video 639889 'Abdominal Crunch' (https://www.dvidshub.net/video/639889), video by Capt. Matthew Holfinger, US Marine Corps; Public Domain, see https://www.dvidshub.net/about/copyright (no DoW endorsement). Side view panel of a two-camera video. No cut in interval."
-  },
-  "leg_raise": {
-    "url": "https://raw.githubusercontent.com/namnq/workout-free-videos/40ec65fc6587397f1b026e14319780ff7424eb58/media/video/lying-floor-leg-raise.mp4",
-    "sha256": "00d60f108cf9e28b55ca1871c777d78359f6bfb070ca604ee8074a2028f36716",
-    "start_ms": 0,
-    "end_ms": 4700,
-    "reps": 1,
-    "note": "namnq/workout-free-videos 'lying-floor-leg-raise', CC0 1.0, synthetic (AI generated) clip. Lying on the floor. True side view. No cuts."
   }
 }
