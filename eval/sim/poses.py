@@ -75,6 +75,22 @@ def source(exercise, case):
     return kp, label
 
 
+def drawn_points(exercise, case):
+    """Per frame, {landmark: pixel} of what the figure draws."""
+    kp = source(exercise, case)[0]
+    # The push-up is drawn with the head to the left, which on a body whose near
+    # side is the right one means face up. Mirrored, the chest faces the floor.
+    mirror = exercise == "push_up"
+    return [
+        {
+            j: complex((1 - m.x if mirror else m.x) * kp.width, m.y * kp.height)
+            for j, m in enumerate(frame.landmarks)
+            if m.visibility
+        }
+        for frame in kp.frames
+    ]
+
+
 def unit(z):
     return z / abs(z)
 
@@ -124,6 +140,15 @@ def fix_hands(bones, points, rig):
         reach = math.sqrt(a**2 + b**2 - 2 * a * b * math.cos(elbow))
         upper, fore = two_links(reach * unit(w - s), a, b, bend_side(s, e, w))
         bones["upper_arm", side], bones["forearm", side] = (upper, 0), (fore, 0)
+
+
+def unlock_knees(bones):
+    """Hips rising before the chest are drawn with the knee bent backwards past
+    straight. Bending it the right way keeps every angle the drawing shows."""
+    thigh, shank = bones["thigh", 0][0], bones["shank", 0][0]
+    if cmath.phase(shank / thigh) < 0:
+        for side in (0, 1):
+            bones["shank", side] = (thigh**2 / shank, 0)
 
 
 def deadlift_arm(bones, points, rig):
@@ -225,6 +250,7 @@ def frame_bones(exercise, points, first, scale, rig):
     if exercise == "push_up":
         push_up_line(bones, points, scale, rig)
     elif exercise == "deadlift":
+        unlock_knees(bones)
         deadlift_arm(bones, points, rig)
     elif exercise == "crunch":
         crunch_legs(bones, points, first, scale, rig)
@@ -252,16 +278,9 @@ def translate(label, front):
 
 
 def bone_case(exercise, case, sex, rig):
-    kp, label = source(exercise, case)
+    label = source(exercise, case)[1]
     front = exercise in FRONT
-    drawn = [
-        {
-            j: complex(m.x * kp.width, m.y * kp.height)
-            for j, m in enumerate(frame.landmarks)
-            if m.visibility
-        }
-        for frame in kp.frames
-    ]
+    drawn = drawn_points(exercise, case)
     first = drawn[0]
     torso = (
         (first[11] + first[12] - first[23] - first[24]) / 2

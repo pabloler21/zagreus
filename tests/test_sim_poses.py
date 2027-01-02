@@ -36,17 +36,6 @@ def test_224_unique_clips():
     )
 
 
-def pixels(kp):
-    return [
-        {
-            j: complex(m.x * kp.width, m.y * kp.height)
-            for j, m in enumerate(f.landmarks)
-            if m.visibility
-        }
-        for f in kp.frames
-    ]
-
-
 def plane(vector, front):
     """A Blender vector back on the image: x to the right, y downwards."""
     x, y, z = vector
@@ -83,7 +72,7 @@ def angle(a, b, c):
 
 
 def check_angles(exercise, case, rig):
-    drawn = pixels(poses.source(exercise, case)[0])
+    drawn = poses.drawn_points(exercise, case)
     frames = poses.bone_case(exercise, case, "f", rig)["frames"]
     assert len(frames) == len(drawn)
     joints = {
@@ -129,7 +118,7 @@ def test_anchor_does_not_slide(rig):
     for exercise, case in ALL:
         data = poses.bone_case(exercise, case, "f", rig)
         front = exercise in FRONT
-        drawn = pixels(poses.source(exercise, case)[0])
+        drawn = poses.drawn_points(exercise, case)
         scale = rig["torso"] / abs(drawn[0][11] - drawn[0][23])
         if front:
             ends = [(p[11] + p[12] - p[23] - p[24]) / 2 for p in drawn[:1]]
@@ -178,6 +167,28 @@ def test_side_zero_is_the_near_body_side():
     )
 
 
+def test_knees_and_elbows_bend_the_way_a_body_does():
+    """Seen from the right, whatever the body is doing: facing is the torso
+    turned clockwise, the shank folds back and the forearm folds forwards."""
+    for exercise, case in ALL:
+        if exercise in FRONT:
+            continue
+        for n, frame in enumerate(poses.bone_case(exercise, case, "f", RIG)["frames"]):
+            for s in "rl":
+                b = {k: plane(v, False) for k, v in frame["bones"].items()}
+                knee = math.degrees(cmath.phase(b[f"shank_{s}"] / b[f"thigh_{s}"]))
+                elbow = math.degrees(
+                    cmath.phase(b[f"forearm_{s}"] / b[f"upper_arm_{s}"])
+                )
+                assert knee > -1, (exercise, case, n, s, "knee", knee)
+                assert elbow < 1, (exercise, case, n, s, "elbow", elbow)
+
+
+def test_push_up_faces_the_floor():
+    torso = poses.bone_case("push_up", "correct", "f", RIG)["frames"][0]["bones"]
+    assert (plane(torso["torso"], False) * 1j).imag > 0  # facing, y downwards
+
+
 def test_deadlift_keeps_the_hands_as_far_from_the_leg():  # R2
     def gap(points, hip, knee, ankle, wrist, torso):
         w = points[wrist]
@@ -185,7 +196,7 @@ def test_deadlift_keeps_the_hands_as_far_from_the_leg():  # R2
         return min(poses.to_segment(w, a, b) for a, b in legs) / torso
 
     for case in ("correct", "bar_away"):
-        drawn = pixels(poses.source("deadlift", case)[0])
+        drawn = poses.drawn_points("deadlift", case)
         data = poses.bone_case("deadlift", case, "f", LONG_ARMS)
         for points, frame in zip(drawn, data["frames"], strict=True):
             real = body(frame, LONG_ARMS, "deadlift", 0)
@@ -196,7 +207,7 @@ def test_deadlift_keeps_the_hands_as_far_from_the_leg():  # R2
 
 
 def test_crunch_hip_lifts_by_torsos_over_a_still_ankle():  # R3
-    drawn = pixels(poses.source("crunch", "hip_lift")[0])
+    drawn = poses.drawn_points("crunch", "hip_lift")
     data = poses.bone_case("crunch", "hip_lift", "f", LONG_ARMS)
     torso = abs(drawn[0][11] - drawn[0][23])
     z0 = data["frames"][0]["root"][2]
@@ -208,7 +219,7 @@ def test_crunch_hip_lifts_by_torsos_over_a_still_ankle():  # R3
 
 def test_push_up_feet_keep_their_height_over_the_hands():  # R4
     for case in ("correct", "hip_sag"):
-        drawn = pixels(poses.source("push_up", case)[0])
+        drawn = poses.drawn_points("push_up", case)
         data = poses.bone_case("push_up", case, "f", LONG_ARMS)
         for points, frame in zip(drawn, data["frames"], strict=True):
             real = body(frame, LONG_ARMS, "push_up", 0)
