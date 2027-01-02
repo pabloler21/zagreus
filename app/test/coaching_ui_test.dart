@@ -412,7 +412,7 @@ void main() {
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
     // A set recorded again from its report keeps the exercise already chosen.
-    if (find.text('¿Qué ejercicio fue?').evaluate().isNotEmpty) {
+    if (find.text('Confirmar ejercicio').evaluate().isNotEmpty) {
       await tap(t, name);
     }
   }

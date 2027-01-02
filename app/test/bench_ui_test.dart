@@ -201,7 +201,7 @@ void main() {
 
   testWidgets('free capture asks before showing or saving anything', (t) async {
     await free(t);
-    expect(find.text('¿Qué ejercicio fue?'), findsOneWidget);
+    expect(find.text('¿Es este ejercicio?'), findsOneWidget);
     expect(find.text('Press de banca'), findsOneWidget);
     expect(find.textContaining('Nota experimental'), findsNothing);
     expect(find.textContaining('2 reps'), findsNothing);
@@ -258,13 +258,14 @@ void main() {
     await fromCatalog(t, 'Pecho', 'Press de banca');
     expect(find.textContaining('a la altura del banco'), findsOneWidget);
     await record(t);
-    expect(find.text('¿Qué ejercicio fue?'), findsNothing);
+    expect(find.text('Confirmar ejercicio'), findsNothing);
     expect((await history.all()).single.exercise, 'bench_side');
   });
 
   testWidgets('bench detected for another selection is a conflict', (t) async {
     await fromCatalog(t, 'Brazos', 'Curl de bíceps');
     await record(t);
+    await tap(t, 'No, fue curl de bíceps');
     expect(find.textContaining('no coincide'), findsOneWidget);
     expect(await history.all(), isEmpty);
   });

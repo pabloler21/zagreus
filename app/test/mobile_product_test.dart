@@ -145,6 +145,7 @@ void main() {
     await tap(t, 'Abrir cámara');
     await tap(t, 'Empezar a grabar');
     await tap(t, 'Terminar serie');
+    await tap(t, 'No, fue press de hombros');
     expect(find.textContaining('no coincide'), findsOneWidget);
     expect(find.textContaining('De frente. Dejá aire'), findsOneWidget);
     expect(find.text('NOTA / 10'), findsNothing);

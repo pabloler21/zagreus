@@ -159,11 +159,6 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     if (widget.analyzer case final OnDevice analyzer) analyzer.cancel();
   }
 
-  Future<void> recordAgain() async {
-    dropPoints();
-    await open();
-  }
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if ((state == AppLifecycleState.paused ||
@@ -195,7 +190,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
   }
 
   Future<void> open() async {
-    const from = {Stage.setup, Stage.error, Stage.confirm, Stage.result};
+    const from = {Stage.setup, Stage.error, Stage.result};
     if (!from.contains(stage)) return;
     final id = ++generation;
     setState(() {
@@ -286,12 +281,7 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         ..remove(chosen?.id);
       final matched = chosen != null && result.exercise == chosen.id;
       if (chosen != null && !matched && others.isEmpty) {
-        setState(() {
-          report = unscored(
-            '${result.message}\n\n${chosen.name} · ${chosen.view}. ${chosen.guide}',
-          );
-          stage = Stage.result;
-        });
+        setState(() => showUnscored(chosen, result));
         return;
       }
       // Without a match the video only suggests: ask before scoring or saving.
@@ -321,13 +311,31 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
     }
   }
 
-  static Report unscored(String text) => Report.parse({
-    'schema': 2,
-    'exercise': null,
-    'status': 'unknown',
-    'reps': [],
-    'message': text,
-  });
+  /// The report without a score for a set that stays as [chosen].
+  void showUnscored(Exercise chosen, Report result) {
+    final why = result.exercise == null
+        ? result.message
+        : 'El movimiento no coincide con ${chosen.name}.';
+    report = Report.parse({
+      'schema': 2,
+      'exercise': null,
+      'status': 'unknown',
+      'reps': [],
+      'message': '$why\n\n${chosen.name} · ${chosen.view}. ${chosen.guide}',
+    });
+    stage = Stage.result;
+  }
+
+  /// Nothing is saved, and a choice still being measured is dropped.
+  void keepChosen() {
+    if (stage != Stage.confirm) return;
+    generation++;
+    dropPoints();
+    setState(() {
+      message = '';
+      showUnscored(expected!, report!);
+    });
+  }
 
   Future<void> keep(Report result, int id) async {
     if (active(id) && result.exercise != null) {
@@ -538,30 +546,23 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
       padding: page,
       children: [
         Text(
-          chosen == null ? '¿Qué ejercicio fue?' : '¿Fue otro ejercicio?',
+          offered.length == 1
+              ? '¿Es este ejercicio?'
+              : '¿Es uno de estos ejercicios?',
           style: title,
         ),
         gap,
-        if (chosen == null)
-          const Text('El video no siempre distingue la variante ni el equipo.')
-        else ...[
+        if (chosen != null) ...[
           Text(
-            report!.exercise == null
-                ? report!.message ?? ''
-                : 'El movimiento no coincide con ${chosen.name}.',
+            'Elegiste ${chosen.name.toLowerCase()}, pero el video parece otro.',
           ),
           gap,
-          Text(
-            '${chosen.view}. ${chosen.guide}',
-            style: const TextStyle(color: muted, height: 1.4),
-          ),
         ],
         // Next to the answers, or a failed one looks like nothing happened.
         if (message.isNotEmpty) ...[
-          gap,
           Semantics(liveRegion: true, child: Text(message)),
+          gap,
         ],
-        gap,
         for (final (i, id) in offered.indexed) ...[
           if (i == 0)
             FilledButton(
@@ -578,8 +579,11 @@ class _CaptureState extends State<Capture> with WidgetsBindingObserver {
         TextButton(onPressed: other, child: const Text('Otro ejercicio')),
         if (chosen != null)
           TextButton(
-            onPressed: recordAgain,
-            child: const Text('Grabar de nuevo'),
+            onPressed: keepChosen,
+            child: Text(
+              'No, fue ${chosen.name.toLowerCase()}',
+              textAlign: TextAlign.center,
+            ),
           ),
       ],
     );
