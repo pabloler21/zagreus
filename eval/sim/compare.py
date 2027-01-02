@@ -105,8 +105,8 @@ def _unit(exercise, name):
 
 
 def agrees(exercise, expected, read) -> bool:
-    """Same status, count, flags, and every measure within its tolerance."""
-    if (expected["status"], expected["count"]) != (read["status"], read["count"]):
+    """Same status, side, count, flags, and every measure within its tolerance."""
+    if any(expected[k] != read[k] for k in ("status", "side", "count")):
         return False
     for a, b in zip(expected["reps"], read["reps"], strict=True):
         if set(a["flags"]) != set(b["flags"]):
