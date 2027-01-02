@@ -209,7 +209,12 @@ List<CoachPoint> validateCoach(Json request, Object? response) {
           'hasta': to == null ? null : formatAmount(to, unit),
         };
         String fill(String key) {
-          final String raw = row[key];
+          final String text = row[key];
+          // The measured side written out is as good as its placeholder. The
+          // other side stays banned.
+          final raw = side == null
+              ? text
+              : text.replaceAll(RegExp('\\b${formatSide(side)}\\b'), '{lado}');
           final rest = raw.replaceAll(_mark, ' ');
           if (raw.trim().isEmpty ||
               raw.length > 220 ||
