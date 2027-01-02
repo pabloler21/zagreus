@@ -55,14 +55,14 @@ GEAR = {
     "deadlift": ("barbell", "over"),
     "row": ("barbell", "over"),
     "curl_side": ("dumbbells", "under"),
-    "triceps_pushdown": ("cable", "over"),
+    "triceps_pushdown": ("two_cables", "medial"),
     "bench_side": ("barbell", "over"),
     "incline_press": ("barbell", "over"),
     "hip_thrust": ("barbell", "over"),
     "push_up": (None, "floor"),
     "crunch": (None, "medial"),
     "leg_raise": (None, "down"),
-    "shoulder_press_front": ("barbell", "front"),
+    "shoulder_press_front": ("dumbbells", "front"),
     "lateral_raise": ("dumbbells", "raise"),
     "pull_up": ("pull_bar", "front"),
     "pulldown": ("cable", "front"),
@@ -231,18 +231,36 @@ class Clip:
         ]
         self.drawn = frames
         self.bend = self.hinges(frames)
+        # A lean from the front bends the spine: pelvis, legs and feet stay.
+        self.lean = self.front and any(abs(f["torso"].x) > 1e-3 for f in frames)
+        self.rear, self.pitch = None, []
         self.repose(frames)
+        if self.exercise == "lunge":
+            self.plant_rear_foot()
         self.floor = None
 
     def repose(self, frames):
         """Pose every frame with these bone directions."""
-        self.directions = frames
+        self.directions, self.tilt = [], []
         self.turns, self.full, self.head, self.offset = [], [], [], []
         for f, bones in zip(self.case["frames"], frames):
             turns = self.pose(bones, self.bend)
             head, full = self.body.heads(turns)
             hip = (head["upperleg01.L"] + head["upperleg01.R"]) / 2
             offset = Vector(f["root"]) - hip
+            tilt = Matrix.Identity(3)
+            if self.exercise == "pull_up":
+                # The bar is fixed and level: with uneven arms the whole body
+                # turns about the hands until both are on it.
+                left, right = head["wrist.L"], head["wrist.R"]
+                across = left - right
+                tilt = Matrix.Rotation(math.atan2(across.z, across.x), 3, "Y")
+                bones = {k: tilt @ v for k, v in bones.items()}
+                turns = self.pose(bones, self.bend)
+                head, full = self.body.heads(turns)
+                offset += (left + right - head["wrist.L"] - head["wrist.R"]) / 2
+            self.tilt.append(tilt)
+            self.directions.append(bones)
             head = {k: v + offset for k, v in head.items()}
             self.turns.append(turns)
             self.full.append(full)
@@ -268,7 +286,7 @@ class Clip:
                 for key in ("upper_arm", "forearm"):
                     a, b = SEGMENTS[key]
                     length = (rest[f"{b}.{s}"] - rest[f"{a}.{s}"]).length
-                    way = drawn[f"{key}_{k}"]
+                    way = self.tilt[i] @ drawn[f"{key}_{k}"]
                     if way.y == 0:
                         break
                     flat += Vector((way.x, 0, way.z)) * length
@@ -280,9 +298,89 @@ class Clip:
                         d = near + math.sqrt(max(length**2 - across, 0))
                     end = eye.lerp(flat, (far - d) / far)
                     end.y = shoulder.y - d
-                    bones[f"{key}_{k}"] = (end - joint).normalized()
+                    turned = self.tilt[i].transposed() @ (end - joint)
+                    bones[f"{key}_{k}"] = turned.normalized()
                     joint, near = end, d
             frames.append(bones)
+        self.repose(frames)
+
+    def plant_rear_foot(self):
+        """The back foot stays on its toes in one spot, heel up.
+
+        Hip and knee angle are the drawing's; the thigh and the foot's pitch
+        are solved so the ankle stays a foot's length from the toes.
+        """
+        body, count = self.body, len(self.head)
+        rear = max("LR", key=lambda s: sum(h[f"foot.{s}"].y for h in self.head))
+        k = "l" if rear == "L" else "r"
+        front = "R" if rear == "L" else "L"
+        floor = min(h[f"foot.{front}"].z for h in self.head[:1]) - body.drop
+        toe = body.feet[rear][1]
+        thigh = (
+            body.rest[f"lowerleg01.{rear}"] - body.rest[f"upperleg01.{rear}"]
+        ).length
+        shank = (body.rest[f"foot.{rear}"] - body.rest[f"lowerleg01.{rear}"]).length
+        hips = np.array([h[f"upperleg01.{rear}"].yz for h in self.head])
+        legs = np.array(
+            [
+                thigh * np.array(f[f"thigh_{k}"].yz)
+                + shank * np.array(f[f"shank_{k}"].yz)
+                for f in self.drawn
+            ]
+        )
+        reach = np.linalg.norm(legs, axis=1)
+        pitches = np.radians(np.arange(20, 100.25, 0.25))
+        # The ankle for each pitch, from a toe tip at y = 0 on the floor.
+        ankles = np.stack(
+            [
+                -(toe.y * np.cos(pitches) - toe.z * np.sin(pitches)),
+                floor - (toe.y * np.sin(pitches) + toe.z * np.cos(pitches)),
+            ],
+            axis=1,
+        )
+
+        def errors(y):
+            gap = hips[:, None] - (ankles + (y, 0))[None]
+            return np.abs(np.linalg.norm(gap, axis=2) - reach[:, None])
+
+        spots = hips[:, 0].mean() + np.arange(0, 1.0, 0.005)
+        worst = np.array([errors(y).min(axis=1).max() for y in spots])
+        good = spots[worst <= max(worst.min(), 0.002)]
+        spot = float(good[len(good) // 2])
+        best = errors(spot).argmin(axis=1)
+        print(f"REAR {self.case['clip']} misses {1000 * worst.min():.1f} mm")
+        frames = []
+        for i in range(count):
+            hip = Vector(hips[i])
+            ankle = Vector(ankles[best[i]] + (spot, 0))
+            line = ankle - hip
+            far = min(reach[i], thigh + shank)
+            cos = (thigh**2 + far**2 - shank**2) / (2 * thigh * far)
+            bend = math.acos(max(-1, min(1, cos)))
+            d1, d2 = (self.drawn[i][f"{n}_{k}"].yz for n in ("thigh", "shank"))
+            # The knee folds the way the drawing folds it.
+            side = -math.copysign(1, d1.cross(d2))
+            upper = Matrix.Rotation(side * bend, 2) @ line.normalized()
+            lower = (line - upper * thigh).normalized()
+            bones = dict(self.drawn[i])
+            bones[f"thigh_{k}"] = Vector((0, upper.x, upper.y))
+            bones[f"shank_{k}"] = Vector((0, lower.x, lower.y))
+            frames.append(bones)
+        self.drawn = frames
+        self.rear, self.pitch = rear, [float(pitches[b]) for b in best]
+        self.repose(frames)
+
+    def rest_feet(self, floor):
+        """Move the shanks so both ankles are a sole above the floor."""
+        frames = [dict(f) for f in self.drawn]
+        for i, bones in enumerate(frames):
+            for s, k in (("L", "l"), ("R", "r")):
+                knee, ankle = (self.head[i][f"{n}.{s}"] for n in ("lowerleg01", "foot"))
+                down = (floor + self.body.drop - knee.z) / (ankle - knee).length
+                down = max(-1, min(1, down))
+                out = math.copysign(math.sqrt(1 - down**2), bones[f"shank_{k}"].y)
+                bones[f"shank_{k}"] = Vector((0, out, down))
+        self.drawn = frames
         self.repose(frames)
 
     def limb(self, bones, key, s):
@@ -307,7 +405,8 @@ class Clip:
         def middle(name):
             return (rest[f"{name}.L"] + rest[f"{name}.R"]) / 2
 
-        spine = middle("upperarm01") - middle("upperleg01")
+        hips = middle("upperleg01")
+        spine = middle("upperarm01") - hips
         target = bones["torso"]
         # Rigid, in the sagittal plane (side views) or the frontal one.
         if self.front:
@@ -317,8 +416,16 @@ class Clip:
             angle = math.atan2(-target.y, target.z) - math.atan2(-spine.y, spine.z)
             axis = "X"
         angle = math.remainder(angle, math.tau)
+        bone = "root"
+        if self.lean:
+            # Turned about the base of the spine, not about the hips' middle.
+            bone = "spine05"
+            low = rest[bone] - hips
+            for _ in range(4):
+                line = low + Matrix.Rotation(angle, 3, axis) @ (spine - low)
+                angle += math.atan2(target.x, target.z) - math.atan2(line.x, line.z)
         torso = Matrix.Rotation(angle, 3, axis)
-        turns = {"root": torso}
+        turns = {bone: torso}
         # Leaning while upright, the gaze stays a bit up.
         if not self.front and abs(angle) < math.radians(75):
             turns["neck01"] = Matrix.Rotation(angle * 0.6, 3, "X")
@@ -389,10 +496,10 @@ class Clip:
                     foot = turns[f"lowerleg01.{s}"] @ pitch
                 else:
                     foot = Matrix.Identity(3)
-                    other = "R" if s == "L" else "L"
-                    mine, theirs = (self.head[i][f"foot.{k}"] for k in (s, other))
-                    back = self.exercise == "lunge" and mine.y > theirs.y
-                    if back or self.exercise == "push_up":
+                    mine = self.head[i][f"foot.{s}"]
+                    if s == self.rear:
+                        foot = Matrix.Rotation(self.pitch[i], 3, "X")
+                    elif self.exercise == "push_up":
                         toe = self.body.feet[s][1]
                         height = self.floor - mine.z
 
@@ -505,11 +612,14 @@ class Gear:
 
     def __init__(self, clip):
         self.clip, self.moving, self.fixed, self.framed = clip, [], [], []
+        self.cords = []
         exercise = clip.exercise
         grips = [clip.grips(i) for i in range(len(clip.head))]
         clip.apply(0)
         bpy.context.view_layer.update()
         self.floor_level()
+        if exercise == "crunch":
+            clip.rest_feet(clip.floor)
         clip.pose_feet()
         self.grips = grips
         getattr(self, clip.implement or "nothing")()
@@ -564,19 +674,39 @@ class Gear:
         self.held(add("plates", stack(*plates), IRON), self.bar_pose)
 
     def dumbbells(self):
-        for s in "LR":
-            pose = lambda i, s=s: self.grips[i][s]
-            ends = (cylinder(0.048, 0.04, z) for z in (-0.085, 0.085))
-            self.held(add("handle", cylinder(0.014, 0.17), STEEL, 0.25), pose)
+        # Shorter ones where the hands meet over the head.
+        half = (
+            0.065
+            if self.clip.front and self.clip.exercise != "lateral_raise"
+            else 0.085
+        )
+        for s, x in (("L", 1), ("R", -1)):
+
+            def pose(i, s=s, x=x):
+                centre, axis = self.grips[i][s]
+                if half < 0.085:
+                    # Halfway to level, and slid outwards in the hand when the
+                    # two would collide.
+                    axis = (
+                        axis + Vector((math.copysign(1, axis.x), 0, 0))
+                    ).normalized()
+                    short = max(0, 2 * half + 0.07 - self.hands(i)[2])
+                    centre = centre + Vector((x * short / 2, 0, 0))
+                return centre, axis
+
+            width = 0.035 if half < 0.085 else 0.04
+            ends = (cylinder(0.048, width, z) for z in (-half, half))
+            self.held(add("handle", cylinder(0.014, 2 * half), STEEL, 0.25), pose)
             self.held(add("ends", stack(*ends), IRON), pose)
 
     def pull_bar(self):
-        # The bar tilts with uneven hands; the posts stay.
-        self.held(add("bar", cylinder(0.0165, 1.5), STEEL, 0.25), self.bar_pose)
         centre, axis, _ = self.hands(0)
-        for end in (centre - axis * 0.76, centre + axis * 0.76):
+        a, b = centre - axis * 0.75, centre + axis * 0.75
+        self.fixed.append(rod(a, b, 0.0165, "bar", STEEL))
+        self.framed.append(self.fixed[-1])
+        for end in (a, b):
             foot = Vector((end.x, end.y, self.clip.floor))
-            self.fixed.append(rod(foot, end + Vector((0, 0, 0.12)), 0.03))
+            self.fixed.append(rod(foot, end + Vector((0, 0, 0.05)), 0.03))
 
     def cable(self):
         width = max(self.hands(i)[2] for i in range(len(self.grips)))
@@ -587,27 +717,57 @@ class Gear:
         first = centres[0]
         # Above the hands, a little away from the head.
         pulley = Vector((0, min(c.y for c in centres) - 0.05, top))
-        cord = add("cord", cylinder(0.005, 1), IRON)
-        self.moving.append((cord, None))
-        self.pulley, self.cord = pulley, cord
-        self.fixed.append(
-            rod(pulley + Vector((-0.04, 0, 0)), pulley + Vector((0.04, 0, 0)), 0.05)
-        )
+        self.cord(0.005, lambda i: (self.hands(i)[0], pulley))
         # The column stands behind the person, out of the way of the joints.
         x = 0 if self.clip.front else 0.55
         y = 0.7 if self.clip.front else first.y - 0.25
+        self.wheel(pulley)
+        self.tower(pulley, x, y)
+
+    def two_cables(self):
+        """A handle and a cable for each hand, beside the body: a bar would
+        cross the legs and a rope's knot would sit inside them."""
+        heads = [h["head"] for h in self.clip.head]
+        top = max(h.z for h in heads) + 0.35
+        # Far enough forward for the cables to pass in front of every face.
+        ahead = min(h.y for h in heads) - 0.2
+        for i, head in enumerate(heads):
+            hand = self.hands(i)[0]
+            if head.z > hand.z:
+                slope = (top - hand.z) / (head.z - hand.z)
+                ahead = min(ahead, hand.y + (head.y - 0.2 - hand.y) * slope)
+        for s in "LR":
+            pulley = Vector((self.grips[0][s][0].x, ahead, top))
+            handle = add("handle", cylinder(0.016, 0.13), IRON)
+            self.held(handle, lambda i, s=s: self.grips[i][s])
+            self.cord(0.005, lambda i, s=s, p=pulley: (self.grips[i][s][0], p))
+            self.wheel(pulley)
+        self.tower(Vector((0, ahead, top)), 0.55, ahead - 0.05)
+
+    def cord(self, radius, ends):
+        obj = add("cord", cylinder(radius, 1), IRON)
+        self.cords.append((obj, ends))
+        self.moving.append((obj, None))
+
+    def wheel(self, pulley):
+        half = Vector((0.04, 0, 0))
+        self.fixed.append(rod(pulley - half, pulley + half, 0.05))
+
+    def tower(self, pulley, x, y):
+        """A column and the arm from it to over the pulleys."""
+        top = pulley.z
         high = Vector((x, y, top + 0.05))
         self.fixed.append(rod(Vector((x, y, self.clip.floor)), high, 0.035))
-        self.fixed.append(rod(high, pulley + Vector((0, 0, 0.05)), 0.025))
+        self.fixed.append(rod(high, pulley + Vector((-0.25 * (x > 0), 0, 0.05)), 0.025))
 
     def update(self, i):
         for obj, pose in self.moving:
             if pose:
                 place(obj, *pose(i))
-        if self.moving and self.moving[-1][1] is None:
-            hand = self.hands(i)[0]
-            place(self.cord, (hand + self.pulley) / 2, self.pulley - hand)
-            self.cord.scale = (1, 1, (self.pulley - hand).length)
+        for obj, ends in self.cords:
+            a, b = ends(i)
+            place(obj, (a + b) / 2, b - a)
+            obj.scale = (1, 1, (b - a).length)
 
     def legs(self, x, y, top):
         floor = self.clip.floor
@@ -668,20 +828,34 @@ class Gear:
         self.pad(hip.y - math.copysign(0.07, up.y), 0.3, seat)
 
     def support_hip_thrust(self):
-        """A bench across, under the shoulder blades."""
-        tops = []
-        hip, shoulder = self.joints_y()
+        """A bench across, under the shoulder blades, touching at the top.
+
+        Close to the shoulder joint, which keeps its height while the torso
+        turns about it.
+        """
+        flattest = min(
+            range(len(self.clip.head)),
+            key=lambda i: abs(
+                self.clip.head[i]["upperarm01.L"].z
+                - self.clip.head[i]["upperleg01.L"].z
+            ),
+        )
+        self.clip.apply(flattest)
+        bpy.context.view_layer.update()
+        self.trunk = self.clip.body.trunk()
+        head = self.clip.head[flattest]
+        hip, shoulder = head["upperleg01.L"].y, head["upperarm01.L"].y
         way = math.copysign(1, shoulder - hip)
-        edge = shoulder - way * 0.13
-        lows = (edge, edge + way * 0.24)
-        for i in range(0, len(self.clip.head), 4):
-            self.clip.apply(i)
-            bpy.context.view_layer.update()
-            self.trunk = self.clip.body.trunk()
-            tops.append(self.under(min(lows), max(lows)))
-        top = min(tops) + 0.015
+        # Deeper towards the hips when the shoulders rest far from where they end.
+        rest = self.clip.head[0]["upperarm01.L"].y
+        near = way * min(way * shoulder - 0.06, way * rest + 0.05)
+        lows = (near, shoulder + way * 0.14)
+        top = self.under(min(lows), max(lows)) + 0.01
         self.fixed.append(
-            slab((1.0, 0.24, 0.09), Vector((0, sum(lows) / 2, top - 0.045)))
+            slab(
+                (1.0, abs(lows[1] - near), 0.09),
+                Vector((0, sum(lows) / 2, top - 0.045)),
+            )
         )
         self.framed.append(self.fixed[-1])
         for x in (-0.44, 0.44):

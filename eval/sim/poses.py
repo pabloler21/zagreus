@@ -19,6 +19,10 @@ HAND_DEPTH = 0.16  # metres in front of the shoulders
 # The push-up is drawn with the ankle at wrist level; a body rests on its toes.
 ANKLE_OVER_WRIST = 0.09  # metres
 BAR_OFF_HIPS = 0.14  # metres from the hip centre to the hip thrust's wrists
+# A woman's hips are wider than her shoulders: from the side, arms hanging by
+# them go a little outwards or the hands sink into the body.
+ARMS_BY_THE_HIPS = ("lunge", "leg_raise", "triceps_pushdown")
+ABDUCTION = 0.16  # sideways per unit of the drawn arm
 
 # What must not slide; "ankle" for the rest.
 ANCHORS = {
@@ -349,6 +353,11 @@ def bone_case(exercise, case, sex, rig):
         for bone in SEGMENTS:
             for side, name in enumerate(names):
                 out[f"{bone}_{name}"] = blender(*bones[bone, side], front)
+        if sex == "f" and exercise in ARMS_BY_THE_HIPS:
+            for bone in ("upper_arm", "forearm"):
+                for name, sign in (("l", 1), ("r", -1)):
+                    v = [sign * ABDUCTION, *out[f"{bone}_{name}"][1:]]
+                    out[f"{bone}_{name}"] = [c / math.hypot(*v) for c in v]
         xz = [root.real, 0] if front else [0, -root.real]
         frames.append({"root": [*xz, -root.imag], "bones": out})
 

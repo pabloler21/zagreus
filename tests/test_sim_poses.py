@@ -278,3 +278,11 @@ def test_angled_is_the_correct_set_with_the_camera_turned():
     assert (straight["yaw_deg"], angled["yaw_deg"]) == (0, 15)
     assert angled["label"]["status"] is None and angled["label"]["reps"] == []
     assert card("row").exercise == angled["label"]["exercise"]
+
+
+def test_a_womans_arms_hang_clear_of_her_hips():
+    for exercise in poses.ARMS_BY_THE_HIPS:
+        for sex, out in (("f", True), ("m", False)):
+            bones = poses.bone_case(exercise, "correct", sex, RIG)["frames"][0]["bones"]
+            assert (bones["upper_arm_l"][0] > 0.1) == out
+            assert (bones["forearm_r"][0] < -0.1) == out
