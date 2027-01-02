@@ -6,7 +6,6 @@ import 'fold.dart';
 import 'main_fault.dart';
 import 'marks.dart';
 import 'offline.dart';
-import 'press_guide.dart';
 import 'profile.dart';
 import 'provider.dart';
 import 'rank.dart';
@@ -135,60 +134,59 @@ class _StartPageState extends State<StartPage> {
             children: [wordmark, const Spacer(), record],
           ),
         ),
-        (null,) => empty(context),
+        (null,) => empty,
         (final _Last last,) => lastSet(last),
       },
     ),
   );
 
-  /// The figure takes what the text leaves; with large text the page scrolls.
+  /// The example takes what the text leaves; with large text the page scrolls.
+  Widget filled((String, String) demo, List<Widget> below) => CustomScrollView(
+    slivers: [
+      SliverFillRemaining(
+        hasScrollBody: false,
+        child: Padding(
+          padding: page,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              wordmark,
+              gap,
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 144),
+                  child: Tracked(demo, key: ValueKey(demo)),
+                ),
+              ),
+              ...below,
+              record,
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
   Widget lastSet(_Last last) {
     final (:entry, :name, :cue, :rank, :demo) = last;
     final reps = '${entry.reps} ${entry.reps == 1 ? "rep" : "reps"}';
-    return CustomScrollView(
-      slivers: [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Padding(
-            padding: page,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                wordmark,
-                gap,
-                Expanded(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: 144,
-                        maxHeight: 344,
-                      ),
-                      child: Tracked(demo, key: ValueKey(demo)),
-                    ),
-                  ),
-                ),
-                Text(
-                  cue == null
-                      ? 'Última serie'
-                      : 'Para la próxima serie de ${name.toLowerCase()}',
-                  style: mono,
-                ),
-                const SizedBox(height: 8),
-                Text(cue ?? '$name, $reps', style: headline),
-                if (rank == null)
-                  gap
-                else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: rankLink(rank, name),
-                  ),
-                record,
-              ],
-            ),
-          ),
+    return filled(demo, [
+      Text(
+        cue == null
+            ? 'Última serie'
+            : 'Para la próxima serie de ${name.toLowerCase()}',
+        style: mono,
+      ),
+      const SizedBox(height: 8),
+      Text(cue ?? '$name, $reps', style: headline),
+      if (rank == null)
+        gap
+      else
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: rankLink(rank, name),
         ),
-      ],
-    );
+    ]);
   }
 
   /// Quiet on purpose: what a rank is and how far the next one is belong to
@@ -218,39 +216,27 @@ class _StartPageState extends State<StartPage> {
     ),
   );
 
-  Widget empty(BuildContext context) {
-    final height = MediaQuery.sizeOf(context).height;
-    return ListView(
-      shrinkWrap: true,
-      padding: page,
-      children: [
-        wordmark,
-        SizedBox(height: height < 700 ? 18 : 36),
-        SizedBox(
-          height: (height * .31).clamp(144.0, 300.0),
-          child: const PressGuide(),
-        ),
-        SizedBox(height: height < 700 ? 18 : 32),
-        Text(
-          'Grabá tu serie',
-          style: heading.copyWith(fontSize: 46),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'Contá las repeticiones y mirá las mediciones de cada serie. El análisis es experimental.',
-          style: TextStyle(fontSize: 16, height: 1.4, color: muted),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 24),
-        record,
-      ],
-    );
-  }
+  Widget get empty => filled(
+    const ('squat_side', 'Sentadilla'),
+    [
+      Text(
+        'Grabá tu serie',
+        style: heading.copyWith(fontSize: 46),
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 10),
+      const Text(
+        'Contá las repeticiones y mirá las mediciones de cada serie. El análisis es experimental.',
+        style: TextStyle(fontSize: 16, height: 1.4, color: muted),
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 24),
+    ],
+  );
 }
 
 /// A real person being tracked, with the points our own model found.
-/// The image itself stops for reduced motion and rests after a few reps.
+/// It loops, and the image itself stops for reduced motion.
 class Tracked extends StatelessWidget {
   final (String, String) exercise;
   const Tracked(this.exercise, {super.key});
@@ -268,7 +254,6 @@ class Tracked extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: Align(
-                    alignment: Alignment.bottomCenter,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: Image.asset(

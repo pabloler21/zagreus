@@ -17,10 +17,9 @@ from analysis.series import JOINTS
 from eval.clips import CLIPS_DIR, load_clip, read_manifest
 
 OUT = Path(__file__).parents[1] / "app" / "assets" / "local"
-_HEIGHT = 640
+_HEIGHT = 800
 _MIN_ASPECT = 0.8
 _MARGIN = 0.12  # of the body's longest side
-_REPEATS = 3  # then it rests
 _INK = (241, 244, 244)
 _LINKS = [(11, 12), (23, 24)] + [
     (a + s, b + s)
@@ -94,7 +93,7 @@ def render(exercise: str, entry: dict, out: Path) -> Path:
     animation = cv2.Animation()
     animation.frames = frames
     animation.durations = [math.ceil(1000 / TARGET_FPS)] * len(frames)
-    animation.loop_count = _REPEATS
+    animation.loop_count = 0  # forever
     path = out / f"demo_{exercise}.webp"
     if not cv2.imwriteanimation(str(path), animation, [cv2.IMWRITE_WEBP_QUALITY, 60]):
         raise OSError(f"could not write {path}")
