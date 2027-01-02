@@ -35,7 +35,8 @@ Json coachRequest(
   return {
     'exercise': report.exercise,
     'goal': goal?.name,
-    'phases': report.phases,
+    // The model copies them as written, in the middle of a sentence.
+    'phases': report.phases.map((k, v) => MapEntry(k, v.toLowerCase())),
     'faults': _named(report, coaching, patterns),
     'reps': [for (final r in coaching.reps) r.toJson()],
     'patterns': [
@@ -208,7 +209,12 @@ List<CoachPoint> validateCoach(Json request, Object? response) {
           'hasta': to == null ? null : formatAmount(to, unit),
         };
         String fill(String key) {
-          final String raw = row[key];
+          final String text = row[key];
+          // The measured side written out is as good as its placeholder. The
+          // other side stays banned.
+          final raw = side == null
+              ? text
+              : text.replaceAll(RegExp('\\b${formatSide(side)}\\b'), '{lado}');
           final rest = raw.replaceAll(_mark, ' ');
           if (raw.trim().isEmpty ||
               raw.length > 220 ||

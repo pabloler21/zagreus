@@ -85,7 +85,7 @@ const answers = <String, ({List<List<Answer>> valid, List<(String, String)> inva
       ],
     ],
     invalid: [
-      ('suggestion', 'Empujá más con el brazo izquierdo.'),
+      ('suggestion', 'Empujá más con el brazo derecho.'),
       ('evidence', 'fault_always.incomplete_extension'),
     ],
   ),

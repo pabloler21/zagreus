@@ -226,8 +226,8 @@ void main() {
       'incomplete_extension': 'La extensión se acortó',
     });
     expect(demo('pulldown')['phases'], {
-      'lifting': 'Tirón',
-      'lowering': 'Vuelta',
+      'lifting': 'tirón',
+      'lowering': 'vuelta',
     });
 
     // The side gap is pull_up's third fault, here even and never flagged.
@@ -406,6 +406,31 @@ void main() {
     }
   });
 
+  test('only the measured side may be written out', () {
+    const Pattern side = (
+      id: 'side_shorter',
+      reps: [2],
+      side: 'left',
+      from: null,
+      to: 20.0,
+      unit: 'deg',
+    );
+    List<CoachPoint> check(String text) => validateCoach(
+      request([side]),
+      answer(evidence: 'side_shorter', observation: text),
+    );
+    expect(
+      check('El brazo izquierdo quedó corto, {hasta}.').single.observation,
+      'El brazo izquierdo quedó corto, 20°.',
+    );
+    for (final text in [
+      'El brazo derecho quedó corto, {hasta}.',
+      'El lado izquierdo y el derecho, {hasta}.',
+    ]) {
+      expect(() => check(text), throwsFormatException, reason: text);
+    }
+  });
+
   test('anything unverified is rejected', () {
     for (final text in [
       '',
@@ -528,7 +553,13 @@ void main() {
     );
     final body = coachBody('a/b', 'prompt', schema, {'exercise': 'curl_side'});
     expect(body['model'], 'a/b');
-    expect(body['max_tokens'], 900);
+    expect(body['max_tokens'], 3000);
+    expect(body['reasoning'], {'effort': 'low'});
+    // For a model that does not reason.
+    expect(
+      coachBody('a/b', 'prompt', schema, {}, reasoning: false),
+      isNot(contains('reasoning')),
+    );
     expect(body['provider'], {
       'data_collection': 'deny',
       'require_parameters': true,

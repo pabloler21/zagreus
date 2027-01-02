@@ -17,9 +17,18 @@ const _modelName = 'openrouter_model';
 
 Failure _failure(String text) => Failure('$text El informe local sigue acá.');
 
-Json coachBody(String model, String prompt, Object? schema, Json request) => {
+/// Models that reason spend most of their answer on it: with a small limit, or
+/// without a low effort, the advice arrives cut or after the timeout.
+Json coachBody(
+  String model,
+  String prompt,
+  Object? schema,
+  Json request, {
+  bool reasoning = true,
+}) => {
   'model': model,
-  'max_tokens': 900,
+  'max_tokens': 3000,
+  if (reasoning) 'reasoning': {'effort': 'low'},
   'provider': {'data_collection': 'deny', 'require_parameters': true},
   'messages': [
     {'role': 'system', 'content': prompt},
@@ -40,7 +49,8 @@ Failure coachFailure(Object? status) => _failure(switch (status) {
   // No endpoint meets the data policy and parameters.
   404 || 503 => 'Ese modelo no está disponible con la privacidad que pide la app. Probá con otro.',
   408 => 'El modelo tardó demasiado en responder.',
-  429 => 'Llegaste al límite de uso. Probá de nuevo más tarde.',
+  // The user's own limit, or the provider's: free models reject often.
+  429 => 'El modelo está saturado o llegaste a tu límite de uso. Probá de nuevo en un rato.',
   _ => 'OpenRouter no pudo responder. Probá de nuevo más tarde.',
 });
 
@@ -88,7 +98,7 @@ Future<List<CoachPoint>> requestCoach(Json request) async {
     await rootBundle.loadString('assets/coach/schema.json'),
   );
   final client = HttpClient();
-  Future<(int, String)> send() async {
+  Future<(int, String)> send({bool reasoning = true}) async {
     final req = await client.postUrl(
       Uri.https('openrouter.ai', '/api/v1/chat/completions'),
     );
@@ -96,14 +106,23 @@ Future<List<CoachPoint>> requestCoach(Json request) async {
     req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
     req.headers.contentType = ContentType.json;
     req.add(
-      utf8.encode(jsonEncode(coachBody(model!, prompt, schema, request))),
+      utf8.encode(
+        jsonEncode(
+          coachBody(model!, prompt, schema, request, reasoning: reasoning),
+        ),
+      ),
     );
     final response = await req.close();
     return (response.statusCode, await utf8.decoder.bind(response).join());
   }
 
   try {
-    final (status, body) = await send().timeout(const Duration(seconds: 30));
+    const limit = Duration(seconds: 30);
+    var (status, body) = await send().timeout(limit);
+    // `require_parameters` also drops the models that do not reason.
+    if (status == 404) {
+      (status, body) = await send(reasoning: false).timeout(limit);
+    }
     return parseCoach(request, status, body);
   } on Failure {
     rethrow;

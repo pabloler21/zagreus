@@ -157,7 +157,14 @@ class Movement extends StatefulWidget {
 
   /// Repetitions shown before it rests; null never stops.
   final int? cycles;
-  const Movement(this.exercise, {this.height, this.cycles, super.key});
+  final bool caption;
+  const Movement(
+    this.exercise, {
+    this.height,
+    this.cycles,
+    this.caption = true,
+    super.key,
+  });
   @override
   State<Movement> createState() => _MovementState();
 }
@@ -243,6 +250,7 @@ class _MovementState extends State<Movement>
         ),
       ),
     );
+    if (!widget.caption) return figure;
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Semantics(
